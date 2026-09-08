@@ -56,7 +56,7 @@ export function buildPreset(preset: PresetName): CleanCodeConfig {
   return config;
 }
 
-/** تخمين القالب من محتويات المشروع. */
+/** Guess the preset from the project's contents. */
 export function detectPreset(files: Set<string>): PresetName {
   if (files.has("manage.py")) return "django";
   if (files.has("pyproject.toml") || files.has("requirements.txt") || files.has("setup.py")) {

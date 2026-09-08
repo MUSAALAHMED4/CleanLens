@@ -35,7 +35,7 @@ function isFunctionLike(node: ts.Node): node is ts.FunctionLikeDeclarationBase {
   return FN_KINDS.has(node.kind);
 }
 
-/** التعقيد الدوري داخل جسم الدالة، دون النزول إلى الدوال المتداخلة. */
+/** Cyclomatic complexity within the function body, without descending into nested functions. */
 function complexity(fn: ts.FunctionLikeDeclarationBase): number {
   let score = 1;
   const walk = (node: ts.Node): void => {
@@ -122,10 +122,10 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
   const totalLines = text.length === 0 ? 0 : sf.getLineAndCharacterOfPosition(text.length).line + 1;
   const fileMax = lim("maxFileLines", 400);
   if (on("maxFileLines") && totalLines > fileMax) {
-    add("maxFileLines", 1, `الملف ${totalLines} سطراً (الحد ${fileMax}).`, totalLines);
+    add("maxFileLines", 1, `File has ${totalLines} lines (limit ${fileMax}).`, totalLines);
   }
 
-  // ---- detectUnusedCode: عدّ استخدامات المعرّفات على مستوى الملف ----
+  // ---- detectUnusedCode: count identifier usages at file scope ----
   const identUse = new Map<string, number>();
   const countIdents = (node: ts.Node): void => {
     if (ts.isIdentifier(node)) identUse.set(node.text, (identUse.get(node.text) ?? 0) + 1);
@@ -137,7 +137,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
   const flagUnused = (name: ts.Identifier, kind: string): void => {
     if (!on("detectUnusedCode")) return;
     if ((identUse.get(name.text) ?? 0) <= 1 && !name.text.startsWith("_")) {
-      add("detectUnusedCode", lineOf(name.getStart(sf)), `${kind} غير مستخدم: "${name.text}".`);
+      add("detectUnusedCode", lineOf(name.getStart(sf)), `Unused ${kind}: "${name.text}".`);
     }
   };
 
@@ -147,28 +147,28 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
     const lines = end - start + 1;
     const fnMax = lim("maxFunctionLines", 40);
     const name =
-      fn.name && ts.isIdentifier(fn.name) ? fn.name.text : "(دالة مجهولة)";
+      fn.name && ts.isIdentifier(fn.name) ? fn.name.text : "(anonymous function)";
 
     if (on("maxFunctionLines") && lines > fnMax) {
-      add("maxFunctionLines", start, `الدالة ${name} تحتوي ${lines} سطراً (الحد ${fnMax}).`, end);
+      add("maxFunctionLines", start, `Function ${name} has ${lines} lines (limit ${fnMax}).`, end);
     }
 
     const paramMax = lim("maxParameters", 5);
     if (on("maxParameters") && fn.parameters.length > paramMax) {
-      add("maxParameters", start, `الدالة ${name} تستقبل ${fn.parameters.length} معاملاً (الحد ${paramMax}).`);
+      add("maxParameters", start, `Function ${name} takes ${fn.parameters.length} parameters (limit ${paramMax}).`);
     }
 
     const cx = complexity(fn);
     const cxMax = lim("maxComplexity", 10);
     if (on("maxComplexity") && cx > cxMax) {
-      add("maxComplexity", start, `الدالة ${name} تعقيدها ${cx} (الحد ${cxMax}).`, end);
+      add("maxComplexity", start, `Function ${name} has complexity ${cx} (limit ${cxMax}).`, end);
     }
 
     if (on("requireSingleResponsibility") && lines > fnMax * 1.5 && cx > cxMax * 1.5) {
       add(
         "requireSingleResponsibility",
         start,
-        `الدالة ${name} طويلة (${lines} سطراً) ومعقّدة (${cx}) — يُرجَّح أنها تنفّذ أكثر من مسؤولية.`,
+        `Function ${name} is long (${lines} lines) and complex (${cx}) — likely doing more than one thing.`,
         end
       );
     }
@@ -182,16 +182,16 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       add(
         "requireDocumentationForComplexCode",
         start,
-        `الدالة ${name} تعقيدها ${cx} دون تعليق توثيقي (JSDoc).`,
+        `Function ${name} has complexity ${cx} with no doc comment (JSDoc).`,
         end
       );
     }
 
     if (on("requireClearVariableNames") && fn.name && ts.isIdentifier(fn.name) && isVagueName(fn.name.text)) {
-      add("requireClearVariableNames", start, `اسم دالة غير واضح: "${fn.name.text}".`);
+      add("requireClearVariableNames", start, `Unclear function name: "${fn.name.text}".`);
     }
 
-    if (ts.isFunctionDeclaration(fn) && fn.name && !isExported(fn)) flagUnused(fn.name, "دالة");
+    if (ts.isFunctionDeclaration(fn) && fn.name && !isExported(fn)) flagUnused(fn.name, "function");
   };
 
   const checkSecretNode = (name: string, init: ts.Expression): void => {
@@ -219,7 +219,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       if (!isElseIf) nextDepth = depth + 1;
       const nestMax = lim("maxNestingDepth", 4);
       if (on("maxNestingDepth") && nextDepth > nestMax) {
-        add("maxNestingDepth", lineOf(node.getStart(sf)), `تداخل بعمق ${nextDepth} (الحد ${nestMax}).`);
+        add("maxNestingDepth", lineOf(node.getStart(sf)), `Nesting depth ${nextDepth} (limit ${nestMax}).`);
       }
     }
 
@@ -231,36 +231,36 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       );
       const maxMethods = ruleOption(config, "requireSingleResponsibility", "maxMethods", 10);
       if (methods.length > maxMethods) {
-        const nm = node.name ? node.name.text : "(صنف مجهول)";
+        const nm = node.name ? node.name.text : "(anonymous class)";
         add(
           "requireSingleResponsibility",
           lineOf(node.getStart(sf)),
-          `الصنف ${nm} يحتوي ${methods.length} دوال (الحد ${maxMethods}).`
+          `Class ${nm} has ${methods.length} methods (limit ${maxMethods}).`
         );
       }
     }
 
     if (ts.isCatchClause(node) && on("forbidEmptyCatchBlocks") && node.block.statements.length === 0) {
-      add("forbidEmptyCatchBlocks", lineOf(node.getStart(sf)), "كتلة catch فارغة.");
+      add("forbidEmptyCatchBlocks", lineOf(node.getStart(sf)), "Empty catch block.");
     }
 
     if (ts.isCallExpression(node) && on("forbidDebugStatements")) {
       const callText = node.expression.getText(sf);
       if (/^console\.(log|debug|info|trace|dir|table)$/.test(callText)) {
-        add("forbidDebugStatements", lineOf(node.getStart(sf)), `عبارة تصحيح: ${callText}().`);
+        add("forbidDebugStatements", lineOf(node.getStart(sf)), `Debug statement: ${callText}().`);
       }
     }
     if (node.kind === ts.SyntaxKind.DebuggerStatement && on("forbidDebugStatements")) {
-      add("forbidDebugStatements", lineOf(node.getStart(sf)), "عبارة debugger.");
+      add("forbidDebugStatements", lineOf(node.getStart(sf)), "debugger statement.");
     }
 
     if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.name)) {
       checkSecretNode(node.name.text, node.initializer);
       if (on("requireClearVariableNames") && isUnclearName(node.name.text)) {
-        add("requireClearVariableNames", lineOf(node.name.getStart(sf)), `اسم غير واضح: "${node.name.text}".`);
+        add("requireClearVariableNames", lineOf(node.name.getStart(sf)), `Unclear name: "${node.name.text}".`);
       }
       const atModuleScope = node.parent.parent.parent && ts.isSourceFile(node.parent.parent.parent);
-      if (atModuleScope && !isExported(node.parent.parent)) flagUnused(node.name, "متغيّر");
+      if (atModuleScope && !isExported(node.parent.parent)) flagUnused(node.name, "variable");
     }
     if (ts.isPropertyAssignment(node) && node.initializer && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))) {
       checkSecretNode(node.name.getText(sf).replace(/['"]/g, ""), node.initializer);
@@ -274,21 +274,21 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
 
     if (ts.isParameter(node) && ts.isIdentifier(node.name) && on("requireClearVariableNames")) {
       if (isVagueName(node.name.text)) {
-        add("requireClearVariableNames", lineOf(node.name.getStart(sf)), `معامل باسم غير واضح: "${node.name.text}".`);
+        add("requireClearVariableNames", lineOf(node.name.getStart(sf)), `Unclear parameter name: "${node.name.text}".`);
       }
     }
 
     if (ts.isImportDeclaration(node) && node.importClause && on("detectUnusedCode")) {
       const clause = node.importClause;
-      if (clause.name) flagUnused(clause.name, "استيراد");
+      if (clause.name) flagUnused(clause.name, "import");
       if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
-        for (const el of clause.namedBindings.elements) flagUnused(el.name, "استيراد");
+        for (const el of clause.namedBindings.elements) flagUnused(el.name, "import");
       }
     }
 
     if (node.kind === ts.SyntaxKind.AwaitExpression && on("requireErrorHandling")) {
       if (!withinTry(node) && !hasCatchChain(node)) {
-        add("requireErrorHandling", lineOf(node.getStart(sf)), "عملية await دون معالجة أخطاء (try/catch أو ‎.catch).");
+        add("requireErrorHandling", lineOf(node.getStart(sf)), "await expression without error handling (try/catch or .catch).");
       }
     }
 

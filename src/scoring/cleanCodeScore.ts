@@ -14,7 +14,7 @@ export function weightedPoints(counts: Record<Severity, number>): number {
   );
 }
 
-/** نسبة Clean Code = 100 - (نقاط المخالفات ÷ الأسطر المنسوبة) × 1000، محصورة بين 0 و100. */
+/** Clean Code score = 100 - (weighted points ÷ attributed lines) × 1000, clamped to 0–100. */
 export function cleanCodeScore(points: number, attributedLines: number): number {
   if (attributedLines <= 0) return 100;
   const per1000 = (points / attributedLines) * 1000;

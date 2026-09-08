@@ -20,7 +20,7 @@ function pickAnalyzer(relPath: string): ((f: string, t: string, c: CleanCodeConf
 export interface AnalysisOutput {
   violations: Violation[];
   analyzedFiles: number;
-  /** المسارات النسبية للملفات التي جرى تحليلها. */
+  /** Relative paths of the files that were analyzed. */
   files: string[];
   excludedFiles: number;
 }
@@ -48,7 +48,7 @@ export async function analyzeProject(
     try {
       findings.push(...analyzer(file.relPath, text, config));
     } catch {
-      // تجاهل الملفات التي يتعذّر تحليلها بدل إيقاف التحليل بالكامل
+      // Skip files that fail to parse instead of aborting the whole analysis
     }
     done++;
     onProgress?.(done, files.length);

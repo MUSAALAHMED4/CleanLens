@@ -4,9 +4,9 @@ import type { ProjectReport } from "../types";
 import { buildIdentityMap, attributeRange, countAttributedLines } from "./ownership";
 
 /**
- * يُسند كل مخالفة إلى مطوّر عبر git blame، ثم يعيد حساب
- * عدد المخالفات والنقاط المرجّحة ونسبة Clean Code لكل مطوّر.
- * يعدّل `report` في مكانه.
+ * Attributes every violation to a developer via git blame, then recomputes
+ * the violation count, weighted points and Clean Code score for each developer.
+ * Mutates `report` in place.
  */
 export async function attributeReport(
   root: string,
@@ -24,7 +24,7 @@ export async function attributeReport(
     onProgress?.(++done, analyzedFiles.length);
   }
 
-  // إسناد المخالفات
+  // Attribute violations
   let unattributed = 0;
   for (const violation of report.violations) {
     const blame = blameByFile.get(violation.filePath);
@@ -44,13 +44,13 @@ export async function attributeReport(
   }
   report.unattributedViolations = unattributed;
 
-  // أسطر منسوبة لكل مطوّر
+  // Lines attributed per developer
   const attributedLines = countAttributedLines(
     [...blameByFile.values()].filter((b): b is FileBlame => b !== null),
     identities
   );
 
-  // إعادة حساب مؤشرات كل مطوّر
+  // Recompute each developer's metrics
   for (const dev of report.developers) {
     const own = report.violations.filter((v) => v.developerId === dev.id);
     const points = own.reduce((sum, v) => sum + SEVERITY_WEIGHT[v.severity], 0);

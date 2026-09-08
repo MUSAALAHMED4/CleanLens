@@ -3,7 +3,7 @@ import * as path from "node:path";
 import type { ProjectReport } from "../types";
 import { renderDashboardDocument, nonce } from "./dashboardHtml";
 
-/** لوحة Webview مفردة تعرض تقرير المشروع. */
+/** Single Webview panel that shows the project report. */
 export class DashboardPanel {
   private static current: DashboardPanel | undefined;
   private readonly panel: vscode.WebviewPanel;

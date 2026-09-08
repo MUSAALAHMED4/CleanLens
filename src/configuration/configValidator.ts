@@ -16,41 +16,41 @@ function isObject(v: unknown): v is Record<string, unknown> {
 export function validateConfig(raw: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isObject(raw)) {
-    return { ok: false, errors: ["الجذر يجب أن يكون كائن JSON."] };
+    return { ok: false, errors: ["The root must be a JSON object."] };
   }
 
   if (raw.version !== 1) {
-    errors.push('الحقل "version" يجب أن يساوي 1.');
+    errors.push('The "version" field must equal 1.');
   }
 
   if (!isObject(raw.rules)) {
-    errors.push('الحقل "rules" يجب أن يكون كائناً.');
+    errors.push('The "rules" field must be an object.');
   } else {
     for (const [name, value] of Object.entries(raw.rules)) {
       if (!KNOWN_RULES.has(name)) {
-        errors.push(`قاعدة غير معروفة: "${name}". القواعد المدعومة: ${RULE_IDS.join("، ")}.`);
+        errors.push(`Unknown rule: "${name}". Supported rules: ${RULE_IDS.join(", ")}.`);
         continue;
       }
       if (!isObject(value)) {
-        errors.push(`القاعدة "${name}" يجب أن تكون كائناً.`);
+        errors.push(`Rule "${name}" must be an object.`);
         continue;
       }
       if (typeof value.enabled !== "boolean") {
-        errors.push(`القاعدة "${name}": "enabled" يجب أن يكون boolean.`);
+        errors.push(`Rule "${name}": "enabled" must be a boolean.`);
       }
       if (!SEVERITIES.includes(value.severity as Severity)) {
-        errors.push(`القاعدة "${name}": "severity" يجب أن تكون إحدى ${SEVERITIES.join(" | ")}.`);
+        errors.push(`Rule "${name}": "severity" must be one of ${SEVERITIES.join(" | ")}.`);
       }
       if (value.limit !== undefined && (typeof value.limit !== "number" || value.limit <= 0)) {
-        errors.push(`القاعدة "${name}": "limit" يجب أن يكون رقماً موجباً.`);
+        errors.push(`Rule "${name}": "limit" must be a positive number.`);
       }
       if (value.options !== undefined) {
         if (!isObject(value.options)) {
-          errors.push(`القاعدة "${name}": "options" يجب أن يكون كائناً.`);
+          errors.push(`Rule "${name}": "options" must be an object.`);
         } else {
           for (const [k, v] of Object.entries(value.options)) {
             if (typeof v !== "number" && typeof v !== "boolean") {
-              errors.push(`القاعدة "${name}": الخيار "${k}" يجب أن يكون رقماً أو boolean.`);
+              errors.push(`Rule "${name}": option "${k}" must be a number or boolean.`);
             }
           }
         }
@@ -62,7 +62,7 @@ export function validateConfig(raw: unknown): ValidationResult {
     raw.exclude !== undefined &&
     !(Array.isArray(raw.exclude) && raw.exclude.every((e) => typeof e === "string"))
   ) {
-    errors.push('الحقل "exclude" يجب أن يكون مصفوفة نصوص.');
+    errors.push('The "exclude" field must be an array of strings.');
   }
 
   if (errors.length > 0) return { ok: false, errors };

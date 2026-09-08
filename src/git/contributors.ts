@@ -1,7 +1,7 @@
 import type { RawCommit } from "./gitService";
 import type { Developer } from "../types";
 
-/** يوم عمل = يوم تقويمي (UTC) يحتوي على Commit واحد على الأقل. */
+/** An active day = a calendar day (UTC) with at least one commit. */
 function dayKey(iso: string): string {
   return iso.slice(0, 10);
 }

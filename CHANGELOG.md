@@ -1,16 +1,17 @@
-# سجل التغييرات
+# Changelog
 
-جميع التغييرات المهمة توثَّق هنا. يتبع المشروع [Semantic Versioning](https://semver.org/lang/ar/).
+All notable changes are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
-## [غير منشور]
+## [Unreleased]
 
-### أُضيف
+### Added
 
-- تأسيس إضافة VS Code (TypeScript + esbuild) مع الأوامر والشريط الجانبي.
-- تحليل Git: استخراج المطورين، أيام العمل، أول/آخر مساهمة، دمج البريد، دعم `.mailmap`.
-- ملف إعدادات `.clean-code-tracker.json` مع تحقّق من الصحة وقوالب React/Django/Python وملف محلي اختياري.
-- محرّك تحليل بـ 14 قاعدة Clean Code لـ JavaScript/TypeScript/JSX/TSX (عبر AST) وPython (heuristic).
-- كشف الكود المكرّر عبر كامل المشروع.
-- إسناد المخالفات إلى المطورين عبر `git blame` (سطر واحد / نطاق / ملف)، مع قسم «غير منسوبة».
-- حساب نسبة Clean Code لكل مطوّر مع أوزان الخطورة.
-- لوحة Webview: إحصاءات، بطاقات المطورين، جدول مخالفات مع بحث وتصفية، وفتح الملف عند السطر.
+- VS Code extension scaffold (TypeScript + esbuild) with commands and a sidebar.
+- Git analysis: extract developers, active days, first/last contribution, email merging, `.mailmap` support.
+- `.clean-code-tracker.json` config file with validation, React/Django/Python presets, and an optional local override.
+- Analysis engine with 14 Clean Code rules for JavaScript/TypeScript/JSX/TSX (AST) and Python (heuristic).
+- Project-wide duplicate-code detection.
+- Violation attribution to developers via `git blame` (single line / range / file), with an "Unattributed" section.
+- Per-developer Clean Code score with severity weights.
+- Webview dashboard: stats, developer cards, and a violations table with search and severity filters, plus click-to-open at line.
+- `clean-code-tracker` CLI (shares the same core as the extension): text/JSON output, `--preset`, and `--fail-on` for CI gates.

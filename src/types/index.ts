@@ -29,7 +29,7 @@ export interface ProjectReport {
   generatedAt: string;
   developerCount: number;
   totalViolations: number;
-  /** مخالفات تعذّر إسنادها إلى مطوّر (ملفات غير مثبّتة في Git). */
+  /** Violations that could not be attributed to a developer (files not tracked in Git). */
   unattributedViolations: number;
   analyzedFiles: number;
   developers: Developer[];

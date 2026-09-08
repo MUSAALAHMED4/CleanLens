@@ -19,10 +19,10 @@ export class ReportStore {
 }
 
 const SEVERITY_LABEL: Record<string, string> = {
-  critical: "حرجة",
-  high: "مرتفعة",
-  medium: "متوسطة",
-  low: "منخفضة",
+  critical: "critical",
+  high: "high",
+  medium: "medium",
+  low: "low",
 };
 
 const SEVERITY_ORDER: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -49,7 +49,7 @@ function violationItem(v: Violation): vscode.TreeItem {
   const abs = path.isAbsolute(v.filePath) ? v.filePath : path.join(workspaceRoot(), v.filePath);
   item.command = {
     command: "vscode.open",
-    title: "فتح",
+    title: "Open",
     arguments: [
       vscode.Uri.file(abs),
       { selection: new vscode.Range(Math.max(0, v.startLine - 1), 0, Math.max(0, v.startLine - 1), 0) },
@@ -76,18 +76,18 @@ abstract class ReportTree implements vscode.TreeDataProvider<vscode.TreeItem> {
 export class DashboardProvider extends ReportTree {
   getChildren(): vscode.TreeItem[] {
     const r = this.store.report;
-    if (!r) return [new SimpleItem("لم يُجرَ تحليل بعد", "شغّل: Run Analysis")];
+    if (!r) return [new SimpleItem("No analysis yet", "Run: Run Analysis")];
     return [
-      new SimpleItem("عدد المطورين", String(r.developerCount)),
-      new SimpleItem("إجمالي المخالفات", String(r.totalViolations)),
-      new SimpleItem("غير منسوبة", String(r.unattributedViolations)),
-      new SimpleItem("الملفات المحللة", String(r.analyzedFiles)),
-      new SimpleItem("آخر تحليل", new Date(r.generatedAt).toLocaleString()),
+      new SimpleItem("Developers", String(r.developerCount)),
+      new SimpleItem("Total violations", String(r.totalViolations)),
+      new SimpleItem("Unattributed", String(r.unattributedViolations)),
+      new SimpleItem("Analyzed files", String(r.analyzedFiles)),
+      new SimpleItem("Last analysis", new Date(r.generatedAt).toLocaleString()),
     ];
   }
 }
 
-/** عنصر جذر لمطوّر، يحمل معرّفه لجلب أبنائه. */
+/** Root node for a developer; carries the id to fetch its children. */
 class DeveloperNode extends SimpleItem {
   constructor(
     label: string,
@@ -107,21 +107,21 @@ export class DevelopersProvider extends ReportTree {
       const own = r.violations
         .filter((v) => (v.developerId ?? null) === element.developerId)
         .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
-      return own.length ? own.slice(0, 500).map(violationItem) : [new SimpleItem("لا مخالفات")];
+      return own.length ? own.slice(0, 500).map(violationItem) : [new SimpleItem("No violations")];
     }
 
     const nodes: vscode.TreeItem[] = r.developers.map((d) => {
       const node = new DeveloperNode(
         d.displayName,
-        `${d.cleanCodeScore}% · ${d.violationCount} مخالفة · ${d.activeDays} يوم`,
+        `${d.cleanCodeScore}% · ${d.violationCount} violations · ${d.activeDays} days`,
         d.id
       );
       node.tooltip = [
-        `نسبة Clean Code: ${d.cleanCodeScore}%`,
-        `النقاط المرجّحة: ${d.weightedViolationPoints}`,
-        `الأسطر المنسوبة: ${d.attributedCodeLines}`,
-        `أول مساهمة: ${d.firstContribution.slice(0, 10)}`,
-        `آخر مساهمة: ${d.lastContribution.slice(0, 10)}`,
+        `Clean Code score: ${d.cleanCodeScore}%`,
+        `Weighted points: ${d.weightedViolationPoints}`,
+        `Attributed lines: ${d.attributedCodeLines}`,
+        `First contribution: ${d.firstContribution.slice(0, 10)}`,
+        `Last contribution: ${d.lastContribution.slice(0, 10)}`,
         d.emails.join(", "),
       ].join("\n");
       return node;
@@ -129,7 +129,7 @@ export class DevelopersProvider extends ReportTree {
 
     if (r.unattributedViolations > 0) {
       nodes.push(
-        new DeveloperNode("غير منسوبة", `${r.unattributedViolations} مخالفة`, null)
+        new DeveloperNode("Unattributed", `${r.unattributedViolations} violations`, null)
       );
     }
     return nodes;
@@ -139,7 +139,7 @@ export class DevelopersProvider extends ReportTree {
 export class ViolationsProvider extends ReportTree {
   getChildren(): vscode.TreeItem[] {
     const r = this.store.report;
-    if (!r || r.violations.length === 0) return [new SimpleItem("لا مخالفات")];
+    if (!r || r.violations.length === 0) return [new SimpleItem("No violations")];
     return r.violations.slice(0, 1000).map(violationItem);
   }
 }

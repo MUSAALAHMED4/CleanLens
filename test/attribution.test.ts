@@ -29,15 +29,15 @@ const PORCELAIN = [
   "\tconst d = 4;",
 ].join("\n");
 
-test("parsePorcelain: يقرأ الملكية ويطبّع البريد", () => {
+test("parsePorcelain: reads ownership and normalizes email", () => {
   const blame = parsePorcelain(PORCELAIN);
   assert.equal(blame.get(1)?.email, "aya@x.com");
   assert.equal(blame.get(2)?.email, "bilal@x.com");
   assert.equal(blame.get(3)?.email, "bilal@x.com");
-  assert.equal(blame.get(4)?.email, null); // غير مثبّت
+  assert.equal(blame.get(4)?.email, null); // not committed
 });
 
-test("attributeRange: النطاق يُنسب لصاحب أكثر الأسطر", () => {
+test("attributeRange: a range goes to the owner of the most lines", () => {
   const blame = parsePorcelain(PORCELAIN);
   const ids = buildIdentityMap([
     { id: "dev-1", emails: ["aya@x.com"] },

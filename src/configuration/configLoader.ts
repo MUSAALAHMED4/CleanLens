@@ -17,11 +17,11 @@ async function readJson(file: string): Promise<unknown | undefined> {
     return JSON.parse(await fs.readFile(file, "utf8"));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw new Error(`تعذّر قراءة ${path.basename(file)}: ${(err as Error).message}`);
+    throw new Error(`Could not read ${path.basename(file)}: ${(err as Error).message}`);
   }
 }
 
-/** يدمج القواعد فقط من الملف المحلي فوق القواعد الرسمية. */
+/** Merges only the rules from the local file on top of the official rules. */
 function mergeLocal(base: CleanCodeConfig, local: Partial<CleanCodeConfig>): CleanCodeConfig {
   const merged = structuredClone(base);
   for (const [key, rule] of Object.entries(local.rules ?? {})) {
@@ -41,11 +41,11 @@ export async function loadConfig(root: string): Promise<LoadResult> {
   if (raw === undefined) {
     config = buildPreset("javascript");
     source = "default";
-    warnings.push(`لا يوجد ${CONFIG_FILENAME}؛ استُخدمت القواعد الافتراضية.`);
+    warnings.push(`No ${CONFIG_FILENAME} found; using default rules.`);
   } else {
     const result = validateConfig(raw);
     if (!result.ok) {
-      throw new Error(`${CONFIG_FILENAME} غير صالح:\n- ${result.errors.join("\n- ")}`);
+      throw new Error(`${CONFIG_FILENAME} is invalid:\n- ${result.errors.join("\n- ")}`);
     }
     config = result.config;
     source = "project";
@@ -65,7 +65,7 @@ export async function writeConfig(root: string, config: CleanCodeConfig): Promis
   const target = path.join(root, CONFIG_FILENAME);
   try {
     await fs.access(target);
-    throw new Error(`${CONFIG_FILENAME} موجود مسبقاً.`);
+    throw new Error(`${CONFIG_FILENAME} already exists.`);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }

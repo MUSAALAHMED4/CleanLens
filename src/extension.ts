@@ -1,20 +1,16 @@
 import * as vscode from "vscode";
-import { GitService } from "./git/gitService";
-import { aggregateContributors, toDevelopers } from "./git/contributors";
 import {
   ReportStore,
   DashboardProvider,
   DevelopersProvider,
   ViolationsProvider,
 } from "./views/treeProviders";
-import type { ProjectReport } from "./types";
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import { buildPreset, detectPreset, type PresetName } from "./configuration/presets";
-import { loadConfig, writeConfig } from "./configuration/configLoader";
+import { writeConfig } from "./configuration/configLoader";
 import { CONFIG_FILENAME } from "./configuration/types";
-import { analyzeProject } from "./analyzers/runAnalyzers";
-import { attributeReport } from "./attribution/attributeReport";
+import { analyzeRepository, AnalysisError } from "./core/analyzeRepository";
 import { DashboardPanel } from "./views/dashboardPanel";
 
 function workspaceRoot(): string | undefined {
@@ -50,7 +46,7 @@ async function listTopLevelFiles(root: string): Promise<Set<string>> {
 async function initializeProject(): Promise<void> {
   const root = workspaceRoot();
   if (!root) {
-    vscode.window.showErrorMessage("افتح مجلد مشروع أولاً.");
+    vscode.window.showErrorMessage("Open a project folder first.");
     return;
   }
 
@@ -62,25 +58,25 @@ async function initializeProject(): Promise<void> {
     { label: "Django", value: "django" },
   ];
   const pick = await vscode.window.showQuickPick(
-    presets.map((p) => ({ label: p.label, description: p.value === detected ? "مُقترَح" : undefined, value: p.value })),
-    { title: `اختر قالب القواعد لإنشاء ${CONFIG_FILENAME}`, placeHolder: `مُقترَح: ${detected}` }
+    presets.map((p) => ({ label: p.label, description: p.value === detected ? "suggested" : undefined, value: p.value })),
+    { title: `Choose the rule preset for ${CONFIG_FILENAME}`, placeHolder: `Suggested: ${detected}` }
   );
   if (!pick) return;
 
   const config = buildPreset(pick.value);
   const preview = JSON.stringify(config, null, 2);
   const confirm = await vscode.window.showInformationMessage(
-    `سيُنشأ ${CONFIG_FILENAME} بقالب ${pick.value} (${Object.keys(config.rules).length} قاعدة). متابعة؟`,
+    `${CONFIG_FILENAME} will be created with the ${pick.value} preset (${Object.keys(config.rules).length} rules). Continue?`,
     { modal: true, detail: preview.slice(0, 900) },
-    "إنشاء"
+    "Create"
   );
-  if (confirm !== "إنشاء") return;
+  if (confirm !== "Create") return;
 
   try {
     const target = await writeConfig(root, config);
     const doc = await vscode.workspace.openTextDocument(target);
     await vscode.window.showTextDocument(doc);
-    vscode.window.showInformationMessage(`تم إنشاء ${CONFIG_FILENAME}. راجع القواعد ثم شغّل Run Analysis.`);
+    vscode.window.showInformationMessage(`Created ${CONFIG_FILENAME}. Review the rules, then run Run Analysis.`);
   } catch (err) {
     vscode.window.showErrorMessage((err as Error).message);
   }
@@ -89,7 +85,7 @@ async function initializeProject(): Promise<void> {
 async function configureRules(): Promise<void> {
   const root = workspaceRoot();
   if (!root) {
-    vscode.window.showErrorMessage("افتح مجلد مشروع أولاً.");
+    vscode.window.showErrorMessage("Open a project folder first.");
     return;
   }
   const target = path.join(root, CONFIG_FILENAME);
@@ -97,7 +93,7 @@ async function configureRules(): Promise<void> {
     await fs.access(target);
   } catch {
     const create = await vscode.window.showInformationMessage(
-      `لا يوجد ${CONFIG_FILENAME}. هل تريد تهيئته الآن؟`,
+      `No ${CONFIG_FILENAME} found. Initialize it now?`,
       "Initialize Project"
     );
     if (create) await initializeProject();
@@ -110,61 +106,34 @@ async function configureRules(): Promise<void> {
 async function runAnalysis(store: ReportStore): Promise<void> {
   const root = workspaceRoot();
   if (!root) {
-    vscode.window.showErrorMessage("افتح مجلد مشروع أولاً.");
+    vscode.window.showErrorMessage("Open a project folder first.");
     return;
   }
 
   await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: "Clean Code Tracker", cancellable: false },
     async (progress) => {
-      const git = new GitService(root);
-      if (!(await git.isRepository())) {
-        vscode.window.showErrorMessage("المشروع ليس مستودع Git.");
-        return;
-      }
-      if (!(await git.hasCommits())) {
-        vscode.window.showErrorMessage("المستودع لا يحتوي على Commits.");
-        return;
-      }
-
-      let config;
+      let report;
       try {
-        const loaded = await loadConfig(root);
-        loaded.warnings.forEach((w) => vscode.window.showWarningMessage(w));
-        config = loaded.config;
+        report = await analyzeRepository(root, {
+          onWarning: (w) => vscode.window.showWarningMessage(w),
+          onStage: (s) => {
+            const suffix = s.done !== undefined ? ` (${s.done}/${s.total})` : "";
+            progress.report({ message: s.message + suffix });
+          },
+        });
       } catch (err) {
-        vscode.window.showErrorMessage((err as Error).message);
-        return;
+        if (err instanceof AnalysisError) {
+          vscode.window.showErrorMessage(err.message);
+          return;
+        }
+        throw err;
       }
-
-      progress.report({ message: "تحليل سجل Git" });
-      const commits = await git.listCommits();
-      const developers = toDevelopers(aggregateContributors(commits));
-
-      progress.report({ message: "فحص ملفات الكود" });
-      const { violations, analyzedFiles, files } = await analyzeProject(root, config, (done, total) => {
-        progress.report({ message: `فحص الملفات (${done}/${total})` });
-      });
-
-      const report: ProjectReport = {
-        generatedAt: new Date().toISOString(),
-        developerCount: developers.length,
-        totalViolations: violations.length,
-        unattributedViolations: 0,
-        analyzedFiles,
-        developers,
-        violations,
-      };
-
-      progress.report({ message: "إسناد المخالفات (git blame)" });
-      await attributeReport(root, report, files, (done, total) => {
-        progress.report({ message: `git blame (${done}/${total})` });
-      });
 
       store.report = report;
       DashboardPanel.show(report, () => runAnalysis(store));
       vscode.window.showInformationMessage(
-        `${developers.length} مطوّراً · ${violations.length} مخالفة (${report.unattributedViolations} غير منسوبة) · ${analyzedFiles} ملفاً.`
+        `${report.developerCount} developers · ${report.totalViolations} violations (${report.unattributedViolations} unattributed) · ${report.analyzedFiles} files.`
       );
     }
   );

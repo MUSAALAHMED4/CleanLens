@@ -15,7 +15,7 @@ function normalize(line: string): string | null {
   return t;
 }
 
-/** كشف الكتل المتكررة عبر الملفات كلها. */
+/** Detects repeated blocks across all files. */
 export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFinding[] {
   if (!ruleEnabled(config, "detectDuplicateCode")) return [];
   const windowSize = Math.max(3, ruleOption(config, "detectDuplicateCode", "minLines", 6));
@@ -34,7 +34,7 @@ export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFindi
 
     for (let i = 0; i + windowSize <= kept.length; i++) {
       const slice = kept.slice(i, i + windowSize);
-      // النافذة يجب أن تكون متتابعة تقريباً في الأصل
+      // The window must be roughly contiguous in the original file
       if (slice[slice.length - 1].line - slice[0].line > windowSize * 3) continue;
       const key = slice.map((s) => s.norm).join("\n");
       const first = seen.get(key);
@@ -47,7 +47,7 @@ export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFindi
             filePath: doc.filePath,
             startLine: slice[0].line,
             endLine: slice[slice.length - 1].line,
-            message: `كتلة مكرّرة (${windowSize} أسطر) تطابق ${first.filePath}:${first.line}.`,
+            message: `Duplicate block (${windowSize} lines) matching ${first.filePath}:${first.line}.`,
           });
         }
       } else {

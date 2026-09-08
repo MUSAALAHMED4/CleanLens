@@ -9,8 +9,8 @@ export const PY_EXTENSIONS = [".py"];
 interface Line {
   n: number; // 1-based
   raw: string;
-  indent: number; // بالمسافات (tab = 4)
-  code: string; // بدون تعليق ولا فراغ محيط
+  indent: number; // in spaces (tab = 4)
+  code: string; // without comment or surrounding whitespace
 }
 
 function prepare(text: string): Line[] {
@@ -39,7 +39,7 @@ function stripComment(s: string): string {
   return s;
 }
 
-/** آخر سطر ينتمي لكتلة بدأت عند startIdx بمسافة بادئة headerIndent. */
+/** Last line belonging to a block that started at startIdx with indent headerIndent. */
 function blockEnd(lines: Line[], startIdx: number, headerIndent: number): number {
   let end = startIdx;
   for (let i = startIdx + 1; i < lines.length; i++) {
@@ -64,10 +64,10 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
   const totalLines = lines.length;
   const fileMax = lim("maxFileLines", 400);
   if (on("maxFileLines") && totalLines > fileMax) {
-    add("maxFileLines", 1, `الملف ${totalLines} سطراً (الحد ${fileMax}).`, totalLines);
+    add("maxFileLines", 1, `File has ${totalLines} lines (limit ${fileMax}).`, totalLines);
   }
 
-  // نسبة التكرار داخل الملف تُدار على مستوى المشروع؛ هنا القواعد البنيوية.
+  // Duplication is handled at project level; here we run the structural rules.
   const importNames = new Map<string, number>();
   const identUse = new Map<string, number>();
   for (const l of lines) {
@@ -100,16 +100,16 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
       const span = lines[end].n - l.n + 1;
 
       if (on("requireClearVariableNames") && isVagueName(name)) {
-        add("requireClearVariableNames", l.n, `اسم ${isClass ? "صنف" : "دالة"} غير واضح: "${name}".`);
+        add("requireClearVariableNames", l.n, `Unclear ${isClass ? "class" : "function"} name: "${name}".`);
       }
 
       if (!isClass) {
         const fnMax = lim("maxFunctionLines", 40);
         if (on("maxFunctionLines") && span > fnMax) {
-          add("maxFunctionLines", l.n, `الدالة ${name} تحتوي ${span} سطراً (الحد ${fnMax}).`, lines[end].n);
+          add("maxFunctionLines", l.n, `Function ${name} has ${span} lines (limit ${fnMax}).`, lines[end].n);
         }
 
-        // معاملات: اجمع حتى إغلاق القوس
+        // parameters: gather until the closing paren
         let sig = l.code;
         for (let j = i + 1; j <= end && !sig.includes(")"); j++) sig += " " + lines[j].code;
         const params = sig.slice(sig.indexOf("(") + 1, sig.lastIndexOf(")"));
@@ -119,15 +119,15 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           .filter((p) => p && p !== "self" && p !== "cls" && !p.startsWith("*"));
         const paramMax = lim("maxParameters", 5);
         if (on("maxParameters") && paramList.length > paramMax) {
-          add("maxParameters", l.n, `الدالة ${name} تستقبل ${paramList.length} معاملاً (الحد ${paramMax}).`);
+          add("maxParameters", l.n, `Function ${name} takes ${paramList.length} parameters (limit ${paramMax}).`);
         }
         for (const p of paramList) {
           if (on("requireClearVariableNames") && isVagueName(p)) {
-            add("requireClearVariableNames", l.n, `معامل باسم غير واضح: "${p}".`);
+            add("requireClearVariableNames", l.n, `Unclear parameter name: "${p}".`);
           }
         }
 
-        // تعقيد تقريبي = عدد الفروع داخل الجسم + 1
+        // approximate complexity = number of branches in the body + 1
         let branches = 1;
         for (let j = i + 1; j <= end; j++) {
           if (BRANCH_KW.test(lines[j].code)) branches++;
@@ -135,14 +135,14 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
         }
         const cxMax = lim("maxComplexity", 10);
         if (on("maxComplexity") && branches > cxMax) {
-          add("maxComplexity", l.n, `الدالة ${name} تعقيدها ${branches} (الحد ${cxMax}).`, lines[end].n);
+          add("maxComplexity", l.n, `Function ${name} has complexity ${branches} (limit ${cxMax}).`, lines[end].n);
         }
 
         const cxThreshold = ruleOption(config, "requireDocumentationForComplexCode", "complexityThreshold", 15);
         const firstBody = lines[i + 1];
         const hasDocstring = firstBody && /^(["']{3}|r?["']{3})/.test(firstBody.code);
         if (on("requireDocumentationForComplexCode") && branches >= cxThreshold && !hasDocstring) {
-          add("requireDocumentationForComplexCode", l.n, `الدالة ${name} تعقيدها ${branches} دون docstring.`, lines[end].n);
+          add("requireDocumentationForComplexCode", l.n, `Function ${name} has complexity ${branches} with no docstring.`, lines[end].n);
         }
 
         if (
@@ -150,7 +150,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           span > fnMax * 1.5 &&
           branches > cxMax * 1.5
         ) {
-          add("requireSingleResponsibility", l.n, `الدالة ${name} طويلة (${span}) ومعقّدة (${branches}) — يُرجَّح تعدد المسؤوليات.`, lines[end].n);
+          add("requireSingleResponsibility", l.n, `Function ${name} is long (${span}) and complex (${branches}) — likely multiple responsibilities.`, lines[end].n);
         }
       } else {
         const methodMax = ruleOption(config, "requireSingleResponsibility", "maxMethods", 10);
@@ -159,35 +159,35 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           if (lines[j].indent === l.indent + 4 && /^(async\s+def|def)\s/.test(lines[j].code)) methods++;
         }
         if (on("requireSingleResponsibility") && methods > methodMax) {
-          add("requireSingleResponsibility", l.n, `الصنف ${name} يحتوي ${methods} دوال (الحد ${methodMax}).`);
+          add("requireSingleResponsibility", l.n, `Class ${name} has ${methods} methods (limit ${methodMax}).`);
         }
       }
       continue;
     }
 
-    // nesting depth (indent / 4، مع تجاهل مستوى def/class الحاوي)
+    // nesting depth (indent / 4, ignoring the enclosing def/class level)
     if (on("maxNestingDepth") && /^(if|elif|else|for|while|with|try|except)\b/.test(l.code)) {
       const depth = Math.floor(l.indent / 4);
       const nestMax = lim("maxNestingDepth", 4);
       if (depth > nestMax) {
-        add("maxNestingDepth", l.n, `تداخل بعمق ${depth} (الحد ${nestMax}).`);
+        add("maxNestingDepth", l.n, `Nesting depth ${depth} (limit ${nestMax}).`);
       }
     }
 
-    // except فارغ
+    // empty except
     if (on("forbidEmptyCatchBlocks") && /^except\b.*:$/.test(l.code)) {
       const body = lines.slice(i + 1).find((x) => x.code !== "");
       if (body && /^(pass|\.\.\.)$/.test(body.code) && body.indent > l.indent) {
-        add("forbidEmptyCatchBlocks", l.n, "كتلة except فارغة (pass).");
+        add("forbidEmptyCatchBlocks", l.n, "Empty except block (pass).");
       }
     }
 
     // print
     if (on("forbidDebugStatements") && /^print\s*\(/.test(l.code)) {
-      add("forbidDebugStatements", l.n, "عبارة تصحيح: print().");
+      add("forbidDebugStatements", l.n, "Debug statement: print().");
     }
     if (on("forbidDebugStatements") && /\bbreakpoint\s*\(/.test(l.code)) {
-      add("forbidDebugStatements", l.n, "عبارة breakpoint().");
+      add("forbidDebugStatements", l.n, "breakpoint() statement.");
     }
 
     // secrets
@@ -202,11 +202,11 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
       }
     }
 
-    // requireErrorHandling: عملية معرضة للفشل خارج try
+    // requireErrorHandling: a failure-prone call outside try
     if (on("requireErrorHandling") && RISKY.test(l.code) && !/^\s*(try\b|except\b)/.test(l.raw)) {
       const inTry = enclosingTry(lines, i);
       if (!inTry && !l.code.includes("try:")) {
-        add("requireErrorHandling", l.n, "عملية معرضة للفشل دون معالجة أخطاء (try/except).");
+        add("requireErrorHandling", l.n, "Failure-prone operation without error handling (try/except).");
       }
     }
   }
@@ -215,7 +215,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
   if (on("detectUnusedCode")) {
     for (const [name, ln] of importNames) {
       if ((identUse.get(name) ?? 0) <= 1) {
-        add("detectUnusedCode", ln, `استيراد غير مستخدم: "${name}".`);
+        add("detectUnusedCode", ln, `Unused import: "${name}".`);
       }
     }
   }

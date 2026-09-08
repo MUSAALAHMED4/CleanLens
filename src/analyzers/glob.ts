@@ -1,4 +1,4 @@
-/** يحوّل نمط glob بسيط إلى تعبير نمطي. يدعم ** و * و ?. */
+/** Converts a simple glob pattern to a RegExp. Supports **, * and ?. */
 export function globToRegExp(glob: string): RegExp {
   let re = "";
   for (let i = 0; i < glob.length; i++) {
@@ -32,7 +32,7 @@ export class ExcludeMatcher {
     }));
   }
 
-  /** relPath يستخدم "/" كفاصل. */
+  /** relPath uses "/" as the separator. */
   matches(relPath: string): boolean {
     const base = relPath.split("/").pop() ?? relPath;
     return this.patterns.some((p) => p.full.test(relPath) || (p.base?.test(base) ?? false));

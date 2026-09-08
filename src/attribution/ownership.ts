@@ -1,6 +1,6 @@
 import type { FileBlame } from "../git/blameService";
 
-/** خريطة بريد -> معرّف المطوّر. */
+/** Map of email -> developer id. */
 export type IdentityMap = Map<string, string>;
 
 export function buildIdentityMap(
@@ -14,10 +14,10 @@ export function buildIdentityMap(
 }
 
 /**
- * صاحب المخالفة ضمن نطاق أسطر [start, end]:
- * - سطر واحد: مؤلف ذلك السطر.
- * - نطاق: المؤلف صاحب أكبر عدد من الأسطر الحالية داخل النطاق.
- * يعيد معرّف المطوّر أو undefined إذا تعذّر الإسناد.
+ * Owner of a violation within the line range [start, end]:
+ * - single line: the author of that line.
+ * - range: the author who owns the most current lines within the range.
+ * Returns the developer id, or undefined when attribution is not possible.
  */
 export function attributeRange(
   blame: FileBlame,
@@ -44,7 +44,7 @@ export function attributeRange(
   return best;
 }
 
-/** عدد الأسطر الحالية المنسوبة لكل مطوّر عبر مجموعة ملفات. */
+/** Number of current lines attributed to each developer across a set of files. */
 export function countAttributedLines(
   blames: FileBlame[],
   identities: IdentityMap

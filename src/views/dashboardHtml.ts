@@ -2,10 +2,10 @@ import type { ProjectReport } from "../types";
 import { RULE_TITLES, type RuleId } from "../configuration/types";
 
 const SEVERITY_LABEL: Record<string, string> = {
-  critical: "حرجة",
-  high: "مرتفعة",
-  medium: "متوسطة",
-  low: "منخفضة",
+  critical: "critical",
+  high: "high",
+  medium: "medium",
+  low: "low",
 };
 
 export function nonce(): string {
@@ -19,7 +19,7 @@ function esc(s: string): string {
   );
 }
 
-/** يبني مستند HTML كاملاً للوحة. `standalone` يضيف ألوان بديلة للعرض خارج VS Code. */
+/** Builds a complete HTML document for the panel. `standalone` adds fallback colors for viewing outside VS Code. */
 export function renderDashboardDocument(
   report: ProjectReport | undefined,
   opts: { nonce: string; standalone?: boolean } = { nonce: "preview" }
@@ -28,10 +28,10 @@ export function renderDashboardDocument(
   const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${n}';`;
   const body = report
     ? renderReport(report)
-    : `<p class="empty">لم يُجرَ تحليل بعد. اضغط «إعادة التحليل».</p>`;
+    : `<p class="empty">No analysis yet. Click "Re-run analysis".</p>`;
 
   return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
@@ -40,7 +40,7 @@ export function renderDashboardDocument(
 <body>
 <header>
   <h1>Clean Code Tracker</h1>
-  <button id="run">إعادة التحليل</button>
+  <button id="run">Re-run analysis</button>
 </header>
 ${body}
 <script nonce="${n}">${SCRIPT}</script>
@@ -51,11 +51,11 @@ ${body}
 function renderReport(r: ProjectReport): string {
   const stats = `
     <section class="stats">
-      <div class="stat"><span>${r.developerCount}</span>مطوّر</div>
-      <div class="stat"><span>${r.totalViolations}</span>مخالفة</div>
-      <div class="stat"><span>${r.unattributedViolations}</span>غير منسوبة</div>
-      <div class="stat"><span>${r.analyzedFiles}</span>ملف محلَّل</div>
-      <div class="stat"><span>${new Date(r.generatedAt).toLocaleString("ar")}</span>آخر تحليل</div>
+      <div class="stat"><span>${r.developerCount}</span>developers</div>
+      <div class="stat"><span>${r.totalViolations}</span>violations</div>
+      <div class="stat"><span>${r.unattributedViolations}</span>unattributed</div>
+      <div class="stat"><span>${r.analyzedFiles}</span>files analyzed</div>
+      <div class="stat"><span>${new Date(r.generatedAt).toLocaleString("en")}</span>last analysis</div>
     </section>`;
 
   const cards = r.developers
@@ -67,12 +67,12 @@ function renderReport(r: ProjectReport): string {
         <h3>${esc(d.displayName)}</h3>
         <div class="score ${tone}"><div class="bar" style="width:${d.cleanCodeScore}%"></div><span>${d.cleanCodeScore}%</span></div>
         <ul>
-          <li>المخالفات: <b>${d.violationCount}</b></li>
-          <li>النقاط المرجّحة: <b>${d.weightedViolationPoints}</b></li>
-          <li>الأسطر المنسوبة: <b>${d.attributedCodeLines}</b></li>
-          <li>أيام العمل: <b>${d.activeDays}</b></li>
-          <li>أول مساهمة: ${esc(d.firstContribution.slice(0, 10))}</li>
-          <li>آخر مساهمة: ${esc(d.lastContribution.slice(0, 10))}</li>
+          <li>Violations: <b>${d.violationCount}</b></li>
+          <li>Weighted points: <b>${d.weightedViolationPoints}</b></li>
+          <li>Attributed lines: <b>${d.attributedCodeLines}</b></li>
+          <li>Active days: <b>${d.activeDays}</b></li>
+          <li>First contribution: ${esc(d.firstContribution.slice(0, 10))}</li>
+          <li>Last contribution: ${esc(d.lastContribution.slice(0, 10))}</li>
         </ul>
       </article>`;
     })
@@ -86,23 +86,23 @@ function renderReport(r: ProjectReport): string {
       return `<tr data-sev="${v.severity}" data-text="${text}">
         <td><span class="pill ${v.severity}">${SEVERITY_LABEL[v.severity] ?? v.severity}</span></td>
         <td>${esc(ruleTitle)}</td>
-        <td>${esc(dev?.displayName ?? "غير منسوبة")}</td>
+        <td>${esc(dev?.displayName ?? "Unattributed")}</td>
         <td><a class="open" data-file="${esc(v.filePath)}" data-line="${v.startLine}">${esc(v.filePath)}:${v.startLine}</a></td>
       </tr>`;
     })
     .join("");
 
   return `${stats}
-    <section class="cards">${cards || "<p class='empty'>لا مطوّرون.</p>"}</section>
+    <section class="cards">${cards || "<p class='empty'>No developers.</p>"}</section>
     <section class="filters">
-      <input id="q" type="search" placeholder="بحث في المخالفات…">
+      <input id="q" type="search" placeholder="Search violations…">
       ${["critical", "high", "medium", "low"]
         .map((s) => `<label><input type="checkbox" class="sev" value="${s}" checked> ${SEVERITY_LABEL[s]}</label>`)
         .join("")}
     </section>
     <table>
-      <thead><tr><th>الخطورة</th><th>القاعدة</th><th>المطوّر</th><th>الموقع</th></tr></thead>
-      <tbody id="rows">${rows || "<tr><td colspan='4' class='empty'>لا مخالفات.</td></tr>"}</tbody>
+      <thead><tr><th>Severity</th><th>Rule</th><th>Developer</th><th>Location</th></tr></thead>
+      <tbody id="rows">${rows || "<tr><td colspan='4' class='empty'>No violations.</td></tr>"}</tbody>
     </table>`;
 }
 

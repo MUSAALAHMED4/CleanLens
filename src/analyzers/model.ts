@@ -10,7 +10,7 @@ export interface RawFinding {
 }
 
 export interface FileAnalyzer {
-  /** الامتدادات التي يعالجها هذا المحلل، مثل [".ts", ".tsx"]. */
+  /** Extensions this analyzer handles, e.g. [".ts", ".tsx"]. */
   extensions: string[];
   analyze(filePath: string, text: string, config: CleanCodeConfig): RawFinding[];
 }

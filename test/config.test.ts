@@ -3,22 +3,22 @@ import assert from "node:assert/strict";
 import { validateConfig } from "../src/configuration/configValidator";
 import { buildPreset, detectPreset } from "../src/configuration/presets";
 
-test("القالب الافتراضي صالح", () => {
+test("the default preset is valid", () => {
   const result = validateConfig(buildPreset("react"));
   assert.equal(result.ok, true);
 });
 
-test("يرفض severity غير معروفة", () => {
+test("rejects an unknown severity", () => {
   const result = validateConfig({ version: 1, rules: { r: { enabled: true, severity: "huge" } }, exclude: [] });
   assert.equal(result.ok, false);
 });
 
-test("يرفض version خاطئ", () => {
+test("rejects a wrong version", () => {
   const result = validateConfig({ version: 2, rules: {}, exclude: [] });
   assert.equal(result.ok, false);
 });
 
-test("يكتشف Django من manage.py", () => {
+test("detects Django from manage.py", () => {
   assert.equal(detectPreset(new Set(["manage.py", "requirements.txt"])), "django");
   assert.equal(detectPreset(new Set(["package.json"])), "javascript");
 });

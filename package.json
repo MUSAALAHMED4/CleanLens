@@ -41,6 +41,12 @@
     }
   },
   "main": "./dist/extension.js",
+  "bin": {
+    "clean-code-tracker": "./dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js"
+  ],
   "activationEvents": [],
   "contributes": {
     "commands": [
@@ -95,10 +101,12 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run build -- --minify",
-    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "vscode:prepublish": "npm run build:extension -- --minify && npm run build:cli -- --minify",
+    "build": "npm run build:extension && npm run build:cli",
+    "build:extension": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "build:cli": "esbuild src/cli/index.ts --bundle --outfile=dist/cli.js --format=cjs --platform=node --banner:js=\"#!/usr/bin/env node\"",
     "package": "vsce package --no-dependencies",
-    "watch": "npm run build -- --sourcemap --watch",
+    "watch": "npm run build:extension -- --sourcemap --watch",
     "lint": "eslint src --ext ts",
     "test": "node --test --import tsx test/**/*.test.ts",
     "typecheck": "tsc --noEmit"

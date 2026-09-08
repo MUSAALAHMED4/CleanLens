@@ -20,15 +20,15 @@ test("maxParameters", () => {
   assert.ok(ids("function f(a,b,c,d,e,g){ return a; }").includes("maxParameters"));
 });
 
-test("forbidHardcodedSecrets: اسم + قيمة", () => {
+test("forbidHardcodedSecrets: name + value", () => {
   assert.ok(ids('const apiKey = "sk-abcdefghij1234567890abcd";').includes("forbidHardcodedSecrets"));
 });
 
-test("requireErrorHandling: await خارج try", () => {
+test("requireErrorHandling: await outside try", () => {
   assert.ok(ids("async function f(){ const x = await fetch('/a'); return x; }").includes("requireErrorHandling"));
 });
 
-test("await داخل try لا يُبلَّغ", () => {
+test("await inside try is not reported", () => {
   assert.ok(!ids("async function f(){ try { return await fetch('/a'); } catch(e){ throw e; } }").includes("requireErrorHandling"));
 });
 
@@ -41,14 +41,14 @@ test("maxComplexity", () => {
   assert.ok(ids(`function f(x){ ${body} return -1; }`).includes("maxComplexity"));
 });
 
-test("Python: print + except فارغ", () => {
+test("Python: print + empty except", () => {
   const src = "def f():\n    try:\n        g()\n    except Exception:\n        pass\n    print('done')\n";
   const found = analyzePy("a.py", src, buildPreset("python")).map((f) => f.ruleId);
   assert.ok(found.includes("forbidDebugStatements"));
   assert.ok(found.includes("forbidEmptyCatchBlocks"));
 });
 
-test("detectDuplicateCode عبر ملفين", () => {
+test("detectDuplicateCode across two files", () => {
   const block = Array.from({ length: 7 }, (_, i) => `  const value${i} = compute(${i}) + offset;`).join("\n");
   const docs = [
     { filePath: "a.ts", text: `function a(){\n${block}\n}` },

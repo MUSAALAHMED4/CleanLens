@@ -7,7 +7,7 @@ const ZERO_SHA = "0000000000000000000000000000000000000000";
 
 export interface BlameLine {
   sha: string;
-  /** بريد المؤلف بحروف صغيرة، أو null إذا كان السطر غير مثبَّت بعد. */
+  /** Author email, lowercased, or null when the line is not committed yet. */
   email: string | null;
   name: string | null;
 }
@@ -19,7 +19,7 @@ export class BlameService {
 
   constructor(private readonly cwd: string) {}
 
-  /** يعيد ملكية كل سطر في الملف، أو null إذا تعذّر (ملف غير مثبَّت في Git). */
+  /** Returns per-line ownership for the file, or null when it fails (file not tracked in Git). */
   async blameFile(relPath: string): Promise<FileBlame | null> {
     const cached = this.cache.get(relPath);
     if (cached !== undefined) return cached;

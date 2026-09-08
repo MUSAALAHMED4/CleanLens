@@ -2,7 +2,12 @@
 
 **English** · [العربية](README.ar.md)
 
-A free **VS Code** extension that analyzes a Git repository entirely on your machine, shows every contributor and their activity, links each **Clean Code** violation to the developer who last touched that code, and computes an estimated quality score per developer.
+Analyzes a Git repository **entirely on your machine**, shows every contributor and their activity, links each **Clean Code** violation to the developer who last touched that code, and computes an estimated quality score per developer.
+
+It ships as **two front-ends over one analysis core**:
+
+- a **VS Code extension** — an interactive dashboard for everyday work;
+- a **`clean-code-tracker` CLI** — the same report as text or JSON, for team reports, CI, and pre-commit gates.
 
 > **Privacy:** all analysis runs locally. No source code and no developer data ever leaves your machine, and no sign-in is required. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -11,6 +16,7 @@ A free **VS Code** extension that analyzes a Git repository entirely on your mac
 ## Table of contents
 
 - [What it produces](#what-it-produces)
+- [Two ways to run it](#two-ways-to-run-it)
 - [Quick start](#quick-start)
 - [How it works — the pipeline](#how-it-works--the-pipeline)
   - [1. Git checks](#1-git-checks)
@@ -18,10 +24,12 @@ A free **VS Code** extension that analyzes a Git repository entirely on your mac
   - [3. Extracting developers](#3-extracting-developers)
   - [4. Scanning the code](#4-scanning-the-code)
   - [5. Attributing violations with git blame](#5-attributing-violations-with-git-blame)
-  - [6. Scoring and display](#6-scoring-and-display)
+  - [6. Scoring](#6-scoring)
+  - [7. Display](#7-display)
 - [The 14 rules in detail](#the-14-rules-in-detail)
 - [Configuration file](#configuration-file)
-- [Commands](#commands)
+- [VS Code commands](#vs-code-commands)
+- [CLI manual](#cli-manual)
 - [Performance](#performance)
 - [Limitations you must communicate to your team](#limitations-you-must-communicate-to-your-team)
 - [Project structure](#project-structure)
@@ -49,28 +57,60 @@ Musa
   Last contribution:  2026-09-07
 ```
 
-Clicking any violation opens the file at the exact line.
+In the extension, clicking any violation opens the file at the exact line. In the CLI, the same numbers are printed to stdout (or emitted as JSON).
+
+---
+
+## Two ways to run it
+
+| | VS Code extension | `clean-code-tracker` CLI |
+|---|---|---|
+| **Best for** | a developer at work — see your own violations, click to open the file | scheduled team reports, CI, pre-commit gates |
+| **Output** | interactive dashboard: cards, search, severity filters | text or `--json` on stdout |
+| **Needs** | the project open in VS Code | one command; runs headless on a server |
+| **Automation** | no | yes — `--fail-on` returns a non-zero exit code |
+| **Entry point** | [src/extension.ts](src/extension.ts) | [src/cli/index.ts](src/cli/index.ts) |
+
+Both call the same function, [`analyzeRepository`](src/core/analyzeRepository.ts) — identical rules, identical numbers.
 
 ---
 
 ## Quick start
+
+### In VS Code
 
 1. Open a folder that contains a Git repository.
 2. Run **Clean Code Tracker: Initialize Project** from the Command Palette — it detects the project type, proposes a rule preset (JavaScript / React / Python / Django), and writes `.clean-code-tracker.json` after you confirm.
 3. Run **Clean Code Tracker: Run Analysis**.
 4. The Dashboard opens automatically; reopen it any time with **Clean Code Tracker: Open Dashboard**.
 
+### In the terminal
+
+```bash
+# from a package that has it installed
+clean-code-tracker
+
+# or without installing (once published)
+npx clean-code-tracker --violations
+```
+
+If there is no `.clean-code-tracker.json`, the CLI falls back to built-in defaults (with a warning on stderr). Use `--preset <name>` to pick a different baseline without a config file.
+
 ---
 
 ## How it works — the pipeline
 
-Everything is triggered by **Run Analysis** (`runAnalysis` in [src/extension.ts](src/extension.ts)). Six steps run in order:
+Both front-ends call [`analyzeRepository(root, options)`](src/core/analyzeRepository.ts). Seven steps run in order:
 
 ```
 1. Git checks  →  2. Load rules  →  3. Extract developers
                         ↓
-4. Scan code files (14 rules)  →  5. Attribute violations (git blame)  →  6. Score + Dashboard
+4. Scan code files (14 rules)  →  5. Attribute violations (git blame)  →  6. Score
+                        ↓
+                   7. Display (Dashboard / stdout)
 ```
+
+Steps 1–6 are shared code with no VS Code dependency. Only step 7 differs between the extension and the CLI.
 
 ### 1. Git checks
 
@@ -81,16 +121,16 @@ git rev-parse --is-inside-work-tree   # is this a repository?
 git rev-parse HEAD                    # does it have any commits?
 ```
 
-If either fails the analysis stops with a clear message (not a Git repo / no commits).
+If either fails the analysis stops with a clear message (not a Git repo / no commits). In code this is an `AnalysisError`; the extension shows it as a notification, the CLI prints `error: …` to stderr and exits `2`.
 
 ### 2. Loading the rules
 
 [src/configuration/configLoader.ts](src/configuration/configLoader.ts) · [src/configuration/configValidator.ts](src/configuration/configValidator.ts)
 
-- Reads `.clean-code-tracker.json` from the project root.
+- Reads `.clean-code-tracker.json` from the project root (skipped when the CLI is given `--preset`).
 - Validates it: `version` must be `1`, every rule name must be one of the known 14, every `severity` must be `low|medium|high|critical`, every `limit` must be a positive number, `options` must be numbers/booleans. **Any error stops the analysis and is shown to you.**
 - If `.clean-code-tracker.local.json` exists, its rules are merged **on top** of the official ones — this is per-developer and never changes the official report. It belongs in `.gitignore`.
-- If there is no config file at all, built-in defaults are used and a warning is shown.
+- If there is no config file at all, built-in defaults are used and a warning is emitted.
 
 ### 3. Extracting developers
 
@@ -110,8 +150,6 @@ Each line yields **name · email · ISO date**. Commits are grouped by lowercase
 `git log` respects `.mailmap`, so multiple identities that map to one person are already merged.
 
 ### 4. Scanning the code
-
-This is the core of the extension.
 
 #### 4a. Choosing files — [src/analyzers/fileScanner.ts](src/analyzers/fileScanner.ts)
 
@@ -178,7 +216,7 @@ Then, per violation (`attributeRange`):
 
 The author email is mapped to a developer id using a map built from the developer list. `.mailmap` is applied automatically by Git in both `git log` and `git blame`, so identities stay consistent.
 
-### 6. Scoring and display
+### 6. Scoring
 
 [src/scoring/cleanCodeScore.ts](src/scoring/cleanCodeScore.ts)
 
@@ -192,10 +230,12 @@ Clean Code score  = 100 − (weighted points ÷ attributed lines) × 1000       
 
 Example: 45 points over 3,000 lines → `100 − (45 / 3000) × 1000 = 85%`.
 
-The result is stored in `ReportStore` ([src/views/treeProviders.ts](src/views/treeProviders.ts)), which pushes updates to:
+### 7. Display
 
-- **Sidebar:** Dashboard / Developers (expandable per developer) / Violations.
-- **Webview panel** ([src/views/dashboardHtml.ts](src/views/dashboardHtml.ts)): project stats, a card per developer with a score bar, and a violations table with free-text search and severity filters. Clicking a row sends a message to the extension host, which opens the file at the line.
+The `ProjectReport` object returned by `analyzeRepository` is then rendered:
+
+- **Extension** — stored in `ReportStore` ([src/views/treeProviders.ts](src/views/treeProviders.ts)), which pushes updates to the sidebar (Dashboard / Developers / Violations) and to the Webview panel ([src/views/dashboardHtml.ts](src/views/dashboardHtml.ts)): project stats, a card per developer with a score bar, and a violations table with free-text search and severity filters. Clicking a row opens the file at the line.
+- **CLI** — formatted by [src/cli/format.ts](src/cli/format.ts) into the text block shown above, or serialized with `JSON.stringify` when `--json` is given.
 
 ---
 
@@ -245,7 +285,7 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 
 ---
 
-## Commands
+## VS Code commands
 
 | Command | Action |
 |---|---|
@@ -256,9 +296,99 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 
 ---
 
+## CLI manual
+
+### Synopsis
+
+```bash
+clean-code-tracker [path] [options]
+```
+
+`path` — the repository to analyze. Defaults to the current working directory. It must be inside a Git working tree with at least one commit.
+
+### Options
+
+| Option | Effect |
+|---|---|
+| `--json` | Print the full `ProjectReport` as pretty JSON to stdout instead of the text report. Everything (developers, violations with `developerId`, line ranges) is included. |
+| `--violations` | In text mode, also print every violation, sorted by severity, as `[severity] Rule title — path:line (developer)`. Ignored with `--json` (JSON always contains them). |
+| `--preset <name>` | Ignore `.clean-code-tracker.json` and use a built-in baseline: `javascript`, `react`, `python`, or `django`. Useful in CI where you do not want to depend on a committed config, or to compare against the defaults. |
+| `--fail-on <severity>` | After printing the report, exit with code **1** if any violation is at or above `<severity>` (`low` \| `medium` \| `high` \| `critical`). This is the quality gate. |
+| `-h`, `--help` | Print usage and exit `0`. |
+
+### Output streams
+
+| Stream | Contents |
+|---|---|
+| **stdout** | the report only — the text block, or JSON with `--json` |
+| **stderr** | progress (`Scanning files (12/87)`), `warning:` lines, and `error:` lines |
+
+So redirects stay clean:
+
+```bash
+clean-code-tracker --json > report.json          # only JSON in the file
+clean-code-tracker --violations 2> /dev/null      # hide progress and warnings
+```
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | analysis completed (and `--fail-on`, if given, was not triggered) |
+| `1` | `--fail-on` matched — violations at or above the given severity exist |
+| `2` | could not analyze — not a Git repo, no commits, invalid config, or a bad option |
+
+### Examples
+
+```bash
+# human-readable report for the current repo
+clean-code-tracker
+
+# full listing, using the Django preset instead of a config file
+clean-code-tracker ./services/api --preset django --violations
+
+# machine-readable, for a dashboard or a diff between runs
+clean-code-tracker --json > clean-code-$(date +%F).json
+
+# quality gate: fail the build on any high or critical violation
+clean-code-tracker --fail-on high
+```
+
+### GitHub Actions
+
+```yaml
+name: clean-code
+on: [pull_request]
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # git blame needs full history
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npx clean-code-tracker --fail-on critical
+```
+
+`fetch-depth: 0` matters: a shallow clone has no blame history, so every violation would land in **Unattributed**.
+
+### Pre-commit hook
+
+```bash
+# .git/hooks/pre-commit  (chmod +x)
+#!/bin/sh
+npx clean-code-tracker --fail-on critical || {
+  echo "Commit blocked: critical Clean Code violations."
+  exit 1
+}
+```
+
+---
+
 ## Performance
 
-- Analysis runs **on demand only**, with a progress bar.
+- Analysis runs **on demand only**, with progress reporting.
 - `git blame` runs **once per file**, never once per line, and results are cached.
 - `node_modules`, virtualenvs and generated folders are excluded before any file is read.
 - Files over 1 MB and non-source extensions are skipped.
@@ -270,6 +400,7 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 - Attribution reflects the **last recorded change in Git**, not proof of who authored the logic first. A one-character edit transfers ownership of that line.
 - A project-wide reformat (Prettier / Black) can shift ownership of many lines. `-w` mitigates whitespace-only cases but not everything.
 - `git blame` only sees the **current** state of lines; deleted code is not charged to anyone.
+- A shallow clone (`git clone --depth 1`, some CI defaults) has no blame history — everything becomes Unattributed. Fetch full history.
 - The Clean Code score is an **indicative signal** to improve project quality, not an absolute judgement of a developer. Always show it next to the violation details and the ruleset used.
 
 ---
@@ -278,7 +409,12 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 
 ```text
 src/
-├── extension.ts              activation, commands, the Run Analysis pipeline
+├── extension.ts              VS Code activation, commands, progress UI
+├── core/
+│   └── analyzeRepository.ts   the shared pipeline (steps 1–6), no VS Code
+├── cli/
+│   ├── index.ts               argument parsing, exit codes, stdout/stderr
+│   └── format.ts              ProjectReport → text; the --fail-on check
 ├── git/
 │   ├── gitService.ts          repo checks + git log
 │   ├── contributors.ts        aggregate developers, active days, first/last
@@ -314,10 +450,14 @@ src/
 
 ```bash
 npm install
-npm run build       # bundle to dist/ with esbuild
-npm test            # unit tests (node:test)
+npm run build            # builds dist/extension.js and dist/cli.js
+npm run build:extension  # extension only
+npm run build:cli        # CLI only
+npm test                 # unit + integration tests (node:test)
 npm run lint
 npm run typecheck
 ```
 
-Press `F5` to launch an Extension Development Host. To build a `.vsix`: `npm run package`.
+- Press `F5` to launch an Extension Development Host.
+- Run the CLI locally with `node dist/cli.js …` after a build.
+- Build a `.vsix`: `npm run package`.
