@@ -1,7 +1,9 @@
-import type { CleanCodeConfig, RuleConfig } from "./types";
+import type { CleanCodeConfig, RuleConfig, RuleId } from "./types";
+import { RULE_IDS } from "./types";
 import type { Severity } from "../types";
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
+const KNOWN_RULES = new Set<string>(RULE_IDS);
 
 export type ValidationResult =
   | { ok: true; config: CleanCodeConfig }
@@ -25,6 +27,10 @@ export function validateConfig(raw: unknown): ValidationResult {
     errors.push('الحقل "rules" يجب أن يكون كائناً.');
   } else {
     for (const [name, value] of Object.entries(raw.rules)) {
+      if (!KNOWN_RULES.has(name)) {
+        errors.push(`قاعدة غير معروفة: "${name}". القواعد المدعومة: ${RULE_IDS.join("، ")}.`);
+        continue;
+      }
       if (!isObject(value)) {
         errors.push(`القاعدة "${name}" يجب أن تكون كائناً.`);
         continue;
@@ -38,10 +44,24 @@ export function validateConfig(raw: unknown): ValidationResult {
       if (value.limit !== undefined && (typeof value.limit !== "number" || value.limit <= 0)) {
         errors.push(`القاعدة "${name}": "limit" يجب أن يكون رقماً موجباً.`);
       }
+      if (value.options !== undefined) {
+        if (!isObject(value.options)) {
+          errors.push(`القاعدة "${name}": "options" يجب أن يكون كائناً.`);
+        } else {
+          for (const [k, v] of Object.entries(value.options)) {
+            if (typeof v !== "number" && typeof v !== "boolean") {
+              errors.push(`القاعدة "${name}": الخيار "${k}" يجب أن يكون رقماً أو boolean.`);
+            }
+          }
+        }
+      }
     }
   }
 
-  if (raw.exclude !== undefined && !(Array.isArray(raw.exclude) && raw.exclude.every((e) => typeof e === "string"))) {
+  if (
+    raw.exclude !== undefined &&
+    !(Array.isArray(raw.exclude) && raw.exclude.every((e) => typeof e === "string"))
+  ) {
     errors.push('الحقل "exclude" يجب أن يكون مصفوفة نصوص.');
   }
 
@@ -51,7 +71,7 @@ export function validateConfig(raw: unknown): ValidationResult {
     ok: true,
     config: {
       version: 1,
-      rules: raw.rules as Record<string, RuleConfig>,
+      rules: raw.rules as Record<RuleId, RuleConfig>,
       exclude: (raw.exclude as string[] | undefined) ?? [],
       developers: raw.developers as CleanCodeConfig["developers"],
     },

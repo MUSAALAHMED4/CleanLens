@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
+import * as path from "node:path";
 import type { ProjectReport } from "../types";
+import { RULE_TITLES, type RuleId } from "../configuration/types";
 
 export class ReportStore {
   private _report: ProjectReport | undefined;
@@ -14,6 +16,10 @@ export class ReportStore {
     this._report = value;
     this._onDidChange.fire();
   }
+}
+
+function severityLabel(s: string): string {
+  return { critical: "حرجة", high: "مرتفعة", medium: "متوسطة", low: "منخفضة" }[s] ?? s;
 }
 
 class SimpleItem extends vscode.TreeItem {
@@ -90,16 +96,17 @@ export class ViolationsProvider implements vscode.TreeDataProvider<vscode.TreeIt
   getChildren(): vscode.TreeItem[] {
     const r = this.store.report;
     if (!r || r.violations.length === 0) return [new SimpleItem("لا مخالفات")];
-    return r.violations.map((v) => {
-      const item = new SimpleItem(
-        `[${v.severity}] ${v.ruleId}`,
-        `${v.filePath}:${v.startLine}`
-      );
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "";
+    return r.violations.slice(0, 500).map((v) => {
+      const title = RULE_TITLES[v.ruleId as RuleId] ?? v.ruleId;
+      const item = new SimpleItem(`[${severityLabel(v.severity)}] ${title}`, `${v.filePath}:${v.startLine}`);
+      item.tooltip = v.message;
+      const abs = path.isAbsolute(v.filePath) ? v.filePath : path.join(root, v.filePath);
       item.command = {
         command: "vscode.open",
         title: "فتح",
         arguments: [
-          vscode.Uri.file(v.filePath),
+          vscode.Uri.file(abs),
           { selection: new vscode.Range(v.startLine - 1, 0, v.startLine - 1, 0) },
         ],
       };

@@ -1,18 +1,24 @@
-import type { CleanCodeConfig } from "./types";
+import type { CleanCodeConfig, RuleConfig, RuleId } from "./types";
 
-const BASE_RULES: CleanCodeConfig["rules"] = {
-  maxFunctionLines: { enabled: true, limit: 40, severity: "medium" },
-  maxFileLines: { enabled: true, limit: 400, severity: "medium" },
-  maxParameters: { enabled: true, limit: 5, severity: "medium" },
-  maxComplexity: { enabled: true, limit: 10, severity: "high" },
-  maxNestingDepth: { enabled: true, limit: 4, severity: "high" },
-  duplicateCode: { enabled: true, severity: "medium" },
-  unusedCode: { enabled: true, severity: "low" },
-  unclearNames: { enabled: true, severity: "low" },
-  emptyCatchBlocks: { enabled: true, severity: "high" },
-  hardcodedSecrets: { enabled: true, severity: "critical" },
-  debugStatements: { enabled: true, severity: "low" },
-  missingErrorHandling: { enabled: true, severity: "high" },
+const BASE_RULES: Record<RuleId, RuleConfig> = {
+  maxFunctionLines: { enabled: true, severity: "medium", limit: 40 },
+  maxFileLines: { enabled: true, severity: "medium", limit: 400 },
+  maxParameters: { enabled: true, severity: "medium", limit: 5 },
+  maxComplexity: { enabled: true, severity: "high", limit: 10 },
+  maxNestingDepth: { enabled: true, severity: "high", limit: 4 },
+  detectDuplicateCode: { enabled: true, severity: "medium", options: { minLines: 6 } },
+  detectUnusedCode: { enabled: true, severity: "low" },
+  requireClearVariableNames: { enabled: true, severity: "low" },
+  requireErrorHandling: { enabled: true, severity: "high" },
+  forbidEmptyCatchBlocks: { enabled: true, severity: "high" },
+  forbidHardcodedSecrets: { enabled: true, severity: "critical" },
+  forbidDebugStatements: { enabled: true, severity: "low" },
+  requireSingleResponsibility: { enabled: true, severity: "medium", options: { maxMethods: 10 } },
+  requireDocumentationForComplexCode: {
+    enabled: true,
+    severity: "low",
+    options: { complexityThreshold: 15 },
+  },
 };
 
 const BASE_EXCLUDE = [

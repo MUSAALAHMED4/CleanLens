@@ -13,6 +13,7 @@ import * as path from "node:path";
 import { buildPreset, detectPreset, type PresetName } from "./configuration/presets";
 import { loadConfig, writeConfig } from "./configuration/configLoader";
 import { CONFIG_FILENAME } from "./configuration/types";
+import { analyzeProject } from "./analyzers/runAnalyzers";
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -107,8 +108,8 @@ async function runAnalysis(store: ReportStore): Promise<void> {
   }
 
   await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: "Clean Code Tracker: تحليل Git", cancellable: false },
-    async () => {
+    { location: vscode.ProgressLocation.Notification, title: "Clean Code Tracker", cancellable: false },
+    async (progress) => {
       const git = new GitService(root);
       if (!(await git.isRepository())) {
         vscode.window.showErrorMessage("المشروع ليس مستودع Git.");
@@ -119,30 +120,37 @@ async function runAnalysis(store: ReportStore): Promise<void> {
         return;
       }
 
+      let config;
       try {
-        const { source, warnings } = await loadConfig(root);
-        warnings.forEach((w) => vscode.window.showWarningMessage(w));
-        if (source === "default") {
-          // نكمل التحليل بالقواعد الافتراضية
-        }
+        const loaded = await loadConfig(root);
+        loaded.warnings.forEach((w) => vscode.window.showWarningMessage(w));
+        config = loaded.config;
       } catch (err) {
         vscode.window.showErrorMessage((err as Error).message);
         return;
       }
 
+      progress.report({ message: "تحليل سجل Git" });
       const commits = await git.listCommits();
       const developers = toDevelopers(aggregateContributors(commits));
+
+      progress.report({ message: "فحص ملفات الكود" });
+      const { violations, analyzedFiles } = await analyzeProject(root, config, (done, total) => {
+        progress.report({ message: `فحص الملفات (${done}/${total})` });
+      });
 
       const report: ProjectReport = {
         generatedAt: new Date().toISOString(),
         developerCount: developers.length,
-        totalViolations: 0,
-        analyzedFiles: 0,
+        totalViolations: violations.length,
+        analyzedFiles,
         developers,
-        violations: [],
+        violations,
       };
       store.report = report;
-      vscode.window.showInformationMessage(`تم اكتشاف ${developers.length} مطوراً.`);
+      vscode.window.showInformationMessage(
+        `اكتُشف ${developers.length} مطوراً و${violations.length} مخالفة في ${analyzedFiles} ملفاً.`
+      );
     }
   );
 }

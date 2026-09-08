@@ -25,7 +25,8 @@ async function readJson(file: string): Promise<unknown | undefined> {
 function mergeLocal(base: CleanCodeConfig, local: Partial<CleanCodeConfig>): CleanCodeConfig {
   const merged = structuredClone(base);
   for (const [key, rule] of Object.entries(local.rules ?? {})) {
-    merged.rules[key] = { ...merged.rules[key], ...rule };
+    const id = key as keyof typeof merged.rules;
+    merged.rules[id] = { ...merged.rules[id], ...rule };
   }
   if (local.exclude) merged.exclude = [...merged.exclude, ...local.exclude];
   return merged;

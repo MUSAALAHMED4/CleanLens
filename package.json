@@ -50,11 +50,14 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run build",
-    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:typescript --format=cjs --platform=node",
     "watch": "npm run build -- --sourcemap --watch",
     "lint": "eslint src --ext ts",
     "test": "node --test --import tsx test/**/*.test.ts",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "typescript": "^5.4.5"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
@@ -63,7 +66,6 @@
     "@typescript-eslint/parser": "^7.13.0",
     "esbuild": "^0.21.5",
     "eslint": "^8.57.0",
-    "tsx": "^4.15.0",
-    "typescript": "^5.4.5"
+    "tsx": "^4.15.0"
   }
 }
