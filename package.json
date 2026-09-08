@@ -13,6 +13,7 @@
     "SCM Providers",
     "Visualization"
   ],
+  "icon": "media/icon.png",
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
