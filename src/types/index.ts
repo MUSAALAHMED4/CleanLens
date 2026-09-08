@@ -29,6 +29,8 @@ export interface ProjectReport {
   generatedAt: string;
   developerCount: number;
   totalViolations: number;
+  /** مخالفات تعذّر إسنادها إلى مطوّر (ملفات غير مثبّتة في Git). */
+  unattributedViolations: number;
   analyzedFiles: number;
   developers: Developer[];
   violations: Violation[];

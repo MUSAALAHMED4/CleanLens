@@ -20,6 +20,8 @@ function pickAnalyzer(relPath: string): ((f: string, t: string, c: CleanCodeConf
 export interface AnalysisOutput {
   violations: Violation[];
   analyzedFiles: number;
+  /** المسارات النسبية للملفات التي جرى تحليلها. */
+  files: string[];
   excludedFiles: number;
 }
 
@@ -61,5 +63,5 @@ export async function analyzeProject(
       return order[a.severity] - order[b.severity] || a.filePath.localeCompare(b.filePath) || a.startLine - b.startLine;
     });
 
-  return { violations, analyzedFiles: docs.length, excludedFiles: 0 };
+  return { violations, analyzedFiles: docs.length, files: docs.map((d) => d.filePath), excludedFiles: 0 };
 }

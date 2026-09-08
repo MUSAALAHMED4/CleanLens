@@ -14,6 +14,7 @@ import { buildPreset, detectPreset, type PresetName } from "./configuration/pres
 import { loadConfig, writeConfig } from "./configuration/configLoader";
 import { CONFIG_FILENAME } from "./configuration/types";
 import { analyzeProject } from "./analyzers/runAnalyzers";
+import { attributeReport } from "./attribution/attributeReport";
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -135,7 +136,7 @@ async function runAnalysis(store: ReportStore): Promise<void> {
       const developers = toDevelopers(aggregateContributors(commits));
 
       progress.report({ message: "فحص ملفات الكود" });
-      const { violations, analyzedFiles } = await analyzeProject(root, config, (done, total) => {
+      const { violations, analyzedFiles, files } = await analyzeProject(root, config, (done, total) => {
         progress.report({ message: `فحص الملفات (${done}/${total})` });
       });
 
@@ -143,13 +144,20 @@ async function runAnalysis(store: ReportStore): Promise<void> {
         generatedAt: new Date().toISOString(),
         developerCount: developers.length,
         totalViolations: violations.length,
+        unattributedViolations: 0,
         analyzedFiles,
         developers,
         violations,
       };
+
+      progress.report({ message: "إسناد المخالفات (git blame)" });
+      await attributeReport(root, report, files, (done, total) => {
+        progress.report({ message: `git blame (${done}/${total})` });
+      });
+
       store.report = report;
       vscode.window.showInformationMessage(
-        `اكتُشف ${developers.length} مطوراً و${violations.length} مخالفة في ${analyzedFiles} ملفاً.`
+        `${developers.length} مطوّراً · ${violations.length} مخالفة (${report.unattributedViolations} غير منسوبة) · ${analyzedFiles} ملفاً.`
       );
     }
   );
