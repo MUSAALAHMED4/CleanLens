@@ -15,6 +15,7 @@ import { loadConfig, writeConfig } from "./configuration/configLoader";
 import { CONFIG_FILENAME } from "./configuration/types";
 import { analyzeProject } from "./analyzers/runAnalyzers";
 import { attributeReport } from "./attribution/attributeReport";
+import { DashboardPanel } from "./views/dashboardPanel";
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -32,8 +33,13 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("cleanCodeTracker.initializeProject", initializeProject),
     vscode.commands.registerCommand("cleanCodeTracker.configureRules", configureRules),
-    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store))
+    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store)),
+    vscode.commands.registerCommand("cleanCodeTracker.openDashboard", () =>
+      DashboardPanel.show(store.report, () => runAnalysis(store))
+    )
   );
+
+  store.onDidChange(() => DashboardPanel.update(store.report));
 }
 
 async function listTopLevelFiles(root: string): Promise<Set<string>> {
@@ -156,6 +162,7 @@ async function runAnalysis(store: ReportStore): Promise<void> {
       });
 
       store.report = report;
+      DashboardPanel.show(report, () => runAnalysis(store));
       vscode.window.showInformationMessage(
         `${developers.length} مطوّراً · ${violations.length} مخالفة (${report.unattributedViolations} غير منسوبة) · ${analyzedFiles} ملفاً.`
       );

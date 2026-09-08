@@ -14,6 +14,32 @@
     "Visualization"
   ],
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0d1b2a",
+    "theme": "dark"
+  },
+  "keywords": [
+    "clean code",
+    "code quality",
+    "git blame",
+    "linter",
+    "metrics",
+    "arabic"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MUSAALAHMED4/CleanLens.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MUSAALAHMED4/CleanLens/issues"
+  },
+  "homepage": "https://github.com/MUSAALAHMED4/CleanLens#readme",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "تشغّل الإضافة أوامر git و‏git blame على المستودع المحلي."
+    }
+  },
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
@@ -28,9 +54,29 @@
       },
       {
         "command": "cleanCodeTracker.runAnalysis",
-        "title": "Clean Code Tracker: Run Analysis"
+        "title": "Clean Code Tracker: Run Analysis",
+        "icon": "$(play)"
+      },
+      {
+        "command": "cleanCodeTracker.openDashboard",
+        "title": "Clean Code Tracker: Open Dashboard",
+        "icon": "$(dashboard)"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "cleanCodeTracker.runAnalysis",
+          "when": "view == cleanCodeTracker.dashboard",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cleanCodeTracker.openDashboard",
+          "when": "view == cleanCodeTracker.dashboard",
+          "group": "navigation@2"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -49,23 +95,23 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run build",
-    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:typescript --format=cjs --platform=node",
+    "vscode:prepublish": "npm run build -- --minify",
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "package": "vsce package --no-dependencies",
     "watch": "npm run build -- --sourcemap --watch",
     "lint": "eslint src --ext ts",
     "test": "node --test --import tsx test/**/*.test.ts",
     "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "typescript": "^5.4.5"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/vscode": "^1.90.0",
     "@typescript-eslint/eslint-plugin": "^7.13.0",
     "@typescript-eslint/parser": "^7.13.0",
+    "@vscode/vsce": "^2.26.0",
     "esbuild": "^0.21.5",
     "eslint": "^8.57.0",
-    "tsx": "^4.15.0"
+    "tsx": "^4.15.0",
+    "typescript": "^5.4.5"
   }
 }

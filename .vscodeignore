@@ -1,0 +1,14 @@
+.vscode/**
+src/**
+test/**
+node_modules/**
+scratch*/**
+.gitignore
+.eslintrc.json
+tsconfig.json
+Clean_Code_Tracker_Plan.md
+media/icon-source.png
+media/icon@2x.png
+**/*.map
+**/*.ts
+**/.DS_Store
