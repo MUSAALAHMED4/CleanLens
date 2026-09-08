@@ -6,7 +6,7 @@ Analyzes a Git repository **entirely on your machine**, shows every contributor 
 
 It ships as **two front-ends over one analysis core**:
 
-- a **VS Code extension** — an interactive dashboard for everyday work;
+- a **VS Code extension** — an interactive dashboard, plus **inline diagnostics** that underline violations in the editor as you type;
 - a **`clean-code-tracker` CLI** — the same report as text or JSON, for team reports, CI, and pre-commit gates.
 
 > **Privacy:** all analysis runs locally. No source code and no developer data ever leaves your machine, and no sign-in is required. See [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -29,6 +29,8 @@ It ships as **two front-ends over one analysis core**:
 - [The 14 rules in detail](#the-14-rules-in-detail)
 - [Configuration file](#configuration-file)
 - [VS Code commands](#vs-code-commands)
+- [Inline editor diagnostics](#inline-editor-diagnostics)
+- [Settings](#settings)
 - [CLI manual](#cli-manual)
 - [Performance](#performance)
 - [Limitations you must communicate to your team](#limitations-you-must-communicate-to-your-team)
@@ -234,7 +236,7 @@ Example: 45 points over 3,000 lines → `100 − (45 / 3000) × 1000 = 85%`.
 
 The `ProjectReport` object returned by `analyzeRepository` is then rendered:
 
-- **Extension** — stored in `ReportStore` ([src/views/treeProviders.ts](src/views/treeProviders.ts)), which pushes updates to the sidebar (Dashboard / Developers / Violations) and to the Webview panel ([src/views/dashboardHtml.ts](src/views/dashboardHtml.ts)): project stats, a card per developer with a score bar, and a violations table with free-text search and severity filters. Clicking a row opens the file at the line.
+- **Extension** — stored in `ReportStore` ([src/views/treeProviders.ts](src/views/treeProviders.ts)), which pushes updates to the sidebar (Dashboard / Developers / Violations) and to the Webview panel ([src/views/dashboardHtml.ts](src/views/dashboardHtml.ts)): project stats, a card per developer with a score bar, and a violations table with free-text search and severity filters. Clicking a row opens the file at the line. The report also feeds the [inline editor diagnostics](#inline-editor-diagnostics).
 - **CLI** — formatted by [src/cli/format.ts](src/cli/format.ts) into the text block shown above, or serialized with `JSON.stringify` when `--json` is given.
 
 ---
@@ -293,6 +295,46 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 | `Clean Code Tracker: Configure Rules` | open the config file (offers to initialize if missing) |
 | `Clean Code Tracker: Run Analysis` | run the full pipeline and open the Dashboard |
 | `Clean Code Tracker: Open Dashboard` | reopen the Webview panel |
+
+---
+
+## Inline editor diagnostics
+
+Violations show up **in the editor as you work** — you do not have to run a full analysis first. [src/views/diagnostics.ts](src/views/diagnostics.ts) owns a `DiagnosticCollection`, so each violation appears like any linter finding:
+
+- a coloured **squiggle** under the offending line(s);
+- a **hover** with the rule title and message (e.g. *Long function: Function handleRequest has 63 lines (limit 40).*);
+- an entry in the **Problems** panel (`⇧⌘M`), grouped by file;
+- a marker in the **gutter** and the file's tab.
+
+Severity maps to VS Code's levels:
+
+| Rule severity | Editor level |
+|---|---|
+| `critical`, `high` | Error (red) |
+| `medium` | Warning (yellow) |
+| `low` | Information |
+
+### Two feeds
+
+| Feed | Trigger | Coverage |
+|---|---|---|
+| **Full** | after **Run Analysis** | all 14 rules, every file, including cross-file `detectDuplicateCode` |
+| **Live** | while you type (400 ms debounce), and on file open / save | file-scoped rules for the **edited file only** — no `detectDuplicateCode`, no attribution |
+
+The live feed re-runs just the single-file analyzer ([jsAnalyzer](src/analyzers/jsAnalyzer.ts) / [pyAnalyzer](src/analyzers/pyAnalyzer.ts)) for the active document, using the current `.clean-code-tracker.json` — a `FileSystemWatcher` reloads the rules the moment you edit that file. While you are editing a file, its live diagnostics temporarily replace that file's full-analysis diagnostics; the next **Run Analysis** restores the complete set (including duplicates).
+
+If the buffer does not parse mid-edit, the previous diagnostics are kept rather than cleared.
+
+---
+
+## Settings
+
+| Setting | Default | Effect |
+|---|---|---|
+| `cleanCodeTracker.liveDiagnostics` | `true` | Underline violations in the editor as you type, before running a full analysis. Set to `false` to only show diagnostics after **Run Analysis**. |
+
+The extension activates on `onStartupFinished`, so the live feed works as soon as VS Code finishes loading — you do not need to open the Clean Code Tracker sidebar first.
 
 ---
 
@@ -440,6 +482,7 @@ src/
 │   └── cleanCodeScore.ts      severity weights + the score formula
 └── views/
     ├── treeProviders.ts       sidebar: Dashboard / Developers / Violations
+    ├── diagnostics.ts         DiagnosticCollection: full + live inline feeds
     ├── dashboardHtml.ts       pure HTML builder for the Webview
     └── dashboardPanel.ts      Webview panel + message passing
 ```
