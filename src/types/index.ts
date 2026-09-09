@@ -1,10 +1,24 @@
 export type Severity = "critical" | "high" | "medium" | "low";
 
+export interface DeveloperCategoryScore {
+  /** duplication: ratio 0–1 of owned lines inside a flagged duplicate block.
+   *  structure / hygiene: weighted violation points per 1,000 owned lines. */
+  density: number;
+  /** 0–100. */
+  subScore: number;
+}
+
 export interface Developer {
   id: string;
   displayName: string;
   emails: string[];
-  cleanCodeScore: number;
+  /** Mean of the three category sub-scores, or null when no code survives in HEAD. */
+  cleanCodeScore: number | null;
+  scoreByCategory: {
+    duplication: DeveloperCategoryScore;
+    structure: DeveloperCategoryScore;
+    hygiene: DeveloperCategoryScore;
+  };
   violationCount: number;
   weightedViolationPoints: number;
   attributedCodeLines: number;

@@ -54,7 +54,12 @@ export function toDevelopers(stats: ContributorStats[]): Developer[] {
     id: `dev-${i + 1}`,
     displayName: s.displayName,
     emails: s.emails,
-    cleanCodeScore: 100,
+    cleanCodeScore: null,
+    scoreByCategory: {
+      duplication: { density: 0, subScore: 100 },
+      structure: { density: 0, subScore: 100 },
+      hygiene: { density: 0, subScore: 100 },
+    },
     violationCount: 0,
     weightedViolationPoints: 0,
     attributedCodeLines: 0,

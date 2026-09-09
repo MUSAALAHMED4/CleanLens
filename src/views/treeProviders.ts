@@ -111,13 +111,17 @@ export class DevelopersProvider extends ReportTree {
     }
 
     const nodes: vscode.TreeItem[] = r.developers.map((d) => {
+      const scoreLabel = d.cleanCodeScore === null ? "—" : `${d.cleanCodeScore}%`;
+      const sc = d.scoreByCategory;
       const node = new DeveloperNode(
         d.displayName,
-        `${d.cleanCodeScore}% · ${d.violationCount} violations · ${d.activeDays} days`,
+        `${scoreLabel} · ${d.violationCount} violations · ${d.activeDays} days`,
         d.id
       );
       node.tooltip = [
-        `Clean Code score: ${d.cleanCodeScore}%`,
+        d.cleanCodeScore === null
+          ? "Clean Code score: — (no surviving code in HEAD)"
+          : `Clean Code score: ${d.cleanCodeScore}% (duplication ${sc.duplication.subScore} · structure ${sc.structure.subScore} · hygiene ${sc.hygiene.subScore})`,
         `Weighted points: ${d.weightedViolationPoints}`,
         `Attributed lines: ${d.attributedCodeLines}`,
         `First contribution: ${d.firstContribution.slice(0, 10)}`,

@@ -22,7 +22,6 @@ export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFindi
 
   const seen = new Map<string, { filePath: string; line: number }>();
   const findings: RawFinding[] = [];
-  const reported = new Set<string>();
 
   for (const doc of docs) {
     const rawLines = doc.text.split("\n");
@@ -32,6 +31,9 @@ export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFindi
       if (norm) kept.push({ line: i + 1, norm });
     });
 
+    // Every window offset that matches an earlier block, as a raw line span.
+    const hits: { startLine: number; endLine: number; matches: { filePath: string; line: number } }[] = [];
+
     for (let i = 0; i + windowSize <= kept.length; i++) {
       const slice = kept.slice(i, i + windowSize);
       // The window must be roughly contiguous in the original file
@@ -39,22 +41,56 @@ export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFindi
       const key = slice.map((s) => s.norm).join("\n");
       const first = seen.get(key);
       if (first) {
-        const dedupe = `${doc.filePath}:${slice[0].line}`;
-        if (!reported.has(dedupe)) {
-          reported.add(dedupe);
-          findings.push({
-            ruleId: "detectDuplicateCode",
-            filePath: doc.filePath,
-            startLine: slice[0].line,
-            endLine: slice[slice.length - 1].line,
-            message: `Duplicate block (${windowSize} lines) matching ${first.filePath}:${first.line}.`,
-          });
-        }
+        hits.push({
+          startLine: slice[0].line,
+          endLine: slice[slice.length - 1].line,
+          matches: first,
+        });
       } else {
         seen.set(key, { filePath: doc.filePath, line: slice[0].line });
       }
     }
+
+    // Collapse overlapping / adjacent window hits into one finding per duplicated
+    // block, so a 40-line clone is one violation, not ~35.
+    for (const block of mergeSpans(hits)) {
+      const lines = block.endLine - block.startLine + 1;
+      const targets = [...new Set(block.matches.map((m) => `${m.filePath}:${m.line}`))];
+      const where =
+        targets.length === 1 ? targets[0] : `${targets[0]} and ${targets.length - 1} other location(s)`;
+      findings.push({
+        ruleId: "detectDuplicateCode",
+        filePath: doc.filePath,
+        startLine: block.startLine,
+        endLine: block.endLine,
+        message: `Duplicate block (${lines} lines) matching ${where}.`,
+      });
+    }
   }
 
   return findings;
+}
+
+interface Span {
+  startLine: number;
+  endLine: number;
+  matches: { filePath: string; line: number };
+}
+
+/** Merges spans that overlap or are within one line of each other. */
+function mergeSpans(
+  spans: Span[]
+): { startLine: number; endLine: number; matches: { filePath: string; line: number }[] }[] {
+  const sorted = [...spans].sort((a, b) => a.startLine - b.startLine);
+  const merged: { startLine: number; endLine: number; matches: { filePath: string; line: number }[] }[] = [];
+  for (const s of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && s.startLine <= last.endLine + 1) {
+      last.endLine = Math.max(last.endLine, s.endLine);
+      last.matches.push(s.matches);
+    } else {
+      merged.push({ startLine: s.startLine, endLine: s.endLine, matches: [s.matches] });
+    }
+  }
+  return merged;
 }

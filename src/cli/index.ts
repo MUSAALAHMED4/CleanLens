@@ -2,7 +2,7 @@ import * as path from "node:path";
 import { analyzeRepository, AnalysisError } from "../core/analyzeRepository";
 import { buildPreset, type PresetName } from "../configuration/presets";
 import type { Severity } from "../types";
-import { formatReport, hasFailingSeverity } from "./format";
+import { formatReport, formatMarkdown, hasFailingSeverity } from "./format";
 
 const HELP = `clean-code-tracker — local Clean Code analysis for a Git repository
 
@@ -11,6 +11,8 @@ Usage:
 
 Options:
   --json                 Print the full report as JSON
+  --markdown             Print a full English report in Markdown, with a
+                         per-file table of the violating line numbers
   --violations           Also list every violation (text mode)
   --preset <name>        Use a built-in preset instead of .clean-code-tracker.json
                          (javascript | react | python | django)
@@ -23,11 +25,13 @@ Examples:
   clean-code-tracker ./my-project --violations
   clean-code-tracker --preset django --fail-on high
   clean-code-tracker --json > report.json
+  clean-code-tracker --markdown > report.md
 `;
 
 interface Args {
   root: string;
   json: boolean;
+  markdown: boolean;
   violations: boolean;
   preset?: PresetName;
   failOn?: Severity;
@@ -37,7 +41,7 @@ const PRESETS = new Set<PresetName>(["javascript", "react", "python", "django"])
 const SEVERITIES = new Set<Severity>(["low", "medium", "high", "critical"]);
 
 function parseArgs(argv: string[]): Args | "help" {
-  const args: Args = { root: process.cwd(), json: false, violations: false };
+  const args: Args = { root: process.cwd(), json: false, markdown: false, violations: false };
   let sawPositional = false;
 
   for (let i = 0; i < argv.length; i++) {
@@ -48,6 +52,9 @@ function parseArgs(argv: string[]): Args | "help" {
         return "help";
       case "--json":
         args.json = true;
+        break;
+      case "--markdown":
+        args.markdown = true;
         break;
       case "--violations":
         args.violations = true;
@@ -109,6 +116,8 @@ async function main(): Promise<number> {
 
   if (args.json) {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+  } else if (args.markdown) {
+    process.stdout.write(formatMarkdown(report));
   } else {
     process.stdout.write(formatReport(report, { showViolations: args.violations }) + "\n");
   }

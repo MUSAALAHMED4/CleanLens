@@ -60,12 +60,19 @@ function renderReport(r: ProjectReport): string {
 
   const cards = r.developers
     .slice()
-    .sort((a, b) => a.cleanCodeScore - b.cleanCodeScore)
+    .sort((a, b) => (a.cleanCodeScore ?? 101) - (b.cleanCodeScore ?? 101))
     .map((d) => {
-      const tone = d.cleanCodeScore >= 80 ? "good" : d.cleanCodeScore >= 50 ? "warn" : "bad";
+      const score = d.cleanCodeScore;
+      const tone = score === null ? "warn" : score >= 80 ? "good" : score >= 50 ? "warn" : "bad";
+      const sc = d.scoreByCategory;
+      const scoreBox =
+        score === null
+          ? `<div class="score ${tone}"><span>— no surviving code</span></div>`
+          : `<div class="score ${tone}"><div class="bar" style="width:${score}%"></div><span>${score}%</span></div>
+             <div class="subscores">duplication ${sc.duplication.subScore} · structure ${sc.structure.subScore} · hygiene ${sc.hygiene.subScore}</div>`;
       return `<article class="card">
         <h3>${esc(d.displayName)}</h3>
-        <div class="score ${tone}"><div class="bar" style="width:${d.cleanCodeScore}%"></div><span>${d.cleanCodeScore}%</span></div>
+        ${scoreBox}
         <ul>
           <li>Violations: <b>${d.violationCount}</b></li>
           <li>Weighted points: <b>${d.weightedViolationPoints}</b></li>
@@ -139,6 +146,7 @@ button:hover { background: var(--vscode-button-hoverBackground); }
 .score.good .bar { background: rgba(64,192,120,.45); }
 .score.warn .bar { background: rgba(224,176,64,.45); }
 .score.bad .bar { background: rgba(224,96,96,.45); }
+.subscores { margin-top: 4px; font-size: .74rem; opacity: .75; }
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
 #q { flex: 1; min-width: 180px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, var(--vscode-widget-border)); padding: 6px 10px; border-radius: 3px; }
 .filters label { font-size: .82rem; }

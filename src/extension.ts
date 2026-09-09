@@ -8,10 +8,11 @@ import {
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import { buildPreset, detectPreset, type PresetName } from "./configuration/presets";
-import { writeConfig } from "./configuration/configLoader";
-import { CONFIG_FILENAME } from "./configuration/types";
+import { writeConfig, loadConfig } from "./configuration/configLoader";
+import { CONFIG_FILENAME, LOCAL_CONFIG_FILENAME } from "./configuration/types";
 import { analyzeRepository, AnalysisError } from "./core/analyzeRepository";
 import { DashboardPanel } from "./views/dashboardPanel";
+import { DiagnosticsManager } from "./views/diagnostics";
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -19,6 +20,8 @@ function workspaceRoot(): string | undefined {
 
 export function activate(context: vscode.ExtensionContext): void {
   const store = new ReportStore();
+  const diagnostics = new DiagnosticsManager();
+  context.subscriptions.push(diagnostics.disposable, { dispose: () => diagnostics.dispose() });
 
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider("cleanCodeTracker.dashboard", new DashboardProvider(store)),
@@ -27,15 +30,53 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("cleanCodeTracker.initializeProject", initializeProject),
+    vscode.commands.registerCommand("cleanCodeTracker.initializeProject", () => initializeProject(diagnostics)),
     vscode.commands.registerCommand("cleanCodeTracker.configureRules", configureRules),
-    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store)),
+    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store, diagnostics)),
     vscode.commands.registerCommand("cleanCodeTracker.openDashboard", () =>
-      DashboardPanel.show(store.report, () => runAnalysis(store))
+      DashboardPanel.show(store.report, () => runAnalysis(store, diagnostics))
     )
   );
 
   store.onDidChange(() => DashboardPanel.update(store.report));
+
+  setUpLiveDiagnostics(context, diagnostics);
+}
+
+/** Wires editor events to the file-scoped diagnostics feed. */
+function setUpLiveDiagnostics(context: vscode.ExtensionContext, diagnostics: DiagnosticsManager): void {
+  const root = workspaceRoot();
+  if (!root) return;
+
+  const reloadConfig = async (): Promise<void> => {
+    try {
+      diagnostics.setConfig((await loadConfig(root)).config);
+      for (const doc of vscode.workspace.textDocuments) diagnostics.refreshDocument(doc, root);
+    } catch {
+      diagnostics.setConfig(undefined);
+    }
+  };
+  void reloadConfig();
+
+  const watcher = vscode.workspace.createFileSystemWatcher(
+    `**/{${CONFIG_FILENAME},${LOCAL_CONFIG_FILENAME}}`
+  );
+  watcher.onDidChange(reloadConfig);
+  watcher.onDidCreate(reloadConfig);
+  watcher.onDidDelete(reloadConfig);
+
+  context.subscriptions.push(
+    watcher,
+    vscode.workspace.onDidChangeTextDocument((e) => diagnostics.scheduleDocument(e.document, root)),
+    vscode.workspace.onDidOpenTextDocument((doc) => diagnostics.refreshDocument(doc, root)),
+    vscode.workspace.onDidSaveTextDocument((doc) => diagnostics.refreshDocument(doc, root)),
+    vscode.workspace.onDidCloseTextDocument((doc) => diagnostics.restoreDocument(doc.uri)),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("cleanCodeTracker.liveDiagnostics")) void reloadConfig();
+    })
+  );
+
+  for (const doc of vscode.workspace.textDocuments) diagnostics.refreshDocument(doc, root);
 }
 
 async function listTopLevelFiles(root: string): Promise<Set<string>> {
@@ -43,7 +84,7 @@ async function listTopLevelFiles(root: string): Promise<Set<string>> {
   return new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
 }
 
-async function initializeProject(): Promise<void> {
+async function initializeProject(diagnostics: DiagnosticsManager): Promise<void> {
   const root = workspaceRoot();
   if (!root) {
     vscode.window.showErrorMessage("Open a project folder first.");
@@ -74,6 +115,7 @@ async function initializeProject(): Promise<void> {
 
   try {
     const target = await writeConfig(root, config);
+    diagnostics.setConfig(config);
     const doc = await vscode.workspace.openTextDocument(target);
     await vscode.window.showTextDocument(doc);
     vscode.window.showInformationMessage(`Created ${CONFIG_FILENAME}. Review the rules, then run Run Analysis.`);
@@ -96,14 +138,14 @@ async function configureRules(): Promise<void> {
       `No ${CONFIG_FILENAME} found. Initialize it now?`,
       "Initialize Project"
     );
-    if (create) await initializeProject();
+    if (create) await vscode.commands.executeCommand("cleanCodeTracker.initializeProject");
     return;
   }
   const doc = await vscode.workspace.openTextDocument(target);
   await vscode.window.showTextDocument(doc);
 }
 
-async function runAnalysis(store: ReportStore): Promise<void> {
+async function runAnalysis(store: ReportStore, diagnostics: DiagnosticsManager): Promise<void> {
   const root = workspaceRoot();
   if (!root) {
     vscode.window.showErrorMessage("Open a project folder first.");
@@ -131,7 +173,8 @@ async function runAnalysis(store: ReportStore): Promise<void> {
       }
 
       store.report = report;
-      DashboardPanel.show(report, () => runAnalysis(store));
+      diagnostics.setFromReport(report, root);
+      DashboardPanel.show(report, () => runAnalysis(store, diagnostics));
       vscode.window.showInformationMessage(
         `${report.developerCount} developers · ${report.totalViolations} violations (${report.unattributedViolations} unattributed) · ${report.analyzedFiles} files.`
       );

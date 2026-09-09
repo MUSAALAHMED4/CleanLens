@@ -9,7 +9,10 @@ import { detectDuplicates } from "./duplicateCode";
 
 const ALL_EXTENSIONS = new Set([...JS_EXTENSIONS, ...PY_EXTENSIONS]);
 
-function pickAnalyzer(relPath: string): ((f: string, t: string, c: CleanCodeConfig) => RawFinding[]) | null {
+export type SingleFileAnalyzer = (relPath: string, text: string, config: CleanCodeConfig) => RawFinding[];
+
+/** Returns the file-scoped analyzer for a path, or null when the extension is unsupported. */
+export function analyzerFor(relPath: string): SingleFileAnalyzer | null {
   const dot = relPath.lastIndexOf(".");
   const ext = dot >= 0 ? relPath.slice(dot) : "";
   if (JS_EXTENSIONS.includes(ext)) return analyzeJs;
@@ -36,7 +39,7 @@ export async function analyzeProject(
 
   let done = 0;
   for (const file of files) {
-    const analyzer = pickAnalyzer(file.relPath);
+    const analyzer = analyzerFor(file.relPath);
     if (!analyzer) continue;
     let text: string;
     try {

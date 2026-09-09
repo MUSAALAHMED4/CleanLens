@@ -55,3 +55,32 @@ export const RULE_TITLES: Record<RuleId, string> = {
   requireSingleResponsibility: "Multiple responsibilities",
   requireDocumentationForComplexCode: "Complex code without docs",
 };
+
+/**
+ * Scoring category for each rule. The Clean Code score is the mean of three
+ * per-category sub-scores so that a problem in one dimension (e.g. duplication)
+ * does not masquerade as an across-the-board failure.
+ * - `duplication`: measured as the share of the developer's own lines that sit
+ *   inside a flagged duplicate block.
+ * - `structure`: shape/size problems, measured as weighted points per 1,000
+ *   owned lines.
+ * - `hygiene`: correctness/safety smells, measured the same way.
+ */
+export type RuleCategory = "duplication" | "structure" | "hygiene";
+
+export const RULE_CATEGORY: Record<RuleId, RuleCategory> = {
+  detectDuplicateCode: "duplication",
+  maxFunctionLines: "structure",
+  maxFileLines: "structure",
+  maxParameters: "structure",
+  maxComplexity: "structure",
+  maxNestingDepth: "structure",
+  requireSingleResponsibility: "structure",
+  requireDocumentationForComplexCode: "structure",
+  detectUnusedCode: "hygiene",
+  requireClearVariableNames: "hygiene",
+  requireErrorHandling: "hygiene",
+  forbidEmptyCatchBlocks: "hygiene",
+  forbidHardcodedSecrets: "hygiene",
+  forbidDebugStatements: "hygiene",
+};

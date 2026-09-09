@@ -50,7 +50,8 @@ Unattributed: 3
 Analyzed files: 287
 
 Musa
-  Clean Code score: 73%
+  Clean Code score: 73
+    duplication 88 · structure 72 · hygiene 78
   Violations: 39
   Weighted points: 118
   Attributed lines: 3,140
@@ -58,6 +59,10 @@ Musa
   First contribution: 2026-01-10
   Last contribution:  2026-09-07
 ```
+
+The score is the mean of three sub-scores so a problem in one dimension does not
+read as an across-the-board failure. A developer with no surviving code in `HEAD`
+scores `—`, not 100.
 
 In the extension, clicking any violation opens the file at the exact line. In the CLI, the same numbers are printed to stdout (or emitted as JSON).
 
@@ -222,15 +227,46 @@ The author email is mapped to a developer id using a map built from the develope
 
 [src/scoring/cleanCodeScore.ts](src/scoring/cleanCodeScore.ts)
 
-For each developer:
+Severity weights: `low=1, medium=3, high=5, critical=10`.
+Attributed lines = current lines owned by the developer across all analyzed files (from the blame data).
+
+The score is the **mean of three per-category sub-scores**, each a density mapped
+through a smooth curve `100 · e^(−density / scale)` (no hard clamp, so worse code
+keeps moving the number):
+
+| Category | Rules | Density | Scale (density → ~37) |
+|---|---|---|--:|
+| **duplication** | `detectDuplicateCode` | de-duplicated share of the developer's owned lines that sit inside a flagged duplicate block | `0.15` |
+| **structure** | `maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode` | weighted points ÷ (owned lines / 1,000) | `12` |
+| **hygiene** | `detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements` | weighted points ÷ (owned lines / 1,000) | `6` |
 
 ```text
-weighted points   = Σ (each violation × its severity weight)      low=1, medium=3, high=5, critical=10
-attributed lines  = current lines owned by that developer across all analyzed files (from the same blame data)
-Clean Code score  = 100 − (weighted points ÷ attributed lines) × 1000        clamped to 0–100
+sub_c            = round(100 × e^(−density_c / scale_c))
+Clean Code score = round((sub_duplication + sub_structure + sub_hygiene) / 3)
 ```
 
-Example: 45 points over 3,000 lines → `100 − (45 / 3000) × 1000 = 85%`.
+**Volume fairness — Bayesian shrinkage.** A raw density punishes nobody for
+writing *more* clean code (the rate is unchanged), but a *tiny* sample gets an
+unearned high score — 200 flawless lines should not read as "better than" 20 KLOC
+at an honest rate. So each density is blended with the project-wide density,
+weighted by how much code the developer owns:
+
+```text
+adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PRIOR_KLOC)   PRIOR_KLOC = 1
+```
+
+A 300-line contributor is diluted ~4× toward the project mean; a 25 KLOC
+contributor is moved ~4% and keeps their real number. Below `MIN_LINES_TO_SCORE`
+(100) there is no score at all.
+
+A developer with **no surviving code** in `HEAD` scores `null` (shown as `—`), which is
+not the same as a perfect 100. `PRIOR_KLOC`, `MIN_LINES_TO_SCORE` and the scales live in
+`src/scoring/cleanCodeScore.ts` — tune there, not at the call sites.
+
+Why three categories: one global `points ÷ lines` ratio let a single noisy dimension
+(usually duplicate detection, which used to emit one finding per overlapping window)
+crush the whole score. Splitting by category — and collapsing overlapping duplicate
+windows into one finding per block — keeps the number honest and shows *where* the debt is.
 
 ### 7. Display
 
@@ -324,7 +360,7 @@ Severity maps to VS Code's levels:
 
 The live feed re-runs just the single-file analyzer ([jsAnalyzer](src/analyzers/jsAnalyzer.ts) / [pyAnalyzer](src/analyzers/pyAnalyzer.ts)) for the active document, using the current `.clean-code-tracker.json` — a `FileSystemWatcher` reloads the rules the moment you edit that file. While you are editing a file, its live diagnostics temporarily replace that file's full-analysis diagnostics; the next **Run Analysis** restores the complete set (including duplicates).
 
-If the buffer does not parse mid-edit, the previous diagnostics are kept rather than cleared.
+If the buffer does not parse mid-edit, the previous diagnostics are kept rather than cleared. Closing the file, or turning `cleanCodeTracker.liveDiagnostics` off, swaps that file back to its full-analysis diagnostics (or clears them if no analysis has run).
 
 ---
 
@@ -353,6 +389,7 @@ clean-code-tracker [path] [options]
 | Option | Effect |
 |---|---|
 | `--json` | Print the full `ProjectReport` as pretty JSON to stdout instead of the text report. Everything (developers, violations with `developerId`, line ranges) is included. |
+| `--markdown` | Print a full English report in Markdown instead of the text summary: run metadata, the scoring formula, severity and rule breakdowns, a per-developer section, a **Files with violations** table that lists the violating line numbers, and an **All violations** table. Redirect to a `.md` file to share. |
 | `--violations` | In text mode, also print every violation, sorted by severity, as `[severity] Rule title — path:line (developer)`. Ignored with `--json` (JSON always contains them). |
 | `--preset <name>` | Ignore `.clean-code-tracker.json` and use a built-in baseline: `javascript`, `react`, `python`, or `django`. Useful in CI where you do not want to depend on a committed config, or to compare against the defaults. |
 | `--fail-on <severity>` | After printing the report, exit with code **1** if any violation is at or above `<severity>` (`low` \| `medium` \| `high` \| `critical`). This is the quality gate. |

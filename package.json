@@ -45,10 +45,27 @@
     "clean-code-tracker": "./dist/cli.js"
   },
   "files": [
-    "dist/cli.js"
+    "dist/extension.js",
+    "dist/cli.js",
+    "media/icon.png",
+    "media/icon.svg",
+    "README.md",
+    "CHANGELOG.md"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
+    "configuration": {
+      "title": "Clean Code Tracker",
+      "properties": {
+        "cleanCodeTracker.liveDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Underline Clean Code violations in the editor as you type, before running a full analysis. Only file-scoped rules (no cross-file duplicate detection)."
+        }
+      }
+    },
     "commands": [
       {
         "command": "cleanCodeTracker.initializeProject",
@@ -102,6 +119,7 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run build:extension -- --minify && npm run build:cli -- --minify",
+    "prepublishOnly": "npm run build:extension -- --minify && npm run build:cli -- --minify",
     "build": "npm run build:extension && npm run build:cli",
     "build:extension": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
     "build:cli": "esbuild src/cli/index.ts --bundle --outfile=dist/cli.js --format=cjs --platform=node --banner:js=\"#!/usr/bin/env node\"",

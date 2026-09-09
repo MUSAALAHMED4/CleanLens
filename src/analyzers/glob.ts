@@ -26,10 +26,17 @@ export class ExcludeMatcher {
   private readonly patterns: { full: RegExp; base: RegExp | null }[];
 
   constructor(globs: string[]) {
-    this.patterns = globs.map((g) => ({
-      full: globToRegExp(g),
-      base: g.includes("/") ? null : globToRegExp(g),
-    }));
+    this.patterns = globs.map((g) => {
+      // A pattern that is not rooted ("/…") and not already a deep-match
+      // ("**/…") should match at any directory depth, so `venv/**` also
+      // excludes `backend/venv/**`.
+      const rooted = g.startsWith("/") || g.startsWith("**/");
+      const normalized = rooted ? g.replace(/^\//, "") : `**/${g}`;
+      return {
+        full: globToRegExp(normalized),
+        base: g.includes("/") ? null : globToRegExp(g),
+      };
+    });
   }
 
   /** relPath uses "/" as the separator. */
