@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, devNull } from "node:os";
 import * as path from "node:path";
 import { analyzeProject } from "../src/analyzers/runAnalyzers";
 import { attributeReport } from "../src/attribution/attributeReport";
@@ -12,7 +12,7 @@ import { buildPreset } from "../src/configuration/presets";
 import type { ProjectReport } from "../src/types";
 
 function git(cwd: string, args: string[], author?: { name: string; email: string }): void {
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_SYSTEM: devNull };
   if (author) {
     Object.assign(env, {
       GIT_AUTHOR_NAME: author.name,

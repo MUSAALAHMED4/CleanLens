@@ -20,13 +20,16 @@ export function weightedPoints(counts: Record<Severity, number>): number {
  * scores land in a familiar 0–100 band for real projects; tune here, not in the
  * call sites.
  * - duplication: fraction of the developer's lines inside a flagged duplicate
- *   block (0.15 = 15% duplicated → ~37).
+ *   block (0.18 = 18% duplicated → ~37).
  * - structure / hygiene: weighted violation points per 1,000 owned lines.
+ *
+ * Calibrated so a well-maintained repo lands ~65–80 and one with real debt
+ * ~40–55; measured on CleanLens itself, imaar-app, and a Django + React monorepo.
  */
 export const CATEGORY_SCALE: Record<RuleCategory, number> = {
-  duplication: 0.15,
-  structure: 12,
-  hygiene: 6,
+  duplication: 0.18,
+  structure: 24,
+  hygiene: 22,
 };
 
 /**

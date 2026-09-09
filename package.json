@@ -2,11 +2,12 @@
   "name": "clean-code-tracker",
   "displayName": "Clean Code Tracker",
   "description": "تحليل محلي لمستودع Git يربط مخالفات Clean Code بالمطورين ويحسب نسبة جودة تقديرية.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "publisher": "cleanlens",
   "license": "MIT",
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.90.0",
+    "node": ">=20"
   },
   "categories": [
     "Linters",
@@ -50,7 +51,10 @@
     "media/icon.png",
     "media/icon.svg",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs/PRIVACY.md",
+    "docs/RULES.md",
+    "LICENSE.txt"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -111,9 +115,18 @@
     },
     "views": {
       "cleanCodeTracker": [
-        { "id": "cleanCodeTracker.dashboard", "name": "Dashboard" },
-        { "id": "cleanCodeTracker.developers", "name": "Developers" },
-        { "id": "cleanCodeTracker.violations", "name": "Violations" }
+        {
+          "id": "cleanCodeTracker.dashboard",
+          "name": "Dashboard"
+        },
+        {
+          "id": "cleanCodeTracker.developers",
+          "name": "Developers"
+        },
+        {
+          "id": "cleanCodeTracker.violations",
+          "name": "Violations"
+        }
       ]
     }
   },
@@ -126,7 +139,7 @@
     "package": "vsce package --no-dependencies",
     "watch": "npm run build:extension -- --sourcemap --watch",
     "lint": "eslint src --ext ts",
-    "test": "node --test --import tsx test/**/*.test.ts",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -4,27 +4,27 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-09-09
+
+First public release.
+
 ### Added
 
-- VS Code extension scaffold (TypeScript + esbuild) with commands and a sidebar.
-- Git analysis: extract developers, active days, first/last contribution, email merging, `.mailmap` support.
-- `.clean-code-tracker.json` config file with validation, React/Django/Python presets, and an optional local override.
-- Analysis engine with 14 Clean Code rules for JavaScript/TypeScript/JSX/TSX (AST) and Python (heuristic).
-- Project-wide duplicate-code detection.
-- Violation attribution to developers via `git blame` (single line / range / file), with an "Unattributed" section.
-- Per-developer Clean Code score with severity weights.
-- Webview dashboard: stats, developer cards, and a violations table with search and severity filters, plus click-to-open at line.
-- Inline editor diagnostics: violations underlined in the editor, in the Problems panel, and in the gutter. A full feed after `Run Analysis` and a live per-file feed while editing (toggle with `cleanCodeTracker.liveDiagnostics`).
-- `clean-code-tracker` CLI (shares the same core as the extension): text/JSON output, `--preset`, and `--fail-on` for CI gates.
-- CLI `--markdown`: a full English report — run metadata, scoring formula, severity/rule breakdowns, a per-developer section, a **Files with violations** table listing the violating line numbers, and an **All violations** table.
+- VS Code extension (TypeScript + esbuild) with commands and an activity-bar sidebar (Dashboard / Developers / Violations).
+- Git analysis: developers, active days, first/last contribution, case-insensitive email merging, `.mailmap` support.
+- `.clean-code-tracker.json` config with validation, React / Django / Python presets, and an optional `.clean-code-tracker.local.json` override.
+- Analysis engine — 14 Clean Code rules for JavaScript/TypeScript/JSX/TSX (AST) and Python (heuristic), plus project-wide duplicate-code detection.
+- Violation attribution to developers via `git blame` (line / range / file), with an "Unattributed" bucket for files not tracked in Git.
+- Per-developer Clean Code score: the mean of three per-category sub-scores (duplication / structure / hygiene), each a density on a smooth `100 · e^(−density / scale)` curve, shrunk toward the project-wide rate (`PRIOR_KLOC = 1`) so a tiny clean sample cannot outscore a large honest one. No score below `MIN_LINES_TO_SCORE` (100 owned lines); a developer with no surviving code scores `—`, not 100.
+- Webview dashboard: project stats, a card per developer with score + sub-scores, and a violations table with search, severity filters and click-to-open at line.
+- Inline editor diagnostics: a full feed after **Run Analysis** and a debounced live per-file feed while editing (toggle with `cleanCodeTracker.liveDiagnostics`).
+- `clean-code-tracker` CLI sharing the same core: text / `--json` / `--markdown` output, `--preset`, and `--fail-on <severity>` for CI gates. The `--markdown` report includes a **Files with violations** table listing the violating line numbers.
 
-### Changed
+### Notes
 
-- **Clean Code score reworked.** Was `100 − (weighted points ÷ attributed lines) × 1000` clamped to 0–100 — one global ratio that let duplicate detection alone crush the number. Now the mean of three per-category sub-scores (duplication / structure / hygiene), each a density mapped through a smooth `100 · e^(−density / scale)` curve. The report shows the sub-scores so it is clear *where* the debt is. A developer with no surviving code in `HEAD` now scores `—`, not a misleading 100.
-- **Volume fairness.** Each developer's density is now shrunk toward the project-wide density (Bayesian, `PRIOR_KLOC = 1`), so a tiny flawless sample no longer earns a free 100 that makes a large honest contributor look worse by comparison. Large contributors keep their real number (~4% shift at 25 KLOC). No score is published below `MIN_LINES_TO_SCORE` (100 owned lines).
-- Duplicate-code detection collapses overlapping sliding windows into one finding per duplicated block. A 40-line clone was ~35 separate `medium` violations; it is now one. On the same monorepo this took the total from 622 to 305 violations.
-
-### Fixed
-
-- Packaging: `vsce package` failed because both a `.vscodeignore` file and a `files` allowlist were present. Dropped `.vscodeignore` in favour of a single `files` allowlist that serves both the VSIX and the npm CLI package, and added a `prepublishOnly` minify step so `npm publish` does not ship the unminified bundles.
-- Exclude patterns such as `venv/**` and `dist/**` now match at any directory depth (e.g. `backend/venv/**`), not only at the repository root. Prevents scanning vendored virtualenvs and build output — on a real Django + React monorepo this cut the analysis from 4,787 files / 3m to 234 files / 15s.
+- Duplicate-code detection collapses overlapping sliding windows into one finding per cloned block (a 40-line clone is one violation, not ~35).
+- Exclude patterns such as `venv/**` match at any directory depth, so vendored virtualenvs and build output are not scanned.
+- The `python` / `django` / `react` presets exclude test files (`**/tests/**`, `test_*.py`, `**/__tests__/**`, `*.test.*`, `*.spec.*`); override `exclude` in the config to analyze them.
+- `requireErrorHandling` defaults to `medium` (was `high`): a bare `await` without `try` is a style preference, not a high-severity defect, and at `high` it dominated the hygiene sub-score.
+- `CATEGORY_SCALE` calibrated against several real repositories (`duplication 0.18`, `structure 24`, `hygiene 22`) so a well-maintained codebase lands ~65–80 and one with real debt ~40–55. The score is comparative, not an absolute grade.
+- CI: `.github/workflows/ci.yml` runs typecheck / lint / test / build / `vsce package` on ubuntu, windows and macOS (Node 22 and 24). Fixed two Windows-only test issues (`/dev/null` → `os.devNull`, shell-dependent glob in the `test` script).

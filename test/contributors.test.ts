@@ -35,16 +35,24 @@ test("computeDeveloperScore: a tiny clean sample is shrunk toward the project me
   const prior = { duplicationRatio: 0.05, structureDensity: 20, hygieneDensity: 12 };
 
   // 150 owned lines, zero findings — without a prior this is a free 100.
+  const tinyRaw = computeDeveloperScore({
+    ownedLines: 150, duplicatedLines: 0, structureWeight: 0, hygieneWeight: 0,
+  });
+  assert.equal(tinyRaw.score, 100);
   const tiny = computeDeveloperScore({
     ownedLines: 150, duplicatedLines: 0, structureWeight: 0, hygieneWeight: 0, prior,
   });
-  assert.ok(tiny.score !== null && tiny.score < 60, `tiny clean sample should not score high, got ${tiny.score}`);
+  assert.ok(
+    tiny.score !== null && tiny.score < tinyRaw.score - 20,
+    `tiny clean sample should be pulled well below its raw 100, got ${tiny.score}`
+  );
 
   // 25 KLOC at the same (zero) rate is barely moved off 100.
   const large = computeDeveloperScore({
     ownedLines: 25000, duplicatedLines: 0, structureWeight: 0, hygieneWeight: 0, prior,
   });
-  assert.ok(large.score !== null && large.score > 88, `large clean sample keeps its number, got ${large.score}`);
+  assert.ok(large.score !== null && large.score > 90, `large clean sample keeps its number, got ${large.score}`);
+  assert.ok(tiny.score! < large.score!, "the tiny sample must not outscore the large one");
 
   // Under the floor: no score at all.
   const tooSmall = computeDeveloperScore({

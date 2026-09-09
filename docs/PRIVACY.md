@@ -1,21 +1,28 @@
 # Privacy policy
 
-The **Clean Code Tracker** extension is designed to run entirely on your machine.
+_Last updated: 2026-09-09_
 
-## What the extension does
+The **Clean Code Tracker** extension and the `clean-code-tracker` CLI run entirely on your machine.
 
-- Reads code files and Git history inside the opened folder.
-- Runs external commands locally only: `git log`, `git blame`, `git rev-parse`.
-- Keeps the last analysis result in VS Code session memory.
-- Writes the `.clean-code-tracker.json` config file in the project root — only after you confirm.
+## What they do
 
-## What the extension does not do
+- Read code files and Git history inside the opened folder / target directory.
+- Run external commands locally only: `git log`, `git blame`, `git rev-parse`.
+- Keep the last analysis result in VS Code session memory (extension) or write it to standard output (CLI).
+- Write the `.clean-code-tracker.json` config file in the project root — only after you confirm (extension) or never (CLI).
 
-- Does not send code, reports, or developer data to any server or service.
-- Does not require sign-in or a GitHub token.
-- Does not collect telemetry.
-- Does not modify code during analysis.
-- Does not access anything outside the opened folder.
+## What they do not do
+
+- **Make no network requests.** No code, reports, or developer data is sent to any server or service.
+- Do not require sign-in or a GitHub token.
+- Do not collect telemetry, analytics, or crash reports.
+- Do not modify code during analysis.
+- Do not access anything outside the opened folder.
+
+## Contributor emails
+
+Attribution uses the author email already recorded in your Git history and displays it in the
+dashboard and reports. Use a `.mailmap` file to merge or mask identities.
 
 ## Permissions
 

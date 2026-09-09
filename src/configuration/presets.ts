@@ -9,7 +9,7 @@ const BASE_RULES: Record<RuleId, RuleConfig> = {
   detectDuplicateCode: { enabled: true, severity: "medium", options: { minLines: 6 } },
   detectUnusedCode: { enabled: true, severity: "low" },
   requireClearVariableNames: { enabled: true, severity: "low" },
-  requireErrorHandling: { enabled: true, severity: "high" },
+  requireErrorHandling: { enabled: true, severity: "medium" },
   forbidEmptyCatchBlocks: { enabled: true, severity: "high" },
   forbidHardcodedSecrets: { enabled: true, severity: "critical" },
   forbidDebugStatements: { enabled: true, severity: "low" },
@@ -44,10 +44,24 @@ export function buildPreset(preset: PresetName): CleanCodeConfig {
   };
 
   if (preset === "react") {
-    config.exclude.push("*.stories.*", "storybook-static/**");
+    config.exclude.push(
+      "*.stories.*",
+      "storybook-static/**",
+      "**/__tests__/**",
+      "*.test.*",
+      "*.spec.*"
+    );
   }
   if (preset === "python" || preset === "django") {
-    config.exclude.push("__pycache__/**", "*.pyc", ".mypy_cache/**", ".pytest_cache/**");
+    config.exclude.push(
+      "__pycache__/**",
+      "*.pyc",
+      ".mypy_cache/**",
+      ".pytest_cache/**",
+      "**/tests/**",
+      "test_*.py",
+      "conftest.py"
+    );
   }
   if (preset === "django") {
     config.exclude.push("**/migrations/**", "manage.py");

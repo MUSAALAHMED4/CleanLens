@@ -236,9 +236,9 @@ keeps moving the number):
 
 | Category | Rules | Density | Scale (density → ~37) |
 |---|---|---|--:|
-| **duplication** | `detectDuplicateCode` | de-duplicated share of the developer's owned lines that sit inside a flagged duplicate block | `0.15` |
-| **structure** | `maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode` | weighted points ÷ (owned lines / 1,000) | `12` |
-| **hygiene** | `detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements` | weighted points ÷ (owned lines / 1,000) | `6` |
+| **duplication** | `detectDuplicateCode` | de-duplicated share of the developer's owned lines that sit inside a flagged duplicate block | `0.18` |
+| **structure** | `maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode` | weighted points ÷ (owned lines / 1,000) | `24` |
+| **hygiene** | `detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements` | weighted points ÷ (owned lines / 1,000) | `22` |
 
 ```text
 sub_c            = round(100 × e^(−density_c / scale_c))
@@ -262,6 +262,11 @@ contributor is moved ~4% and keeps their real number. Below `MIN_LINES_TO_SCORE`
 A developer with **no surviving code** in `HEAD` scores `null` (shown as `—`), which is
 not the same as a perfect 100. `PRIOR_KLOC`, `MIN_LINES_TO_SCORE` and the scales live in
 `src/scoring/cleanCodeScore.ts` — tune there, not at the call sites.
+
+The scales are calibrated against a handful of real repositories so a
+well-maintained codebase lands roughly 65–80 and one carrying real debt 40–55.
+Treat the number as **comparative** — useful for ranking people or projects
+against each other and for tracking a trend — not as an absolute grade.
 
 Why three categories: one global `points ÷ lines` ratio let a single noisy dimension
 (usually duplicate detection, which used to emit one finding per overlapping window)
