@@ -1,4 +1,4 @@
-# Clean Code Tracker
+# CleanLens
 
 **English** · [العربية](README.ar.md)
 
@@ -87,9 +87,9 @@ Both call the same function, [`analyzeRepository`](src/core/analyzeRepository.ts
 ### In VS Code
 
 1. Open a folder that contains a Git repository.
-2. Run **Clean Code Tracker: Initialize Project** from the Command Palette — it detects the project type, proposes a rule preset (JavaScript / React / Python / Django), and writes `.clean-code-tracker.json` after you confirm.
-3. Run **Clean Code Tracker: Run Analysis**.
-4. The Dashboard opens automatically; reopen it any time with **Clean Code Tracker: Open Dashboard**.
+2. Run **CleanLens: Initialize Project** from the Command Palette — it detects the project type, proposes a rule preset (JavaScript / React / Python / Django), and writes `.clean-code-tracker.json` after you confirm.
+3. Run **CleanLens: Run Analysis**.
+4. The Dashboard opens automatically; reopen it any time with **CleanLens: Open Dashboard**.
 
 ### In the terminal
 
@@ -332,10 +332,10 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 
 | Command | Action |
 |---|---|
-| `Clean Code Tracker: Initialize Project` | detect project type, pick a preset, write `.clean-code-tracker.json` |
-| `Clean Code Tracker: Configure Rules` | open the config file (offers to initialize if missing) |
-| `Clean Code Tracker: Run Analysis` | run the full pipeline and open the Dashboard |
-| `Clean Code Tracker: Open Dashboard` | reopen the Webview panel |
+| `CleanLens: Initialize Project` | detect project type, pick a preset, write `.clean-code-tracker.json` |
+| `CleanLens: Configure Rules` | open the config file (offers to initialize if missing) |
+| `CleanLens: Run Analysis` | run the full pipeline and open the Dashboard |
+| `CleanLens: Open Dashboard` | reopen the Webview panel |
 
 ---
 
@@ -375,7 +375,7 @@ If the buffer does not parse mid-edit, the previous diagnostics are kept rather 
 |---|---|---|
 | `cleanCodeTracker.liveDiagnostics` | `true` | Underline violations in the editor as you type, before running a full analysis. Set to `false` to only show diagnostics after **Run Analysis**. |
 
-The extension activates on `onStartupFinished`, so the live feed works as soon as VS Code finishes loading — you do not need to open the Clean Code Tracker sidebar first.
+The extension activates on `onStartupFinished`, so the live feed works as soon as VS Code finishes loading — you do not need to open the CleanLens sidebar first.
 
 ---
 

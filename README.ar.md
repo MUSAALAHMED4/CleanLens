@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# Clean Code Tracker
+# CleanLens
 
 [English](README.md) · **العربية**
 
@@ -78,9 +78,9 @@ Musa
 ### في VS Code
 
 1. افتح مجلداً يحتوي على مستودع Git.
-2. نفّذ **Clean Code Tracker: Initialize Project** من لوحة الأوامر — يكتشف نوع المشروع، ويقترح قالب قواعد (JavaScript / React / Python / Django)، وينشئ `.clean-code-tracker.json` بعد موافقتك.
-3. نفّذ **Clean Code Tracker: Run Analysis**.
-4. تُفتح لوحة Dashboard تلقائياً؛ أعد فتحها في أي وقت بـ **Clean Code Tracker: Open Dashboard**.
+2. نفّذ **CleanLens: Initialize Project** من لوحة الأوامر — يكتشف نوع المشروع، ويقترح قالب قواعد (JavaScript / React / Python / Django)، وينشئ `.clean-code-tracker.json` بعد موافقتك.
+3. نفّذ **CleanLens: Run Analysis**.
+4. تُفتح لوحة Dashboard تلقائياً؛ أعد فتحها في أي وقت بـ **CleanLens: Open Dashboard**.
 
 ### في الترمنال
 
@@ -303,10 +303,10 @@ adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PR
 
 | الأمر | ما يفعله |
 |---|---|
-| `Clean Code Tracker: Initialize Project` | يكتشف نوع المشروع، يختار قالباً، ينشئ `.clean-code-tracker.json` |
-| `Clean Code Tracker: Configure Rules` | يفتح ملف الإعدادات (ويعرض التهيئة إن كان مفقوداً) |
-| `Clean Code Tracker: Run Analysis` | يشغّل المسار كاملاً ويفتح Dashboard |
-| `Clean Code Tracker: Open Dashboard` | يعيد فتح لوحة Webview |
+| `CleanLens: Initialize Project` | يكتشف نوع المشروع، يختار قالباً، ينشئ `.clean-code-tracker.json` |
+| `CleanLens: Configure Rules` | يفتح ملف الإعدادات (ويعرض التهيئة إن كان مفقوداً) |
+| `CleanLens: Run Analysis` | يشغّل المسار كاملاً ويفتح Dashboard |
+| `CleanLens: Open Dashboard` | يعيد فتح لوحة Webview |
 
 ---
 
@@ -346,7 +346,7 @@ adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PR
 |---|---|---|
 | `cleanCodeTracker.liveDiagnostics` | `true` | يضع خطاً متعرّجاً تحت المخالفات أثناء الكتابة قبل التحليل الكامل. اجعله `false` لعرض التشخيص بعد **Run Analysis** فقط. |
 
-تُفعَّل الإضافة عند `onStartupFinished`، فالمصدر الحيّ يعمل بمجرد انتهاء تحميل VS Code — دون الحاجة لفتح شريط Clean Code Tracker أولاً.
+تُفعَّل الإضافة عند `onStartupFinished`، فالمصدر الحيّ يعمل بمجرد انتهاء تحميل VS Code — دون الحاجة لفتح شريط CleanLens أولاً.
 
 ---
 

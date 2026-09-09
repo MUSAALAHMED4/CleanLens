@@ -6,7 +6,7 @@ import type { ProjectReport, Severity, Violation } from "../types";
 import { analyzerFor } from "../analyzers/runAnalyzers";
 import { toViolation } from "../analyzers/model";
 
-const SOURCE = "Clean Code Tracker";
+const SOURCE = "CleanLens";
 
 function toDiagnosticSeverity(s: Severity): vscode.DiagnosticSeverity {
   switch (s) {

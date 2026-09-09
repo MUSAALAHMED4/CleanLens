@@ -153,7 +153,7 @@ async function runAnalysis(store: ReportStore, diagnostics: DiagnosticsManager):
   }
 
   await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: "Clean Code Tracker", cancellable: false },
+    { location: vscode.ProgressLocation.Notification, title: "CleanLens", cancellable: false },
     async (progress) => {
       let report;
       try {

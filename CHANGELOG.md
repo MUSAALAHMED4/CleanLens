@@ -4,6 +4,13 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-09-09
+
+### Changed
+
+- Renamed the extension to **CleanLens** (was "Clean Code Tracker") — `displayName`, command titles, sidebar, dashboard heading and the diagnostic source. The extension id (`cleanlens.clean-code-tracker`), the `cleanCodeTracker.*` command/setting ids and the `.clean-code-tracker.json` config filename are unchanged.
+- Marketplace description is now in English (the README stays bilingual EN + AR).
+
 ## [0.1.0] — 2026-09-09
 
 First public release.

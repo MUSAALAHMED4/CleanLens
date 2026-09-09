@@ -2,7 +2,7 @@
 
 _Last updated: 2026-09-09_
 
-The **Clean Code Tracker** extension and the `clean-code-tracker` CLI run entirely on your machine.
+The **CleanLens** extension and the `clean-code-tracker` CLI run entirely on your machine.
 
 ## What they do
 

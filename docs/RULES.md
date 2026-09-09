@@ -1,4 +1,4 @@
-# Clean Code Tracker rules
+# CleanLens rules
 
 14 rules, configured in `.clean-code-tracker.json`. Every rule has `enabled` and `severity` (`low` | `medium` | `high` | `critical`); some also take `limit` or `options`.
 

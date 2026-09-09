@@ -39,7 +39,7 @@ export function renderDashboardDocument(
 </head>
 <body>
 <header>
-  <h1>Clean Code Tracker</h1>
+  <h1>CleanLens</h1>
   <button id="run">Re-run analysis</button>
 </header>
 ${body}
