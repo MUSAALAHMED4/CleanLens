@@ -7,7 +7,7 @@ Analyzes a Git repository **entirely on your machine**, shows every contributor 
 It ships as **two front-ends over one analysis core**:
 
 - a **VS Code extension** — an interactive dashboard, plus **inline diagnostics** that underline violations in the editor as you type;
-- a **`clean-code-tracker` CLI** — the same report as text or JSON, for team reports, CI, and pre-commit gates.
+- a **`cleanlens` CLI** — the same report as text or JSON, for team reports, CI, and pre-commit gates.
 
 > **Privacy:** all analysis runs locally. No source code and no developer data ever leaves your machine, and no sign-in is required. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -70,7 +70,7 @@ In the extension, clicking any violation opens the file at the exact line. In th
 
 ## Two ways to run it
 
-| | VS Code extension | `clean-code-tracker` CLI |
+| | VS Code extension | `cleanlens` CLI |
 |---|---|---|
 | **Best for** | a developer at work — see your own violations, click to open the file | scheduled team reports, CI, pre-commit gates |
 | **Output** | interactive dashboard: cards, search, severity filters | text or `--json` on stdout |
@@ -95,10 +95,10 @@ Both call the same function, [`analyzeRepository`](src/core/analyzeRepository.ts
 
 ```bash
 # from a package that has it installed
-clean-code-tracker
+cleanlens
 
 # or without installing (once published)
-npx clean-code-tracker --violations
+npx cleanlens --violations
 ```
 
 If there is no `.clean-code-tracker.json`, the CLI falls back to built-in defaults (with a warning on stderr). Use `--preset <name>` to pick a different baseline without a config file.
@@ -384,7 +384,7 @@ The extension activates on `onStartupFinished`, so the live feed works as soon a
 ### Synopsis
 
 ```bash
-clean-code-tracker [path] [options]
+cleanlens [path] [options]
 ```
 
 `path` — the repository to analyze. Defaults to the current working directory. It must be inside a Git working tree with at least one commit.
@@ -410,8 +410,8 @@ clean-code-tracker [path] [options]
 So redirects stay clean:
 
 ```bash
-clean-code-tracker --json > report.json          # only JSON in the file
-clean-code-tracker --violations 2> /dev/null      # hide progress and warnings
+cleanlens --json > report.json          # only JSON in the file
+cleanlens --violations 2> /dev/null      # hide progress and warnings
 ```
 
 ### Exit codes
@@ -426,16 +426,16 @@ clean-code-tracker --violations 2> /dev/null      # hide progress and warnings
 
 ```bash
 # human-readable report for the current repo
-clean-code-tracker
+cleanlens
 
 # full listing, using the Django preset instead of a config file
-clean-code-tracker ./services/api --preset django --violations
+cleanlens ./services/api --preset django --violations
 
 # machine-readable, for a dashboard or a diff between runs
-clean-code-tracker --json > clean-code-$(date +%F).json
+cleanlens --json > clean-code-$(date +%F).json
 
 # quality gate: fail the build on any high or critical violation
-clean-code-tracker --fail-on high
+cleanlens --fail-on high
 ```
 
 ### GitHub Actions
@@ -452,7 +452,7 @@ jobs:
           fetch-depth: 0          # git blame needs full history
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: npx clean-code-tracker --fail-on critical
+      - run: npx cleanlens --fail-on critical
 ```
 
 `fetch-depth: 0` matters: a shallow clone has no blame history, so every violation would land in **Unattributed**.
@@ -462,7 +462,7 @@ jobs:
 ```bash
 # .git/hooks/pre-commit  (chmod +x)
 #!/bin/sh
-npx clean-code-tracker --fail-on critical || {
+npx cleanlens --fail-on critical || {
   echo "Commit blocked: critical Clean Code violations."
   exit 1
 }

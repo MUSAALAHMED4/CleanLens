@@ -9,7 +9,7 @@
 يأتي بـ **واجهتين فوق نواة تحليل واحدة**:
 
 - **إضافة VS Code** — لوحة تفاعلية، **وتشخيص داخل المحرّر** يضع خطاً متعرّجاً تحت المخالفة أثناء الكتابة؛
-- **أمر `clean-code-tracker` (CLI)** — نفس التقرير نصّاً أو JSON، لتقارير الفريق وCI وفحص ما قبل الـ commit.
+- **أمر `cleanlens` (CLI)** — نفس التقرير نصّاً أو JSON، لتقارير الفريق وCI وفحص ما قبل الـ commit.
 
 > **الخصوصية:** كل التحليل يجري محلياً. لا يُرفع الكود ولا بيانات المطورين إلى أي مكان، ولا حاجة لتسجيل دخول. انظر [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -61,7 +61,7 @@ Musa
 
 ## طريقتان للتشغيل
 
-| | إضافة VS Code | أمر `clean-code-tracker` |
+| | إضافة VS Code | أمر `cleanlens` |
 |---|---|---|
 | **الأفضل لـ** | مطوّر أثناء العمل — يرى مخالفاته، ينقر يفتح الملف | تقارير الفريق الدورية، CI، فحص ما قبل الـ commit |
 | **العرض** | لوحة تفاعلية: بطاقات، بحث، تصفية | نص أو `--json` على stdout |
@@ -86,10 +86,10 @@ Musa
 
 ```bash
 # من حزمة مثبَّتة فيها
-clean-code-tracker
+cleanlens
 
 # أو دون تثبيت (بعد النشر)
-npx clean-code-tracker --violations
+npx cleanlens --violations
 ```
 
 إن لم يوجد `.clean-code-tracker.json`، يعود الـ CLI إلى القيم الافتراضية (مع تحذير على stderr). استخدم `--preset <name>` لاختيار أساس مختلف دون ملف إعدادات.
@@ -355,7 +355,7 @@ adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PR
 ### الصيغة
 
 ```bash
-clean-code-tracker [path] [options]
+cleanlens [path] [options]
 ```
 
 `path` — المستودع المطلوب تحليله. الافتراضي مجلد العمل الحالي. يجب أن يكون داخل شجرة عمل Git وبها commit واحد على الأقل.
@@ -381,8 +381,8 @@ clean-code-tracker [path] [options]
 فتبقى عمليات إعادة التوجيه نظيفة:
 
 ```bash
-clean-code-tracker --json > report.json          # JSON فقط في الملف
-clean-code-tracker --violations 2> /dev/null       # إخفاء التقدّم والتحذيرات
+cleanlens --json > report.json          # JSON فقط في الملف
+cleanlens --violations 2> /dev/null       # إخفاء التقدّم والتحذيرات
 ```
 
 ### رموز الخروج
@@ -397,16 +397,16 @@ clean-code-tracker --violations 2> /dev/null       # إخفاء التقدّم �
 
 ```bash
 # تقرير مقروء للمستودع الحالي
-clean-code-tracker
+cleanlens
 
 # سرد كامل، بقالب Django بدل ملف الإعدادات
-clean-code-tracker ./services/api --preset django --violations
+cleanlens ./services/api --preset django --violations
 
 # مقروء آلياً، للوحة أو للمقارنة بين تشغيلين
-clean-code-tracker --json > clean-code-$(date +%F).json
+cleanlens --json > clean-code-$(date +%F).json
 
 # بوابة جودة: أفشل البناء عند أي مخالفة high أو critical
-clean-code-tracker --fail-on high
+cleanlens --fail-on high
 ```
 
 ### GitHub Actions
@@ -423,7 +423,7 @@ jobs:
           fetch-depth: 0          # git blame يحتاج التاريخ الكامل
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: npx clean-code-tracker --fail-on critical
+      - run: npx cleanlens --fail-on critical
 ```
 
 `fetch-depth: 0` مهم: النسخة الضحلة (shallow) بلا تاريخ blame، فكل المخالفات ستقع تحت **Unattributed**.
@@ -433,7 +433,7 @@ jobs:
 ```bash
 # .git/hooks/pre-commit  (chmod +x)
 #!/bin/sh
-npx clean-code-tracker --fail-on critical || {
+npx cleanlens --fail-on critical || {
   echo "Commit blocked: critical Clean Code violations."
   exit 1
 }

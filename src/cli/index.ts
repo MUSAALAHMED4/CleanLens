@@ -4,10 +4,10 @@ import { buildPreset, type PresetName } from "../configuration/presets";
 import type { Severity } from "../types";
 import { formatReport, formatMarkdown, hasFailingSeverity } from "./format";
 
-const HELP = `clean-code-tracker — local Clean Code analysis for a Git repository
+const HELP = `cleanlens — local Clean Code analysis for a Git repository
 
 Usage:
-  clean-code-tracker [path] [options]
+  cleanlens [path] [options]
 
 Options:
   --json                 Print the full report as JSON
@@ -21,11 +21,11 @@ Options:
   -h, --help             Show this help
 
 Examples:
-  clean-code-tracker
-  clean-code-tracker ./my-project --violations
-  clean-code-tracker --preset django --fail-on high
-  clean-code-tracker --json > report.json
-  clean-code-tracker --markdown > report.md
+  cleanlens
+  cleanlens ./my-project --violations
+  cleanlens --preset django --fail-on high
+  cleanlens --json > report.json
+  cleanlens --markdown > report.md
 `;
 
 interface Args {

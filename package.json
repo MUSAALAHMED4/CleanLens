@@ -1,5 +1,5 @@
 {
-  "name": "clean-code-tracker",
+  "name": "cleanlens",
   "displayName": "CleanLens",
   "description": "Local Git-based Clean Code analysis: links each violation to the developer who owns that code and estimates a per-developer quality score. Docs in English + Arabic.",
   "version": "0.1.1",
@@ -43,7 +43,7 @@
   },
   "main": "./dist/extension.js",
   "bin": {
-    "clean-code-tracker": "./dist/cli.js"
+    "cleanlens": "./dist/cli.js"
   },
   "files": [
     "dist/extension.js",

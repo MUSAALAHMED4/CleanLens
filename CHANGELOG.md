@@ -8,7 +8,7 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ### Changed
 
-- Renamed the extension to **CleanLens** (was "Clean Code Tracker") — `displayName`, command titles, sidebar, dashboard heading and the diagnostic source. The extension id (`cleanlens.clean-code-tracker`), the `cleanCodeTracker.*` command/setting ids and the `.clean-code-tracker.json` config filename are unchanged.
+- Renamed to **CleanLens** (was "Clean Code Tracker"): package `name` (extension id is now `cleanlens.cleanlens`), `displayName`, the CLI command (`cleanlens` instead of `clean-code-tracker`), command titles, sidebar, dashboard heading and the diagnostic source. The internal `cleanCodeTracker.*` command/setting ids and the `.clean-code-tracker.json` config filename are unchanged, so existing configs keep working.
 - Marketplace description is now in English (the README stays bilingual EN + AR).
 
 ## [0.1.0] — 2026-09-09
@@ -25,7 +25,7 @@ First public release.
 - Per-developer Clean Code score: the mean of three per-category sub-scores (duplication / structure / hygiene), each a density on a smooth `100 · e^(−density / scale)` curve, shrunk toward the project-wide rate (`PRIOR_KLOC = 1`) so a tiny clean sample cannot outscore a large honest one. No score below `MIN_LINES_TO_SCORE` (100 owned lines); a developer with no surviving code scores `—`, not 100.
 - Webview dashboard: project stats, a card per developer with score + sub-scores, and a violations table with search, severity filters and click-to-open at line.
 - Inline editor diagnostics: a full feed after **Run Analysis** and a debounced live per-file feed while editing (toggle with `cleanCodeTracker.liveDiagnostics`).
-- `clean-code-tracker` CLI sharing the same core: text / `--json` / `--markdown` output, `--preset`, and `--fail-on <severity>` for CI gates. The `--markdown` report includes a **Files with violations** table listing the violating line numbers.
+- `cleanlens` CLI sharing the same core: text / `--json` / `--markdown` output, `--preset`, and `--fail-on <severity>` for CI gates. The `--markdown` report includes a **Files with violations** table listing the violating line numbers.
 
 ### Notes
 
