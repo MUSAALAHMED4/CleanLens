@@ -259,7 +259,7 @@ git log --no-merges --format="%aN|%aE|%aI"
 
 ```bash
 git diff --unified=0 -w -M -C <parent> <commit> -- <file>   # أي أسطر تغيّرت (يتجاهل المسافات، يتتبّع النقل/النسخ)
-git show <parent>:<file>   /   git show <commit>:<file>       # المحتوى قبل / بعد
+git cat-file --batch                                          # الـ blobs قبل / بعد (نداء واحد لكل commit)
 ```
 
 تُحلَّل النسختان بنفس الـ 14 قاعدة، وكل مخالفة تأخذ **بصمة مستقرة** —
@@ -406,7 +406,7 @@ CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 
 المصدر الحيّ يعيد تشغيل محلّل الملف الواحد فقط ([jsAnalyzer](src/analyzers/jsAnalyzer.ts) / [pyAnalyzer](src/analyzers/pyAnalyzer.ts)) للمستند النشط، باستخدام `.clean-code-tracker.json` الحالي — `FileSystemWatcher` يعيد تحميل القواعد لحظة تعديلها. أثناء تحرير ملف، يستبدل تشخيصه الحيّ مؤقتاً تشخيص التحليل الكامل لذلك الملف؛ ويستعيد **Run Analysis** التالي المجموعة الكاملة (بما فيها التكرار).
 
-إن لم يُحلَّل النص أثناء التحرير، تُحفَظ التشخيصات السابقة بدل مسحها. وإغلاق الملف، أو إيقاف `cleanCodeTracker.liveDiagnostics`، يعيد الملف إلى تشخيص التحليل الكامل (أو يمسحه إن لم يُشغَّل تحليل بعد).
+إن لم يُحلَّل النص أثناء التحرير، تُحفَظ التشخيصات السابقة بدل مسحها. وإغلاق الملف، أو إيقاف `cleanlens.liveDiagnostics`، يعيد الملف إلى تشخيص التحليل الكامل (أو يمسحه إن لم يُشغَّل تحليل بعد).
 
 ---
 
@@ -414,7 +414,7 @@ CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 
 | الإعداد | الافتراضي | الأثر |
 |---|---|---|
-| `cleanCodeTracker.liveDiagnostics` | `true` | يضع خطاً متعرّجاً تحت المخالفات أثناء الكتابة قبل التحليل الكامل. اجعله `false` لعرض التشخيص بعد **Run Analysis** فقط. |
+| `cleanlens.liveDiagnostics` | `true` | يضع خطاً متعرّجاً تحت المخالفات أثناء الكتابة قبل التحليل الكامل. اجعله `false` لعرض التشخيص بعد **Run Analysis** فقط. |
 | `cleanlens.exclude` | `[]` | أنماط استبعاد إضافية، **تُدمَج** مع الافتراضية لا تستبدلها. |
 | `cleanlens.excludeGenerated` | `true` | تخطّي الملفات المولّدة (`linguist-generated` أو ترويسة `@generated` / `DO NOT EDIT`). |
 | `cleanlens.excludeMigrations` | `true` | تخطّي `**/migrations/**`. |
@@ -533,7 +533,7 @@ npx cleanlens --fail-on critical || {
   للـ CLI أو تخزين الإضافة العام)؛ إعادة التشغيل تحلّل الجديد فقط، ويُبطَل الـ cache
   تلقائيًا عند تغيّر القواعد أو الأوزان أو الاستثناءات.
 - يُمشى على **أحدث 500 commit** فقط افتراضيًا (`analysis.maxCommits`).
-- نداءات Git مُجمَّعة — `git log` واحد، `git diff` لكل commit، الـ blobs عبر `git show`؛ لا نداء لكل سطر.
+- نداءات Git مُجمَّعة — `git log` واحد، ثم **`git diff` واحد + `git cat-file --batch` واحد لكل commit** (لا نداء لكل ملف)، وتُحلَّل الـ commits **12 على التوازي**. كل نسخة ملف تُحلَّل مرة واحدة (حسب blob sha).
 - `node_modules` والبيئات الافتراضية والمجلدات المولّدة تُستثنى قبل قراءة أي ملف.
 - الملفات فوق 1 ميغابايت والامتدادات غير المصدرية تُتخطّى.
 
@@ -619,5 +619,12 @@ npm run typecheck
 - اضغط `F5` لتشغيل نافذة Extension Development Host.
 - شغّل الـ CLI محلياً بـ `node dist/cli.js …` بعد البناء.
 - لبناء حزمة `.vsix`: `npm run package`.
+
+
+---
+
+## المطوّر والرخصة
+
+من إنشاء وصيانة [**MUSAALAHMED4**](https://github.com/MUSAALAHMED4) (موسى الأحمد). مرخّص تحت MIT — انظر [LICENSE.txt](LICENSE.txt).
 
 </div>

@@ -294,7 +294,7 @@ file that is not excluded:
 
 ```bash
 git diff --unified=0 -w -M -C <parent> <commit> -- <file>   # which lines changed (whitespace-insensitive, move/copy aware)
-git show <parent>:<file>   /   git show <commit>:<file>       # the before / after content
+git cat-file --batch                                          # the before / after blobs (one spawn per commit)
 ```
 
 Both revisions of the file are analysed with the same 14 rules. Every violation
@@ -479,7 +479,7 @@ Severity maps to VS Code's levels:
 
 The live feed re-runs just the single-file analyzer ([jsAnalyzer](src/analyzers/jsAnalyzer.ts) / [pyAnalyzer](src/analyzers/pyAnalyzer.ts)) for the active document, using the current `.clean-code-tracker.json` — a `FileSystemWatcher` reloads the rules the moment you edit that file. While you are editing a file, its live diagnostics temporarily replace that file's full-analysis diagnostics; the next **Run Analysis** restores the complete set (including duplicates).
 
-If the buffer does not parse mid-edit, the previous diagnostics are kept rather than cleared. Closing the file, or turning `cleanCodeTracker.liveDiagnostics` off, swaps that file back to its full-analysis diagnostics (or clears them if no analysis has run).
+If the buffer does not parse mid-edit, the previous diagnostics are kept rather than cleared. Closing the file, or turning `cleanlens.liveDiagnostics` off, swaps that file back to its full-analysis diagnostics (or clears them if no analysis has run).
 
 ---
 
@@ -487,7 +487,7 @@ If the buffer does not parse mid-edit, the previous diagnostics are kept rather 
 
 | Setting | Default | Effect |
 |---|---|---|
-| `cleanCodeTracker.liveDiagnostics` | `true` | Underline violations in the editor as you type, before running a full analysis. Set to `false` to only show diagnostics after **Run Analysis**. |
+| `cleanlens.liveDiagnostics` | `true` | Underline violations in the editor as you type, before running a full analysis. Set to `false` to only show diagnostics after **Run Analysis**. |
 | `cleanlens.exclude` | `[]` | Extra glob patterns to exclude, **merged** with the built-in defaults. |
 | `cleanlens.excludeGenerated` | `true` | Skip files flagged `linguist-generated` or carrying a `@generated` / `DO NOT EDIT` header. |
 | `cleanlens.excludeMigrations` | `true` | Skip `**/migrations/**`. |
@@ -607,8 +607,10 @@ npx cleanlens --fail-on critical || {
   (CLI) or the extension's global storage. A re-run only analyses new commits;
   the cache is invalidated automatically when rules, weights or exclusions change.
 - Only the **newest 500 commits** are walked by default (`analysis.maxCommits`).
-- Git calls are batched — one `git log`, one `git diff` per commit, blobs via
-  `git show`; never one call per line.
+- Git calls are batched — one `git log`, then **one `git diff` + one
+  `git cat-file --batch` per commit** (not one call per changed file), and
+  commits are analysed **12-way in parallel**. Each file revision is parsed at
+  most once (content-addressed by its blob sha).
 - `node_modules`, virtualenvs and generated folders are excluded before any file is read.
 - Files over 1 MB and non-source extensions are skipped.
 
@@ -699,3 +701,9 @@ npm run typecheck
 - Press `F5` to launch an Extension Development Host.
 - Run the CLI locally with `node dist/cli.js …` after a build.
 - Build a `.vsix`: `npm run package`.
+
+---
+
+## Author & license
+
+Created and maintained by [**MUSAALAHMED4**](https://github.com/MUSAALAHMED4) (Musa Al Ahmed). Licensed under MIT — see [LICENSE.txt](LICENSE.txt).

@@ -24,16 +24,16 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(diagnostics.disposable, { dispose: () => diagnostics.dispose() });
 
   context.subscriptions.push(
-    vscode.window.registerTreeDataProvider("cleanCodeTracker.dashboard", new DashboardProvider(store)),
-    vscode.window.registerTreeDataProvider("cleanCodeTracker.developers", new DevelopersProvider(store)),
-    vscode.window.registerTreeDataProvider("cleanCodeTracker.violations", new ViolationsProvider(store))
+    vscode.window.registerTreeDataProvider("cleanlens.dashboard", new DashboardProvider(store)),
+    vscode.window.registerTreeDataProvider("cleanlens.developers", new DevelopersProvider(store)),
+    vscode.window.registerTreeDataProvider("cleanlens.violations", new ViolationsProvider(store))
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("cleanCodeTracker.initializeProject", () => initializeProject(diagnostics)),
-    vscode.commands.registerCommand("cleanCodeTracker.configureRules", configureRules),
-    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store, diagnostics, context)),
-    vscode.commands.registerCommand("cleanCodeTracker.openDashboard", () =>
+    vscode.commands.registerCommand("cleanlens.initializeProject", () => initializeProject(diagnostics)),
+    vscode.commands.registerCommand("cleanlens.configureRules", configureRules),
+    vscode.commands.registerCommand("cleanlens.runAnalysis", () => runAnalysis(store, diagnostics, context)),
+    vscode.commands.registerCommand("cleanlens.openDashboard", () =>
       DashboardPanel.show(store.report, () => runAnalysis(store, diagnostics, context))
     )
   );
@@ -72,7 +72,12 @@ function setUpLiveDiagnostics(context: vscode.ExtensionContext, diagnostics: Dia
     vscode.workspace.onDidSaveTextDocument((doc) => diagnostics.refreshDocument(doc, root)),
     vscode.workspace.onDidCloseTextDocument((doc) => diagnostics.restoreDocument(doc.uri)),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("cleanCodeTracker.liveDiagnostics")) void reloadConfig();
+      if (
+        e.affectsConfiguration("cleanlens.liveDiagnostics") ||
+        e.affectsConfiguration("cleanCodeTracker.liveDiagnostics")
+      ) {
+        void reloadConfig();
+      }
     })
   );
 
@@ -138,7 +143,7 @@ async function configureRules(): Promise<void> {
       `No ${CONFIG_FILENAME} found. Initialize it now?`,
       "Initialize Project"
     );
-    if (create) await vscode.commands.executeCommand("cleanCodeTracker.initializeProject");
+    if (create) await vscode.commands.executeCommand("cleanlens.initializeProject");
     return;
   }
   const doc = await vscode.workspace.openTextDocument(target);

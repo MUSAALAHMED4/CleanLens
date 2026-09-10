@@ -71,10 +71,17 @@
     "configuration": {
       "title": "CleanLens",
       "properties": {
-        "cleanCodeTracker.liveDiagnostics": {
+        "cleanlens.liveDiagnostics": {
           "type": "boolean",
           "default": true,
           "description": "Underline Clean Code violations in the editor as you type, before running a full analysis. Only file-scoped rules (no cross-file duplicate detection)."
+        },
+        "cleanCodeTracker.liveDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "deprecationMessage": "Renamed to cleanlens.liveDiagnostics.",
+          "markdownDeprecationMessage": "Renamed to `#cleanlens.liveDiagnostics#`. This key is still read for backwards compatibility.",
+          "description": "Deprecated alias of cleanlens.liveDiagnostics."
         },
         "cleanlens.exclude": {
           "type": "array",
@@ -126,20 +133,20 @@
     },
     "commands": [
       {
-        "command": "cleanCodeTracker.initializeProject",
+        "command": "cleanlens.initializeProject",
         "title": "CleanLens: Initialize Project"
       },
       {
-        "command": "cleanCodeTracker.configureRules",
+        "command": "cleanlens.configureRules",
         "title": "CleanLens: Configure Rules"
       },
       {
-        "command": "cleanCodeTracker.runAnalysis",
+        "command": "cleanlens.runAnalysis",
         "title": "CleanLens: Run Analysis",
         "icon": "$(play)"
       },
       {
-        "command": "cleanCodeTracker.openDashboard",
+        "command": "cleanlens.openDashboard",
         "title": "CleanLens: Open Dashboard",
         "icon": "$(dashboard)"
       }
@@ -147,13 +154,13 @@
     "menus": {
       "view/title": [
         {
-          "command": "cleanCodeTracker.runAnalysis",
-          "when": "view == cleanCodeTracker.dashboard",
+          "command": "cleanlens.runAnalysis",
+          "when": "view == cleanlens.dashboard",
           "group": "navigation@1"
         },
         {
-          "command": "cleanCodeTracker.openDashboard",
-          "when": "view == cleanCodeTracker.dashboard",
+          "command": "cleanlens.openDashboard",
+          "when": "view == cleanlens.dashboard",
           "group": "navigation@2"
         }
       ]
@@ -161,24 +168,24 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "cleanCodeTracker",
+          "id": "cleanlens",
           "title": "CleanLens",
           "icon": "media/icon.svg"
         }
       ]
     },
     "views": {
-      "cleanCodeTracker": [
+      "cleanlens": [
         {
-          "id": "cleanCodeTracker.dashboard",
+          "id": "cleanlens.dashboard",
           "name": "Dashboard"
         },
         {
-          "id": "cleanCodeTracker.developers",
+          "id": "cleanlens.developers",
           "name": "Developers"
         },
         {
-          "id": "cleanCodeTracker.violations",
+          "id": "cleanlens.violations",
           "name": "Violations"
         }
       ]

@@ -16,7 +16,7 @@ export class DashboardPanel {
       return;
     }
     const panel = vscode.window.createWebviewPanel(
-      "cleanCodeTracker.dashboard",
+      "cleanlens.dashboard",
       "CleanLens",
       vscode.ViewColumn.One,
       { enableScripts: true, retainContextWhenHidden: true }

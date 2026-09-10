@@ -49,7 +49,7 @@ function toDiagnostic(v: Violation): vscode.Diagnostic {
  * turned off, the document is closed, or its buffer stops being analyzable.
  */
 export class DiagnosticsManager {
-  private readonly collection = vscode.languages.createDiagnosticCollection("cleanCodeTracker");
+  private readonly collection = vscode.languages.createDiagnosticCollection("cleanlens");
   private readonly debounce = new Map<string, NodeJS.Timeout>();
   private readonly reportByFile = new Map<string, vscode.Diagnostic[]>();
   private config: CleanCodeConfig | undefined;
@@ -63,7 +63,18 @@ export class DiagnosticsManager {
   }
 
   private liveEnabled(): boolean {
-    return vscode.workspace.getConfiguration("cleanCodeTracker").get<boolean>("liveDiagnostics", true);
+    // Prefer `cleanlens.liveDiagnostics`; fall back to the deprecated
+    // `cleanCodeTracker.liveDiagnostics` only when it was explicitly set.
+    const cfg = vscode.workspace.getConfiguration();
+    const explicit = (key: string): boolean | undefined => {
+      const i = cfg.inspect<boolean>(key);
+      return i?.workspaceFolderValue ?? i?.workspaceValue ?? i?.globalValue;
+    };
+    return (
+      explicit("cleanlens.liveDiagnostics") ??
+      explicit("cleanCodeTracker.liveDiagnostics") ??
+      true
+    );
   }
 
   /** Replace all diagnostics with the ones from a completed project analysis. */

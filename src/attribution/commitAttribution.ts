@@ -2,7 +2,7 @@ import type { CleanCodeConfig, RuleCategory } from "../configuration/types";
 import { RULE_CATEGORY } from "../configuration/types";
 import type { AttributionConfidence, AttributionStatus, Severity } from "../types";
 import { analyzerFor } from "../analyzers/runAnalyzers";
-import { analyzeRevision } from "../analyzers/analyzeRevision";
+import { analyzeRevision, type RevisionViolation } from "../analyzers/analyzeRevision";
 import { hasGeneratedHeader } from "../configuration/excludes";
 import type { ExcludeMatcher } from "../analyzers/glob";
 import {
@@ -19,6 +19,9 @@ import {
 } from "../git/commitHistory";
 import { severityWeight, type ResolvedScoring, SCORING_CONFIDENCES } from "../scoring/scoringConfig";
 import type { CommitCache } from "../cache/analysisCache";
+
+/** How many commits to analyse in parallel (each is mostly `git` I/O). */
+const COMMIT_CONCURRENCY = 12;
 
 const ZERO_CATEGORY = (): Record<RuleCategory, number> => ({
   duplication: 0,
@@ -126,6 +129,9 @@ export async function attributeCommits(
 ): Promise<CommitAttributionResult> {
   const diff = new DiffService(root);
   const commits = await listCommitsDetailed(root, opts.history);
+  // Analysis of a blob is content-addressed, so the same file version shared by
+  // consecutive commits (as "after" then "before") is only parsed once.
+  const blobCache = new Map<string, RevisionViolation[] | null>();
 
   const byDeveloper = new Map<string, DeveloperAttribution>();
   const origins = new Map<string, ViolationOrigin>();
@@ -172,24 +178,36 @@ export async function attributeCommits(
     }
   };
 
+  // Compute per-commit contributions with bounded concurrency (the work is
+  // mostly `git` I/O), then apply them strictly oldest-first so the origins
+  // registry stays correct.
+  const contributions = new Array<CommitContribution | undefined>(commits.length);
+  let next = 0;
+  let done = 0;
+
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      if (opts.signal?.aborted) return;
+      const i = next++;
+      if (i >= commits.length) return;
+      const commit = commits[i];
+      const cached = opts.cache?.get(commit.hash);
+      const contrib = cached ?? (await computeCommit(diff, config, commit, opts, blobCache));
+      if (!cached) opts.cache?.set(commit.hash, contrib);
+      contributions[i] = contrib;
+      opts.onProgress?.(++done, commits.length);
+    }
+  };
+
+  await Promise.all(Array.from({ length: COMMIT_CONCURRENCY }, worker));
+
   for (let i = 0; i < commits.length; i++) {
-    if (opts.signal?.aborted) {
+    const contrib = contributions[i];
+    if (!contrib) {
       aborted = true;
       break;
     }
-    const commit = commits[i];
-    opts.onProgress?.(i + 1, commits.length);
-
-    const cached = opts.cache?.get(commit.hash);
-    if (cached) {
-      applyContribution(commit, cached);
-      analyzedCommits += 1;
-      continue;
-    }
-
-    const contrib = await computeCommit(diff, config, commit, opts);
-    opts.cache?.set(commit.hash, contrib);
-    applyContribution(commit, contrib);
+    applyContribution(commits[i], contrib);
     analyzedCommits += 1;
   }
 
@@ -200,9 +218,11 @@ async function computeCommit(
   diff: DiffService,
   config: CleanCodeConfig,
   commit: DetailedCommit,
-  opts: CommitAttributionOptions
+  opts: CommitAttributionOptions,
+  blobCache: Map<string, RevisionViolation[] | null>
 ): Promise<CommitContribution> {
   const parent = commit.parents[0] ?? EMPTY_TREE;
+  const rootParent = parent === EMPTY_TREE;
   const contrib: CommitContribution = {
     authorEmail: commit.authorEmail,
     authorDate: commit.authorDate,
@@ -212,33 +232,61 @@ async function computeCommit(
     counts: { existing: 0, unattributed: 0 },
   };
 
-  const rootParent = parent === EMPTY_TREE;
-  const changes = await diff.changedFiles(parent, commit.hash);
+  const changes = (await diff.commitChanges(parent, commit.hash)).filter(
+    (c) =>
+      !c.binary &&
+      !!analyzerFor(c.path) &&
+      !opts.exclude.matches(c.path) &&
+      // whitespace-only edit (under -w): nothing semantic changed
+      !(c.status === "modified" && c.added.length === 0 && c.removed.length === 0)
+  );
+  if (changes.length === 0) return contrib;
+
+  // One `git cat-file --batch` spawn for every blob this commit touches.
+  const shas: string[] = [];
+  for (const c of changes) {
+    if (c.blobBefore) shas.push(c.blobBefore);
+    if (c.blobAfter) shas.push(c.blobAfter);
+  }
+  const blobText = await diff.blobs(shas);
+
+  const analyzeBlob = (sha: string | null, path: string): RevisionViolation[] | null => {
+    if (sha === null) return []; // the file does not exist on this side
+    const cached = blobCache.get(sha);
+    if (cached !== undefined) return cached;
+    const res = analyzeRevision(path, blobText.get(sha) ?? null, config);
+    blobCache.set(sha, res);
+    return res;
+  };
+
   for (const change of changes) {
     const relPath = change.path;
-    if (!analyzerFor(relPath)) continue;
-    if (opts.exclude.matches(relPath)) continue;
-
     const beforePath = change.oldPath ?? relPath;
-    const [beforeText, afterText] = await Promise.all([
-      diff.fileAt(parent, beforePath),
-      diff.fileAt(commit.hash, relPath),
-    ]);
 
-    if (opts.excludeGenerated && ((afterText && hasGeneratedHeader(afterText)) || (!afterText && beforeText && hasGeneratedHeader(beforeText)))) {
+    const afterText = change.blobAfter ? blobText.get(change.blobAfter) ?? null : null;
+    const beforeTextForHeader = change.blobBefore ? blobText.get(change.blobBefore) ?? null : null;
+    if (
+      opts.excludeGenerated &&
+      ((afterText && hasGeneratedHeader(afterText)) ||
+        (!afterText && beforeTextForHeader && hasGeneratedHeader(beforeTextForHeader)))
+    ) {
       continue;
     }
 
-    const delta = await diff.lineDelta(parent, commit.hash, relPath, change.oldPath);
-    contrib.analyzedLines += rangeLineCount(delta.added);
+    contrib.analyzedLines += rangeLineCount(change.added);
 
-    const before = analyzeRevision(beforePath, beforeText, config);
-    const after = analyzeRevision(relPath, afterText, config);
+    const before = analyzeBlob(change.blobBefore, beforePath);
+    const after = analyzeBlob(change.blobAfter, relPath);
+    const delta = { added: change.added };
 
     // "No prior version" (a new file, or a root commit) is certainty, not doubt —
     // every line is genuinely added. `before === null` only means real
     // uncertainty when a pre-existing file's parent blob could not be read.
-    const isNewFile = rootParent || change.status === "added" || change.status === "copied";
+    const isNewFile =
+      rootParent ||
+      change.status === "added" ||
+      change.status === "copied" ||
+      change.blobBefore === null;
 
     // A rename with no content change: treat "before" fingerprints as carried over.
     const beforeByFp = new Map((before ?? []).map((v) => [v.fingerprint, v]));

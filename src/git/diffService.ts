@@ -1,130 +1,190 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const MAX_BUFFER = 256 * 1024 * 1024;
+const MAX_BUFFER = 512 * 1024 * 1024;
+const ZERO_SHA = /^0+$/;
+
+/** `git <args>` with `stdin` piped in, resolving to raw stdout bytes. */
+function gitWithInput(cwd: string, args: string[], input: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("git", args, { cwd });
+    const chunks: Buffer[] = [];
+    child.stdout.on("data", (d: Buffer) => chunks.push(d));
+    child.on("error", reject);
+    child.on("close", (code) =>
+      code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error(`git ${args[0]} exited ${code}`))
+    );
+    child.stdin.on("error", () => {});
+    child.stdin.end(input);
+  });
+}
 
 export type ChangeStatus = "added" | "modified" | "deleted" | "renamed" | "copied";
-
-export interface FileChange {
-  status: ChangeStatus;
-  /** Path after the change (the current name). */
-  path: string;
-  /** Path before the change, for renames / copies. */
-  oldPath?: string;
-}
 
 export interface LineRange {
   start: number;
   end: number;
 }
 
-export interface FileLineDelta {
-  /** Line ranges present in the "after" revision that the commit added/changed. */
+export interface CommitFileChange {
+  status: ChangeStatus;
+  /** Path after the change. */
+  path: string;
+  /** Path before the change (renames / copies). */
+  oldPath?: string;
+  /** Blob sha of the "before" revision, or null when the file is new. */
+  blobBefore: string | null;
+  /** Blob sha of the "after" revision, or null when the file was deleted. */
+  blobAfter: string | null;
+  /** Line ranges the commit added/changed in the "after" revision. */
   added: LineRange[];
-  /** Line ranges present in the "before" revision that the commit removed/changed. */
+  /** Line ranges the commit removed/changed from the "before" revision. */
   removed: LineRange[];
+  binary: boolean;
 }
 
-const STATUS_MAP: Record<string, ChangeStatus> = {
-  A: "added",
-  M: "modified",
-  D: "deleted",
-  R: "renamed",
-  C: "copied",
-  T: "modified",
-};
-
+/**
+ * All the diff information for a batch of commits, fetched with the fewest
+ * possible `git` invocations: one `git diff` per commit for the change list and
+ * hunks, and one `git cat-file --batch` per commit for every blob it needs.
+ */
 export class DiffService {
-  private readonly blobCache = new Map<string, string | null>();
-
   constructor(private readonly cwd: string) {}
 
   private git(args: string[]): Promise<string> {
     return run("git", args, { cwd: this.cwd, maxBuffer: MAX_BUFFER }).then((r) => r.stdout);
   }
 
-  /** Files changed between two revisions, rename/copy aware. */
-  async changedFiles(parent: string, commit: string): Promise<FileChange[]> {
-    let stdout: string;
+  /** One `git diff` spawn → the full change set for a commit, with blob shas and hunks. */
+  async commitChanges(parent: string, commit: string): Promise<CommitFileChange[]> {
+    let patch: string;
     try {
-      stdout = await this.git([
+      patch = await this.git([
         "diff",
-        "--name-status",
+        "--no-color",
+        "--unified=0",
+        "-w",
         "-M",
         "-C",
+        "--diff-filter=ACDMRT",
         parent,
         commit,
       ]);
     } catch {
       return [];
     }
+    return parsePatch(patch);
+  }
 
-    const changes: FileChange[] = [];
-    for (const line of stdout.split("\n")) {
-      if (!line.trim()) continue;
-      const parts = line.split("\t");
-      const code = parts[0][0];
-      const status = STATUS_MAP[code] ?? "modified";
-      if (status === "renamed" || status === "copied") {
-        changes.push({ status, oldPath: parts[1], path: parts[2] });
-      } else {
-        changes.push({ status, path: parts[1] });
+  /**
+   * Content of several blobs in one `git cat-file --batch` spawn.
+   * Keys are the sha strings passed in; a missing blob maps to `null`.
+   */
+  async blobs(shas: string[]): Promise<Map<string, string | null>> {
+    const wanted = [...new Set(shas.filter((s) => s && !ZERO_SHA.test(s)))];
+    const out = new Map<string, string | null>();
+    if (wanted.length === 0) return out;
+
+    let raw: Buffer;
+    try {
+      raw = await gitWithInput(this.cwd, ["cat-file", "--batch"], wanted.join("\n") + "\n");
+    } catch {
+      for (const s of wanted) out.set(s, null);
+      return out;
+    }
+
+    let offset = 0;
+    for (const sha of wanted) {
+      const nl = raw.indexOf(0x0a, offset);
+      if (nl === -1) {
+        out.set(sha, null);
+        continue;
+      }
+      const header = raw.toString("utf8", offset, nl);
+      offset = nl + 1;
+      const parts = header.split(" ");
+      if (parts[1] === "missing" || parts.length < 3) {
+        out.set(sha, null);
+        continue;
+      }
+      const size = Number(parts[2]);
+      out.set(sha, raw.toString("utf8", offset, offset + size));
+      offset += size + 1; // content + trailing newline
+    }
+    return out;
+  }
+
+  /** Single blob / `<rev>:<path>` content, or null. Convenience for callers/tests. */
+  async fileAt(rev: string, file: string): Promise<string | null> {
+    try {
+      return await this.git(["show", `${rev}:${file}`]);
+    } catch {
+      return null;
+    }
+  }
+}
+
+function parsePatch(patch: string): CommitFileChange[] {
+  const files: CommitFileChange[] = [];
+  let current: CommitFileChange | null = null;
+  const push = (): void => {
+    if (current) files.push(current);
+  };
+
+  for (const line of patch.split("\n")) {
+    if (line.startsWith("diff --git ")) {
+      push();
+      current = { status: "modified", path: "", blobBefore: null, blobAfter: null, added: [], removed: [], binary: false };
+      const m = /^diff --git a\/(.+) b\/(.+)$/.exec(line);
+      if (m) {
+        current.oldPath = m[1];
+        current.path = m[2];
+      }
+      continue;
+    }
+    if (!current) continue;
+
+    if (line.startsWith("new file mode")) current.status = "added";
+    else if (line.startsWith("deleted file mode")) current.status = "deleted";
+    else if (line.startsWith("rename from ")) {
+      current.status = "renamed";
+      current.oldPath = line.slice("rename from ".length);
+    } else if (line.startsWith("rename to ")) current.path = line.slice("rename to ".length);
+    else if (line.startsWith("copy from ")) {
+      current.status = "copied";
+      current.oldPath = line.slice("copy from ".length);
+    } else if (line.startsWith("copy to ")) current.path = line.slice("copy to ".length);
+    else if (line.startsWith("index ")) {
+      const m = /^index ([0-9a-f]+)\.\.([0-9a-f]+)/.exec(line);
+      if (m) {
+        current.blobBefore = ZERO_SHA.test(m[1]) ? null : m[1];
+        current.blobAfter = ZERO_SHA.test(m[2]) ? null : m[2];
+      }
+    } else if (line.startsWith("--- ")) {
+      if (line === "--- /dev/null") current.blobBefore = null;
+    } else if (line.startsWith("+++ ")) {
+      if (line === "+++ /dev/null") current.blobAfter = null;
+    } else if (line.startsWith("Binary files ") || line.startsWith("GIT binary patch")) {
+      current.binary = true;
+    } else {
+      const h = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+      if (h) {
+        const oldStart = Number(h[1]);
+        const oldCount = h[2] === undefined ? 1 : Number(h[2]);
+        const newStart = Number(h[3]);
+        const newCount = h[4] === undefined ? 1 : Number(h[4]);
+        if (newCount > 0) current.added.push({ start: newStart, end: newStart + newCount - 1 });
+        if (oldCount > 0) current.removed.push({ start: oldStart, end: oldStart + oldCount - 1 });
       }
     }
-    return changes;
   }
+  push();
 
-  /** Added / removed line ranges for one file, ignoring whitespace-only changes. */
-  async lineDelta(parent: string, commit: string, file: string, oldFile?: string): Promise<FileLineDelta> {
-    let stdout: string;
-    try {
-      stdout = await this.git([
-        "diff",
-        "--unified=0",
-        "-w",
-        "-M",
-        "-C",
-        parent,
-        commit,
-        "--",
-        ...(oldFile && oldFile !== file ? [oldFile, file] : [file]),
-      ]);
-    } catch {
-      return { added: [], removed: [] };
-    }
-
-    const added: LineRange[] = [];
-    const removed: LineRange[] = [];
-    const hunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
-    for (const line of stdout.split("\n")) {
-      const m = hunk.exec(line);
-      if (!m) continue;
-      const oldStart = Number(m[1]);
-      const oldCount = m[2] === undefined ? 1 : Number(m[2]);
-      const newStart = Number(m[3]);
-      const newCount = m[4] === undefined ? 1 : Number(m[4]);
-      if (newCount > 0) added.push({ start: newStart, end: newStart + newCount - 1 });
-      if (oldCount > 0) removed.push({ start: oldStart, end: oldStart + oldCount - 1 });
-    }
-    return { added, removed };
+  for (const f of files) {
+    if (f.status === "modified" && f.oldPath && f.oldPath !== f.path) f.status = "renamed";
   }
-
-  /** File content at a revision, or null when the path does not exist there. */
-  async fileAt(rev: string, file: string): Promise<string | null> {
-    const key = `${rev}:${file}`;
-    const cached = this.blobCache.get(key);
-    if (cached !== undefined) return cached;
-
-    let result: string | null;
-    try {
-      result = await this.git(["show", `${rev}:${file}`]);
-    } catch {
-      result = null;
-    }
-    this.blobCache.set(key, result);
-    return result;
-  }
+  return files;
 }
 
 /** Total number of lines covered by a set of ranges. */

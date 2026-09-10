@@ -50,6 +50,12 @@ All notable changes are documented here. This project follows [Semantic Versioni
 - Per-commit analysis cache keyed by commit hash (`$TMPDIR/cleanlens-cache` for
   the CLI, extension global storage otherwise), invalidated automatically when
   rules, weights or exclusions change.
+- Performance: the commit walk now uses **one `git diff` + one
+  `git cat-file --batch` per commit** (was 1 + ~3× the changed-file count),
+  analyses each blob only once (content-addressed cache), and processes commits
+  **12-way in parallel** — roughly 2× faster on a cold run of a mid-sized repo,
+  more on larger ones. Renames/copies and whitespace-only edits are handled from
+  the same diff.
 - Duplicate-identity merging: contributors that share a display name
   (case-insensitive) are merged into one developer automatically — emails, active
   days and commits combined. A merge of two different names shows as
