@@ -11,6 +11,41 @@ function nameKey(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** Email local-parts that are too generic to identify a person. */
+const GENERIC_HANDLES = new Set([
+  "noreply", "no-reply", "git", "github", "gitlab", "admin", "dev", "me",
+  "hello", "info", "contact", "mail", "email", "user", "users", "name", "test",
+]);
+
+/**
+ * Merge keys for one contributor group. Two groups that share any key are the
+ * same person:
+ * - `exact:` normalised full display name (covers "Ayman Khalil" ×2).
+ * - `name:` a single-token username with trailing digits/punctuation stripped
+ *   (covers "MUSAALAHMED4" vs "MUSAALAHMED"); not applied to multi-word real
+ *   names, which must match exactly.
+ * - `mail:` the email handle — the part after the last "+", or the whole local
+ *   part — when it is distinctive (covers `ayman@work` + `ayman@personal`, and
+ *   `1234+ayman@users.noreply.github.com`).
+ */
+function mergeKeys(displayName: string, emails: Iterable<string>): string[] {
+  const keys = [`exact:${nameKey(displayName)}`];
+
+  const token = displayName.trim().toLowerCase();
+  if (!/\s/.test(token)) {
+    const stripped = token.replace(/[^a-z0-9]/g, "").replace(/\d+$/, "");
+    if (stripped.length >= 4) keys.push(`name:${stripped}`);
+  }
+
+  for (const email of emails) {
+    const local = email.toLowerCase().split("@")[0];
+    const handle = (local.includes("+") ? local.slice(local.lastIndexOf("+") + 1) : local)
+      .replace(/[^a-z0-9._-]/g, "");
+    if (handle.length >= 3 && !GENERIC_HANDLES.has(handle)) keys.push(`mail:${handle}`);
+  }
+  return keys;
+}
+
 export interface ContributorStats {
   displayName: string;
   emails: string[];
@@ -118,13 +153,7 @@ export function aggregateContributors(
   let list = [...groups.values()];
 
   if (options.mergeSameName !== false) {
-    const byName = new Map<string, Group>();
-    for (const group of list) {
-      const key = nameKey(label(group));
-      const existing = byName.get(key);
-      byName.set(key, existing ? absorb(existing, group) : group);
-    }
-    list = [...byName.values()];
+    list = mergeLikelyDuplicates(list);
   }
 
   return list
@@ -137,6 +166,40 @@ export function aggregateContributors(
       commitCount: g.count,
     }))
     .sort((a, b) => b.commitCount - a.commitCount);
+}
+
+/** Union groups that share any merge key, then collapse each set into one. */
+function mergeLikelyDuplicates(groups: Group[]): Group[] {
+  const parent = groups.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  const union = (a: number, b: number): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+
+  const keyOwner = new Map<string, number>();
+  groups.forEach((g, i) => {
+    for (const key of mergeKeys(label(g), g.emails)) {
+      const owner = keyOwner.get(key);
+      if (owner === undefined) keyOwner.set(key, i);
+      else union(owner, i);
+    }
+  });
+
+  const bySet = new Map<number, Group>();
+  groups.forEach((g, i) => {
+    const root = find(i);
+    const existing = bySet.get(root);
+    bySet.set(root, existing ? absorb(existing, g) : g);
+  });
+  return [...bySet.values()];
 }
 
 export function toDevelopers(stats: ContributorStats[]): Developer[] {

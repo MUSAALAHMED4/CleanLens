@@ -56,13 +56,15 @@ All notable changes are documented here. This project follows [Semantic Versioni
   **12-way in parallel** — roughly 2× faster on a cold run of a mid-sized repo,
   more on larger ones. Renames/copies and whitespace-only edits are handled from
   the same diff.
-- Duplicate-identity merging: contributors that share a display name
-  (case-insensitive) are merged into one developer automatically — emails, active
-  days and commits combined. A merge of two different names shows as
-  `"Primary - Other"` (earliest contributor first). Toggle with
-  `cleanlens.mergeSameNameAuthors` (default `true`); the `.clean-code-tracker.json`
-  `developers: [{ displayName, emails }]` field (same person, different
-  names/emails) is now honoured.
+- Duplicate-identity merging: contributors are merged into one developer when
+  they share a display name (case-insensitive), a single-word username differing
+  only by trailing digits/punctuation (`MUSAALAHMED4` ↔ `MUSAALAHMED`), or a
+  distinctive email handle (`ayman@work` ↔ `ayman@personal`,
+  `1234+ayman@users.noreply.github.com`). Emails, active days and commits are
+  combined; a merge of two different names shows as `"Primary - Other"` (earliest
+  contributor first). Toggle with `cleanlens.mergeSameNameAuthors` (default
+  `true`); the `.clean-code-tracker.json` `developers: [{ displayName, emails }]`
+  field is also honoured for the ambiguous cases.
 - **Run Analysis** is now cancellable and shows commit progress.
 - Dashboard: a short "how the Clean Code Score is measured" note under the
   developer cards, and the violations table is paginated (10 rows/page) with

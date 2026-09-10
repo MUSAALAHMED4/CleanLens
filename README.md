@@ -94,8 +94,7 @@ It ships as **two front-ends over one analysis core**:
 - [CLI manual](#cli-manual)
 - [Performance](#performance)
 - [Limitations you must communicate to your team](#limitations-you-must-communicate-to-your-team)
-- [Project structure](#project-structure)
-- [Development](#development)
+- [Contributing](#contributing)
 
 ---
 
@@ -227,12 +226,15 @@ Each line yields **name · email · ISO date**. Commits are grouped by lowercase
 
 **Merging duplicate identities.** `git log` respects `.mailmap`. On top of that:
 
-- Contributors that share a **display name** (case-insensitive) are merged into
-  one developer automatically — their emails, active days and commits are
+- Contributors are merged into one developer automatically when they share
+  **any** of: a display name (case-insensitive); a single-word username that
+  differs only by trailing digits/punctuation (`MUSAALAHMED4` ↔ `MUSAALAHMED`);
+  or a distinctive email handle (`ayman@work` ↔ `ayman@personal`, or
+  `1234+ayman@users.noreply.github.com`). Emails, active days and commits are
   combined. Disable with `cleanlens.mergeSameNameAuthors: false` (or the same key
   in `.clean-code-tracker.json`).
-- For the same person under **different names / emails** (e.g. `Musa` and
-  `MUSAALAHMED4`), list them explicitly:
+- Ambiguous cases the heuristics leave alone on purpose (e.g. `Anas` vs
+  `Anas Daas`) — list them explicitly:
   ```json
   "developers": [
     { "displayName": "Musa", "emails": ["musa@work.com", "12345+musa@users.noreply.github.com"] }
@@ -635,72 +637,10 @@ npx cleanlens --fail-on critical || {
 
 ---
 
-## Project structure
+## Contributing
 
-```text
-src/
-├── extension.ts              VS Code activation, commands, progress UI
-├── core/
-│   └── analyzeRepository.ts   the shared pipeline (steps 1–6), no VS Code
-├── cli/
-│   ├── index.ts               argument parsing, exit codes, stdout/stderr
-│   └── format.ts              ProjectReport → text; the --fail-on check
-├── git/
-│   ├── gitService.ts          repo checks + git log
-│   ├── contributors.ts        aggregate developers, active days, first/last
-│   ├── commitHistory.ts       newest-N non-merge commits, oldest first
-│   ├── diffService.ts         changed files, added/removed line ranges, blobs
-│   └── blameService.ts        git blame --line-porcelain parsing + cache
-├── cache/
-│   └── analysisCache.ts       per-commit cache, config-hash invalidation
-├── configuration/
-│   ├── types.ts               the 14 rule ids + titles
-│   ├── excludes.ts            default excludes + .gitignore/.gitattributes merge
-│   ├── presets.ts             React / Django / Python / JavaScript templates
-│   ├── configLoader.ts        load + merge local override
-│   └── configValidator.ts     schema validation
-├── analyzers/
-│   ├── fileScanner.ts         directory walk + exclude globs
-│   ├── glob.ts                minimal glob matcher
-│   ├── jsAnalyzer.ts          AST rules for JS/TS/JSX/TSX (+ symbol names)
-│   ├── pyAnalyzer.ts          heuristic rules for Python (+ symbol names)
-│   ├── duplicateCode.ts       duplication detection
-│   ├── analyzeRevision.ts     analyse one file revision + fingerprint
-│   ├── secrets.ts / names.ts  shared heuristics
-│   ├── model.ts               finding → violation, severity mapping
-│   └── runAnalyzers.ts        orchestrates the HEAD scan
-├── attribution/
-│   ├── ownership.ts           HEAD identity map / range attribution helpers
-│   ├── fingerprint.ts         stable per-violation fingerprint
-│   ├── commitAttribution.ts   walk commits, diff before/after, classify
-│   └── attributeReport.ts     merge with HEAD, score every developer
-├── scoring/
-│   ├── scoringConfig.ts       every tunable constant + confidence levels
-│   └── cleanCodeScore.ts      the density → score formula
-└── views/
-    ├── treeProviders.ts       sidebar: Dashboard / Developers / Violations
-    ├── diagnostics.ts         DiagnosticCollection: full + live inline feeds
-    ├── dashboardHtml.ts       pure HTML builder for the Webview
-    └── dashboardPanel.ts      Webview panel + message passing
-```
-
----
-
-## Development
-
-```bash
-npm install
-npm run build            # builds dist/extension.js and dist/cli.js
-npm run build:extension  # extension only
-npm run build:cli        # CLI only
-npm test                 # unit + integration tests (node:test)
-npm run lint
-npm run typecheck
-```
-
-- Press `F5` to launch an Extension Development Host.
-- Run the CLI locally with `node dist/cli.js …` after a build.
-- Build a `.vsix`: `npm run package`.
+Project structure, local development and the release process are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

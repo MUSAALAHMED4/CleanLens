@@ -76,8 +76,7 @@
 - [دليل الـ CLI](#دليل-الـ-cli)
 - [الأداء](#الأداء)
 - [حدود يجب توضيحها للفريق](#حدود-يجب-توضيحها-للفريق)
-- [بنية المشروع](#بنية-المشروع)
-- [التطوير](#التطوير)
+- [المساهمة](#المساهمة)
 
 ---
 
@@ -201,10 +200,13 @@ git log --no-merges --format="%aN|%aE|%aI"
 
 **دمج الهويات المكرّرة.** `git log` يحترم `.mailmap`، وفوق ذلك:
 
-- المساهمون الذين يحملون **نفس الاسم** (بغضّ النظر عن الأحرف) يُدمجون تلقائيًا في
-  مطوّر واحد — تُجمَع بريدُهم وأيام عملهم وcommits‑اتهم. للتعطيل:
+- يُدمَج المساهمون تلقائيًا عند اشتراكهم في **أيٍّ** مما يلي: نفس الاسم (بغضّ النظر
+  عن الأحرف)؛ اسم مستخدم من كلمة واحدة يختلف فقط بأرقام/رموز في آخره
+  (`MUSAALAHMED4` ↔ `MUSAALAHMED`)؛ أو مقبض بريد مميّز
+  (`ayman@work` ↔ `ayman@personal`، أو `1234+ayman@users.noreply.github.com`).
+  تُجمَع الإيميلات وأيام العمل والـ commits. للتعطيل:
   `cleanlens.mergeSameNameAuthors: false` (أو نفس المفتاح في `.clean-code-tracker.json`).
-- للشخص نفسه **بأسماء/إيميلات مختلفة** (مثل `Musa` و`MUSAALAHMED4`) اذكرهم صراحةً:
+- الحالات الغامضة التي تتركها الاستدلالات عمدًا (مثل `Anas` و`Anas Daas`) اذكرهم صراحةً:
   ```json
   "developers": [
     { "displayName": "Musa", "emails": ["musa@work.com", "12345+musa@users.noreply.github.com"] }
@@ -553,73 +555,10 @@ npx cleanlens --fail-on critical || {
 
 ---
 
-## بنية المشروع
+## المساهمة
 
-```text
-src/
-├── extension.ts              تفعيل VS Code، الأوامر، واجهة التقدّم
-├── core/
-│   └── analyzeRepository.ts   المسار المشترك (خطوات ١–٦)، بلا VS Code
-├── cli/
-│   ├── index.ts               تحليل الوسائط، رموز الخروج، stdout/stderr
-│   └── format.ts              ProjectReport → نص؛ فحص ‎--fail-on
-├── git/
-│   ├── gitService.ts          فحوص المستودع + git log
-│   ├── contributors.ts        تجميع المطورين، أيام العمل، أول/آخر مساهمة
-│   ├── commitHistory.ts       أحدث N commit (غير دمج) من الأقدم
-│   ├── diffService.ts         الملفات المتغيّرة، نطاقات الأسطر، الـ blobs
-│   └── blameService.ts        تحليل git blame --line-porcelain + cache
-├── cache/
-│   └── analysisCache.ts       cache لكل commit، إبطال بـ config-hash
-├── configuration/
-│   ├── types.ts               معرّفات القواعد الـ 14 + عناوينها
-│   ├── excludes.ts            الاستثناءات الافتراضية + دمج .gitignore/.gitattributes
-│   ├── presets.ts             قوالب React / Django / Python / JavaScript
-│   ├── configLoader.ts        القراءة + دمج الملف المحلي
-│   └── configValidator.ts     التحقق من الصيغة
-├── analyzers/
-│   ├── fileScanner.ts         المرور على المجلدات + أنماط exclude
-│   ├── glob.ts                مطابق glob مصغّر
-│   ├── jsAnalyzer.ts          قواعد AST لـ JS/TS/JSX/TSX (+ أسماء الرموز)
-│   ├── pyAnalyzer.ts          قواعد heuristic لـ Python (+ أسماء الرموز)
-│   ├── duplicateCode.ts       كشف التكرار
-│   ├── analyzeRevision.ts     تحليل نسخة ملف + بصمة
-│   ├── secrets.ts / names.ts  heuristics مشتركة
-│   ├── model.ts               اكتشاف → مخالفة، ربط الخطورة
-│   └── runAnalyzers.ts        تنسيق فحص HEAD
-├── attribution/
-│   ├── ownership.ts           مساعدات إسناد HEAD
-│   ├── fingerprint.ts         بصمة مستقرة لكل مخالفة
-│   ├── commitAttribution.ts   المشي على الـ commits، مقارنة قبل/بعد، تصنيف
-│   └── attributeReport.ts     الدمج مع HEAD وحساب درجة كل مطوّر
-├── scoring/
-│   ├── scoringConfig.ts       كل الثوابت + مستويات الثقة
-│   └── cleanCodeScore.ts      معادلة الكثافة → الدرجة
-└── views/
-    ├── treeProviders.ts       الشريط الجانبي: Dashboard / Developers / Violations
-    ├── diagnostics.ts         DiagnosticCollection: المصدر الكامل + الحيّ
-    ├── dashboardHtml.ts       باني HTML نقي للـ Webview
-    └── dashboardPanel.ts      لوحة Webview + تمرير الرسائل
-```
-
----
-
-## التطوير
-
-```bash
-npm install
-npm run build            # يبني dist/extension.js و dist/cli.js
-npm run build:extension  # الإضافة فقط
-npm run build:cli        # الـ CLI فقط
-npm test                 # اختبارات وحدة وتكامل (node:test)
-npm run lint
-npm run typecheck
-```
-
-- اضغط `F5` لتشغيل نافذة Extension Development Host.
-- شغّل الـ CLI محلياً بـ `node dist/cli.js …` بعد البناء.
-- لبناء حزمة `.vsix`: `npm run package`.
-
+بنية المشروع، والتطوير المحلي، وخطوات الإصدار في
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

@@ -75,6 +75,39 @@ test("explicit identities merge different names/emails and show a combined label
   assert.equal(musa.commitCount, 2);
 });
 
+test("merges a username that differs only by trailing digits (MUSAALAHMED4 / MUSAALAHMED)", () => {
+  const stats = aggregateContributors([
+    { authorName: "MUSAALAHMED4", authorEmail: "a@x.com", authorDate: "2026-03-01T09:00:00Z" },
+    { authorName: "MUSAALAHMED", authorEmail: "b@x.com", authorDate: "2026-04-01T09:00:00Z" },
+  ]);
+  assert.equal(stats.length, 1);
+  assert.equal(stats[0].displayName, "MUSAALAHMED4 - MUSAALAHMED");
+});
+
+test("merges identities that share an email handle across providers", () => {
+  const stats = aggregateContributors([
+    { authorName: "Ayman K", authorEmail: "ayman.khalil@work.com", authorDate: "2026-01-01T09:00:00Z" },
+    { authorName: "aymankhalil", authorEmail: "9+ayman.khalil@users.noreply.github.com", authorDate: "2026-02-01T09:00:00Z" },
+  ]);
+  assert.equal(stats.length, 1);
+});
+
+test("does not merge distinct multi-word names that merely share a first name", () => {
+  const stats = aggregateContributors([
+    { authorName: "Anas", authorEmail: "anas@x.com", authorDate: "2026-01-01T09:00:00Z" },
+    { authorName: "Anas Daas", authorEmail: "anas.daas@y.com", authorDate: "2026-02-01T09:00:00Z" },
+  ]);
+  assert.equal(stats.length, 2);
+});
+
+test("does not merge on a generic email handle", () => {
+  const stats = aggregateContributors([
+    { authorName: "Alice", authorEmail: "dev@a.com", authorDate: "2026-01-01T09:00:00Z" },
+    { authorName: "Bob", authorEmail: "dev@b.com", authorDate: "2026-02-01T09:00:00Z" },
+  ]);
+  assert.equal(stats.length, 2);
+});
+
 test("a merge of two different names reads \"Primary - Other\" (earliest first)", () => {
   const stats = aggregateContributors(
     [
