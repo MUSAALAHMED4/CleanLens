@@ -227,12 +227,13 @@ Each line yields **name · email · ISO date**. Commits are grouped by lowercase
 **Merging duplicate identities.** `git log` respects `.mailmap`. On top of that:
 
 - Contributors are merged into one developer automatically when they share
-  **any** of: a display name (case-insensitive); a single-word username that
-  differs only by trailing digits/punctuation (`MUSAALAHMED4` ↔ `MUSAALAHMED`);
-  or a distinctive email handle (`ayman@work` ↔ `ayman@personal`, or
-  `1234+ayman@users.noreply.github.com`). Emails, active days and commits are
-  combined. Disable with `cleanlens.mergeSameNameAuthors: false` (or the same key
-  in `.clean-code-tracker.json`).
+  **any** of: a display name (case-insensitive); the same name ignoring spaces,
+  punctuation and trailing digits (`MUSAALAHMED4` ↔ `MUSAALAHMED` ↔
+  `musa alahmed`); or a distinctive email handle (`ayman@work` ↔
+  `ayman@personal`, or `1234+ayman@users.noreply.github.com`). Emails, active
+  days and commits are combined. Disable with
+  `cleanlens.mergeSameNameAuthors: false` (or the same key in
+  `.clean-code-tracker.json`).
 - Ambiguous cases the heuristics leave alone on purpose (e.g. `Anas` vs
   `Anas Daas`) — list them explicitly:
   ```json

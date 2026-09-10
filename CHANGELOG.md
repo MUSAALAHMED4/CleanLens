@@ -4,6 +4,15 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-09-10
+
+### Changed
+
+- Duplicate-author merging now also joins names that match once spaces and
+  punctuation are removed, not only single-word usernames — so `MUSAALAHMED4`,
+  `MUSAALAHMED` and `musa alahmed` become one developer. Names shorter than 5
+  characters after collapsing are still left separate (`user1` / `user2`).
+
 ## [0.2.2] — 2026-09-10
 
 ### Changed — fairer, commit-based attribution and scoring

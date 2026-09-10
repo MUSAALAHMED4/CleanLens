@@ -17,13 +17,17 @@ const GENERIC_HANDLES = new Set([
   "hello", "info", "contact", "mail", "email", "user", "users", "name", "test",
 ]);
 
+/** Minimum length of the collapsed-name key, to avoid merging `user1`/`test2` etc. */
+const MIN_NAME_KEY = 5;
+
 /**
  * Merge keys for one contributor group. Two groups that share any key are the
  * same person:
  * - `exact:` normalised full display name (covers "Ayman Khalil" ×2).
- * - `name:` a single-token username with trailing digits/punctuation stripped
- *   (covers "MUSAALAHMED4" vs "MUSAALAHMED"); not applied to multi-word real
- *   names, which must match exactly.
+ * - `name:` the name with **all** whitespace/punctuation removed and trailing
+ *   digits stripped (covers "MUSAALAHMED4" ↔ "MUSAALAHMED" ↔ "musa alahmed").
+ *   Skipped for very short names so `user1`/`test2` don't collapse together;
+ *   `Anas` (→`anas`, 4 chars) still won't merge with `Anas Daas` (→`anasdaas`).
  * - `mail:` the email handle — the part after the last "+", or the whole local
  *   part — when it is distinctive (covers `ayman@work` + `ayman@personal`, and
  *   `1234+ayman@users.noreply.github.com`).
@@ -31,11 +35,12 @@ const GENERIC_HANDLES = new Set([
 function mergeKeys(displayName: string, emails: Iterable<string>): string[] {
   const keys = [`exact:${nameKey(displayName)}`];
 
-  const token = displayName.trim().toLowerCase();
-  if (!/\s/.test(token)) {
-    const stripped = token.replace(/[^a-z0-9]/g, "").replace(/\d+$/, "");
-    if (stripped.length >= 4) keys.push(`name:${stripped}`);
-  }
+  const collapsed = displayName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "")
+    .replace(/\d+$/, "");
+  if (collapsed.length >= MIN_NAME_KEY) keys.push(`name:${collapsed}`);
 
   for (const email of emails) {
     const local = email.toLowerCase().split("@")[0];

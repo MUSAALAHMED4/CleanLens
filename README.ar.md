@@ -201,8 +201,8 @@ git log --no-merges --format="%aN|%aE|%aI"
 **دمج الهويات المكرّرة.** `git log` يحترم `.mailmap`، وفوق ذلك:
 
 - يُدمَج المساهمون تلقائيًا عند اشتراكهم في **أيٍّ** مما يلي: نفس الاسم (بغضّ النظر
-  عن الأحرف)؛ اسم مستخدم من كلمة واحدة يختلف فقط بأرقام/رموز في آخره
-  (`MUSAALAHMED4` ↔ `MUSAALAHMED`)؛ أو مقبض بريد مميّز
+  عن الأحرف)؛ نفس الاسم مع تجاهل المسافات والرموز والأرقام في آخره
+  (`MUSAALAHMED4` ↔ `MUSAALAHMED` ↔ `musa alahmed`)؛ أو مقبض بريد مميّز
   (`ayman@work` ↔ `ayman@personal`، أو `1234+ayman@users.noreply.github.com`).
   تُجمَع الإيميلات وأيام العمل والـ commits. للتعطيل:
   `cleanlens.mergeSameNameAuthors: false` (أو نفس المفتاح في `.clean-code-tracker.json`).

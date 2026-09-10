@@ -75,13 +75,23 @@ test("explicit identities merge different names/emails and show a combined label
   assert.equal(musa.commitCount, 2);
 });
 
-test("merges a username that differs only by trailing digits (MUSAALAHMED4 / MUSAALAHMED)", () => {
+test("merges a username that differs by trailing digits or spacing (MUSAALAHMED4 / MUSAALAHMED / musa alahmed)", () => {
   const stats = aggregateContributors([
     { authorName: "MUSAALAHMED4", authorEmail: "a@x.com", authorDate: "2026-03-01T09:00:00Z" },
     { authorName: "MUSAALAHMED", authorEmail: "b@x.com", authorDate: "2026-04-01T09:00:00Z" },
+    { authorName: "musa alahmed", authorEmail: "c@x.com", authorDate: "2026-05-01T09:00:00Z" },
   ]);
   assert.equal(stats.length, 1);
-  assert.equal(stats[0].displayName, "MUSAALAHMED4 - MUSAALAHMED");
+  assert.equal(stats[0].displayName, "MUSAALAHMED4 - MUSAALAHMED - musa alahmed");
+  assert.equal(stats[0].emails.length, 3);
+});
+
+test("still does not merge short placeholder usernames (user1 / user2)", () => {
+  const stats = aggregateContributors([
+    { authorName: "user1", authorEmail: "one@x.com", authorDate: "2026-01-01T09:00:00Z" },
+    { authorName: "user2", authorEmail: "two@x.com", authorDate: "2026-02-01T09:00:00Z" },
+  ]);
+  assert.equal(stats.length, 2);
 });
 
 test("merges identities that share an email handle across providers", () => {
