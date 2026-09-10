@@ -35,7 +35,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - run: npx vsce package --no-dependencies
+      - run: npx vsce package --no-dependencies --no-rewrite-relative-links
 
       - name: Upload VSIX
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24'

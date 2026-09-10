@@ -4,6 +4,14 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.2.4] — 2026-09-10
+
+### Fixed
+
+- The dashboard screenshot in the README is now embedded directly (data URI) so
+  it shows even when the source repository is private; the marketplace README no
+  longer depends on external image hosting.
+
 ## [0.2.3] — 2026-09-10
 
 ### Changed

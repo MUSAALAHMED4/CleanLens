@@ -2,7 +2,7 @@
   "name": "cleanlens",
   "displayName": "CleanLens",
   "description": "Local Git-based Clean Code analysis. Replays each commit to attribute every violation to the developer who actually introduced it (not whoever last touched the file), and gives each developer a fair, shrinkage-adjusted quality score. Dashboard + inline diagnostics + CLI. Docs in English & Arabic.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "cleanlens",
   "license": "MIT",
   "engines": {
@@ -57,7 +57,6 @@
     "dist/cli.js",
     "media/icon.png",
     "media/icon.svg",
-    "media/screenshot-dashboard.png",
     "README.md",
     "CHANGELOG.md",
     "docs/PRIVACY.md",
@@ -85,7 +84,9 @@
         },
         "cleanlens.exclude": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "default": [],
           "description": "Extra glob patterns to exclude from analysis. Merged with the built-in defaults, never replacing them."
         },
@@ -197,7 +198,7 @@
     "build": "npm run build:extension && npm run build:cli",
     "build:extension": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
     "build:cli": "esbuild src/cli/index.ts --bundle --outfile=dist/cli.js --format=cjs --platform=node --banner:js=\"#!/usr/bin/env node\"",
-    "package": "vsce package --no-dependencies",
+    "package": "vsce package --no-dependencies --no-rewrite-relative-links",
     "watch": "npm run build:extension -- --sourcemap --watch",
     "lint": "eslint src --ext ts",
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
