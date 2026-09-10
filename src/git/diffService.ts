@@ -1,22 +1,25 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const MAX_BUFFER = 512 * 1024 * 1024;
 const ZERO_SHA = /^0+$/;
 
-/** `git <args>` with `stdin` piped in, resolving to raw stdout bytes. */
+/**
+ * `git <args>` with `stdin` piped in, resolving to raw stdout bytes. Uses
+ * `execFile` (not `spawn`) so Windows resolves `git` → `git.exe` the same way
+ * the rest of the module does.
+ */
 function gitWithInput(cwd: string, args: string[], input: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", args, { cwd });
-    const chunks: Buffer[] = [];
-    child.stdout.on("data", (d: Buffer) => chunks.push(d));
-    child.on("error", reject);
-    child.on("close", (code) =>
-      code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error(`git ${args[0]} exited ${code}`))
+    const child = execFile(
+      "git",
+      args,
+      { cwd, maxBuffer: MAX_BUFFER, encoding: "buffer" },
+      (err, stdout) => (err ? reject(err) : resolve(stdout as unknown as Buffer))
     );
-    child.stdin.on("error", () => {});
-    child.stdin.end(input);
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(input);
   });
 }
 
@@ -86,32 +89,50 @@ export class DiffService {
     const out = new Map<string, string | null>();
     if (wanted.length === 0) return out;
 
-    let raw: Buffer;
+    let raw: Buffer | undefined;
     try {
       raw = await gitWithInput(this.cwd, ["cat-file", "--batch"], wanted.join("\n") + "\n");
     } catch {
-      for (const s of wanted) out.set(s, null);
-      return out;
+      raw = undefined;
     }
 
-    let offset = 0;
-    for (const sha of wanted) {
-      const nl = raw.indexOf(0x0a, offset);
-      if (nl === -1) {
-        out.set(sha, null);
-        continue;
+    if (raw !== undefined) {
+      let offset = 0;
+      let ok = true;
+      for (const sha of wanted) {
+        const nl = raw.indexOf(0x0a, offset);
+        if (nl === -1) {
+          ok = false;
+          break;
+        }
+        const parts = raw.toString("utf8", offset, nl).trim().split(" ");
+        offset = nl + 1;
+        if (parts[1] === "missing" || parts.length < 3) {
+          out.set(sha, null);
+          continue;
+        }
+        const size = Number(parts[2]);
+        if (!Number.isFinite(size)) {
+          ok = false;
+          break;
+        }
+        out.set(sha, raw.toString("utf8", offset, offset + size));
+        offset += size + 1; // content + trailing newline
       }
-      const header = raw.toString("utf8", offset, nl);
-      offset = nl + 1;
-      const parts = header.split(" ");
-      if (parts[1] === "missing" || parts.length < 3) {
-        out.set(sha, null);
-        continue;
-      }
-      const size = Number(parts[2]);
-      out.set(sha, raw.toString("utf8", offset, offset + size));
-      offset += size + 1; // content + trailing newline
+      if (ok && out.size === wanted.length) return out;
+      out.clear();
     }
+
+    // Fallback: fetch each blob individually. Slower, but never wrong.
+    await Promise.all(
+      wanted.map(async (sha) => {
+        try {
+          out.set(sha, await this.git(["show", sha]));
+        } catch {
+          out.set(sha, null);
+        }
+      })
+    );
     return out;
   }
 
@@ -132,7 +153,7 @@ function parsePatch(patch: string): CommitFileChange[] {
     if (current) files.push(current);
   };
 
-  for (const line of patch.split("\n")) {
+  for (const line of patch.split(/\r?\n/)) {
     if (line.startsWith("diff --git ")) {
       push();
       current = { status: "modified", path: "", blobBefore: null, blobAfter: null, added: [], removed: [], binary: false };
@@ -163,8 +184,10 @@ function parsePatch(patch: string): CommitFileChange[] {
       }
     } else if (line.startsWith("--- ")) {
       if (line === "--- /dev/null") current.blobBefore = null;
+      else if (line.startsWith("--- a/")) current.oldPath = line.slice("--- a/".length);
     } else if (line.startsWith("+++ ")) {
       if (line === "+++ /dev/null") current.blobAfter = null;
+      else if (line.startsWith("+++ b/")) current.path = line.slice("+++ b/".length);
     } else if (line.startsWith("Binary files ") || line.startsWith("GIT binary patch")) {
       current.binary = true;
     } else {
