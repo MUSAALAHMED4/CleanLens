@@ -82,6 +82,7 @@ export class DashboardProvider extends ReportTree {
       new SimpleItem("Total violations", String(r.totalViolations)),
       new SimpleItem("Unattributed", String(r.unattributedViolations)),
       new SimpleItem("Analyzed files", String(r.analyzedFiles)),
+      new SimpleItem("Analyzed commits", String(r.analyzedCommits ?? 0)),
       new SimpleItem("Last analysis", new Date(r.generatedAt).toLocaleString()),
     ];
   }
@@ -111,19 +112,23 @@ export class DevelopersProvider extends ReportTree {
     }
 
     const nodes: vscode.TreeItem[] = r.developers.map((d) => {
-      const scoreLabel = d.cleanCodeScore === null ? "—" : `${d.cleanCodeScore}%`;
+      const scoreLabel = d.cleanCodeScore === null ? "—" : `${d.cleanCodeScore}/100`;
       const sc = d.scoreByCategory;
+      const b = d.breakdown;
+      const rankSuffix = d.rankable === false ? " · not ranked" : "";
       const node = new DeveloperNode(
         d.displayName,
-        `${scoreLabel} · ${d.violationCount} violations · ${d.activeDays} days`,
+        `${scoreLabel} · ${d.violationCount} new · ${Math.round((d.contributionPercent ?? 0) * 100)}% contrib${rankSuffix}`,
         d.id
       );
       node.tooltip = [
         d.cleanCodeScore === null
-          ? "Clean Code score: — (no surviving code in HEAD)"
-          : `Clean Code score: ${d.cleanCodeScore}% (duplication ${sc.duplication.subScore} · structure ${sc.structure.subScore} · hygiene ${sc.hygiene.subScore})`,
-        `Weighted points: ${d.weightedViolationPoints}`,
-        `Attributed lines: ${d.attributedCodeLines}`,
+          ? "Clean Code Score: — (no analysed code)"
+          : `Clean Code Score: ${d.cleanCodeScore}/100 (duplication ${sc.duplication.subScore} · structure ${sc.structure.subScore} · hygiene ${sc.hygiene.subScore})`,
+        `Analyzed lines: ${d.analyzedLines ?? d.attributedCodeLines} · Confidence: ${d.confidenceLevel ?? "—"}`,
+        `New: ${b?.introduced ?? d.violationCount} · Fixed: ${b?.fixed ?? 0} · Existing: ${b?.existing ?? 0} (info) · Unattributed: ${b?.unattributed ?? 0} (info)`,
+        `Weighted violations: ${d.weightedViolationPoints} · Net quality impact: ${b?.netQualityImpact ?? 0}`,
+        `Contribution: ${Math.round((d.contributionPercent ?? 0) * 100)}% (size of contribution — separate from the score)`,
         `First contribution: ${d.firstContribution.slice(0, 10)}`,
         `Last contribution: ${d.lastContribution.slice(0, 10)}`,
         d.emails.join(", "),

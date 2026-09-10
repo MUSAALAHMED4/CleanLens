@@ -2,7 +2,67 @@
 
 **English** · [العربية](README.ar.md)
 
-Analyzes a Git repository **entirely on your machine**, shows every contributor and their activity, links each **Clean Code** violation to the developer who last touched that code, and computes an estimated quality score per developer.
+**Fair, local Clean Code analysis for a Git repository.** CleanLens replays your
+commit history — comparing each file *before and after* every commit — so each
+code smell is charged to the developer who **actually introduced it**, never to
+whoever last touched the file. Every developer gets a quality score based on the
+density of the issues they introduced per 1,000 lines they wrote, with Bayesian
+shrinkage so a small sample can't inflate it. **Quality and contribution volume
+are always shown separately.**
+
+- **Runs entirely on your machine** — no source code or developer data leaves it, no sign-in.
+- Interactive **dashboard** + **inline editor diagnostics** as you type.
+- A **`cleanlens` CLI** with the same report for team reports, CI and pre-commit gates.
+- Docs in **English & Arabic**.
+
+![CleanLens dashboard — per-developer Clean Code Score, confidence, contribution and a violations table with attribution status](https://raw.githubusercontent.com/MUSAALAHMED4/CleanLens/main/media/screenshot-dashboard.png)
+
+### How it works
+
+1. **Git checks & rules** — confirms it's a repo with commits, loads
+   `.clean-code-tracker.json` (or a built-in preset).
+2. **Scan** — 14 Clean Code rules for JS/TS/JSX/TSX (AST) and Python (heuristic),
+   plus duplicate-code detection.
+3. **Replay the history** — walks the newest 500 commits (configurable), and for
+   every changed file diffs it `--unified=0 -w -M -C` and analyses the version
+   *before* and *after* the commit. A stable per-violation fingerprint
+   (`rule + path + symbol + normalized context`) matches issues across
+   line-number churn.
+4. **Classify & attribute** — a violation is `introduced` (charged to the commit
+   author) only when it first appears on lines that commit changed (`high`
+   confidence) or in a symbol it modified (`medium`); otherwise `existing` (never
+   charged), `fixed` (credited), `excluded` or `unattributed`.
+5. **Score** — per developer, per category:
+   `score = 100·e^(−adjustedDensity / scale)` where `adjustedDensity` is the
+   weighted introduced-violation points per 1,000 lines they wrote, shrunk toward
+   the project mean; final `= duplication·0.30 + structure·0.45 + hygiene·0.25`.
+   Confidence and a "not ranked" flag come from how much code they wrote.
+   Results are cached per commit, so re-runs only analyse new commits.
+
+### Everything is configurable
+
+- **Clean Code rules** — enable/disable each of the 14 rules, set its severity
+  (`low`/`medium`/`high`/`critical`) and its threshold in
+  `.clean-code-tracker.json` (committed, team-wide) or a personal
+  `.clean-code-tracker.local.json` override. Presets for JavaScript, React,
+  Python and Django.
+- **Scoring & analysis** — tune the severity weights, the per-category scales,
+  the `0.30 / 0.45 / 0.25` category weights, the ranking threshold, the commit
+  window (`maxCommits` / `since`) and every exclusion list — from
+  `.clean-code-tracker.json` **or** from **VS Code settings** (`cleanlens.*`,
+  see [Settings](#settings)).
+- **Exclusions** — sensible defaults (`node_modules`, `dist`, `build`, generated
+  files, lock files, migrations…) are **merged with** your own globs, `.gitignore`
+  and `linguist-generated` markers — never replaced.
+
+> Full documentation, the exact formulas and the pipeline walkthrough are on
+> [GitHub](https://github.com/MUSAALAHMED4/CleanLens#readme).
+
+---
+
+## Overview
+
+Analyzes a Git repository **entirely on your machine**, shows every contributor and their activity, and — by replaying each commit and comparing the code **before and after** — attributes each **Clean Code** violation to the developer who actually **introduced** it (not whoever last touched the file). Each developer gets a fair quality score based on the density of the smells they introduced per 1,000 lines they wrote, with Bayesian shrinkage so a tiny sample can't game it.
 
 It ships as **two front-ends over one analysis core**:
 
@@ -23,7 +83,7 @@ It ships as **two front-ends over one analysis core**:
   - [2. Loading the rules](#2-loading-the-rules)
   - [3. Extracting developers](#3-extracting-developers)
   - [4. Scanning the code](#4-scanning-the-code)
-  - [5. Attributing violations with git blame](#5-attributing-violations-with-git-blame)
+  - [5. Attributing violations per commit](#5-attributing-violations-per-commit)
   - [6. Scoring](#6-scoring)
   - [7. Display](#7-display)
 - [The 14 rules in detail](#the-14-rules-in-detail)
@@ -45,24 +105,35 @@ A report with project-level totals and a card per developer:
 
 ```text
 Developers: 5
+Analyzed files: 287
+Analyzed commits: 480
 Total violations: 124
 Unattributed: 3
-Analyzed files: 287
 
 Musa
-  Clean Code score: 73
+  Clean Code Score: 73/100
     duplication 88 · structure 72 · hygiene 78
-  Violations: 39
-  Weighted points: 118
-  Attributed lines: 3,140
+  Analyzed Lines: 3,140
+  Confidence: Reliable
+  Contribution: 42%
+  New Violations: 39
+  Fixed Violations: 12
+  Existing Violations: 51 (informational)
+  Unattributed Violations: 0 (informational)
+  Weighted Violations: 118
+  Net Quality Impact: +27
+  Violation Density: 37.58 / KLOC
   Active days: 24
-  First contribution: 2026-01-10
-  Last contribution:  2026-09-07
 ```
 
-The score is the mean of three sub-scores so a problem in one dimension does not
-read as an across-the-board failure. A developer with no surviving code in `HEAD`
-scores `—`, not 100.
+The score is a weighted mean of three per-category sub-scores
+(`duplication ×0.30 + structure ×0.45 + hygiene ×0.25`) so a problem in one
+dimension does not read as an across-the-board failure. Only violations a
+developer **introduced** (with `high`/`medium` confidence) count; `existing`,
+`excluded` and `unattributed` ones are informational. **Contribution** (how much
+code you wrote) is shown next to the score but never mixed into it. A developer
+with no analysed code scores `—`, not 100, and one below the ranking threshold
+(1,000 analysed lines by default) is shown but not ranked.
 
 In the extension, clicking any violation opens the file at the exact line. In the CLI, the same numbers are printed to stdout (or emitted as JSON).
 
@@ -112,9 +183,9 @@ Both front-ends call [`analyzeRepository(root, options)`](src/core/analyzeReposi
 ```
 1. Git checks  →  2. Load rules  →  3. Extract developers
                         ↓
-4. Scan code files (14 rules)  →  5. Attribute violations (git blame)  →  6. Score
-                        ↓
-                   7. Display (Dashboard / stdout)
+4. Scan code files (14 rules)  →  5. Attribute violations (walk each commit,
+                        ↓            diff before/after, fingerprint & classify)
+                   6. Score  →  7. Display (Dashboard / stdout)
 ```
 
 Steps 1–6 are shared code with no VS Code dependency. Only step 7 differs between the extension and the CLI.
@@ -198,80 +269,89 @@ Runs across **all analyzed files together**:
 
 Each `RawFinding` becomes a `Violation` with a stable hash `id` (so the same issue is never counted twice), the `severity` taken from the config, and the file/line range. Violations are sorted by severity.
 
-### 5. Attributing violations with git blame
+### 5. Attributing violations per commit
 
-[src/git/blameService.ts](src/git/blameService.ts) · [src/attribution/ownership.ts](src/attribution/ownership.ts) · [src/attribution/attributeReport.ts](src/attribution/attributeReport.ts)
+[src/git/commitHistory.ts](src/git/commitHistory.ts) · [src/git/diffService.ts](src/git/diffService.ts) · [src/attribution/fingerprint.ts](src/attribution/fingerprint.ts) · [src/attribution/commitAttribution.ts](src/attribution/commitAttribution.ts) · [src/attribution/attributeReport.ts](src/attribution/attributeReport.ts)
 
-For every analyzed file:
+The engine walks the newest **500** non-merge commits (configurable — see
+[Settings](#settings)) oldest-first. For each commit, for each changed source
+file that is not excluded:
 
 ```bash
-git blame --line-porcelain -w -M -- <file>
+git diff --unified=0 -w -M -C <parent> <commit> -- <file>   # which lines changed (whitespace-insensitive, move/copy aware)
+git show <parent>:<file>   /   git show <commit>:<file>       # the before / after content
 ```
 
-- `-w` ignores whitespace-only changes (a reformat does not steal ownership).
-- `-M` follows lines moved within the file.
-- The porcelain output is parsed into a map `line → { sha, author email, author name }`, cached per file.
+Both revisions of the file are analysed with the same 14 rules. Every violation
+gets a **stable fingerprint** — `hash(ruleId + normalizedPath + symbolName +
+normalizedCodeContext)` — so it can be matched across line-number churn without
+using line numbers.
 
-Then, per violation (`attributeRange`):
+| Compared before vs after | Status | Effect |
+|---|---|---|
+| fingerprint only in **after**, on a line the commit **added/changed** | `introduced` · confidence **high** | charged to the commit author |
+| fingerprint only in **after**, overlapping a symbol the commit modified | `introduced` · confidence **medium** | charged to the commit author |
+| fingerprint only in **after**, no evidence the edit caused it | `introduced` · confidence **low** | recorded, **not scored** |
+| fingerprint only in **before** | `fixed` | credited to the commit author |
+| fingerprint in **both** | `existing` | never charged to anyone |
+| a revision could not be read/parsed | `unattributed` | informational only |
+| the file is generated / vendored / ignored | `excluded` | not analysed at all |
 
-| Violation scope | Rule |
-|---|---|
-| single line (e.g. `console.log`) | the author of that line |
-| a whole function or file (a range) | **majority vote** — the author who owns the most current lines in the range |
-| file not tracked in Git | `git blame` fails → the violation goes to the **“Unattributed”** section |
-| line marked `Not Committed Yet` (zero SHA) | no author |
+A HEAD violation that never appears entering an analysed commit predates the
+window → `existing`. A root commit (no parent) is diffed against the empty tree,
+so all of its code is genuinely new. Author emails map to developer ids via the
+developer list; `.mailmap` is applied by Git automatically.
 
-The author email is mapped to a developer id using a map built from the developer list. `.mailmap` is applied automatically by Git in both `git log` and `git blame`, so identities stay consistent.
+Per-commit results are cached by commit hash (see [Performance](#performance)),
+so re-runs only analyse new commits. The cache is invalidated automatically when
+the rules, weights or exclusions change.
 
 ### 6. Scoring
 
-[src/scoring/cleanCodeScore.ts](src/scoring/cleanCodeScore.ts)
+[src/scoring/scoringConfig.ts](src/scoring/scoringConfig.ts) · [src/scoring/cleanCodeScore.ts](src/scoring/cleanCodeScore.ts)
 
-Severity weights: `low=1, medium=3, high=5, critical=10`.
-Attributed lines = current lines owned by the developer across all analyzed files (from the blame data).
+Severity weights: `low=1, medium=3, high=5, critical=8`.
+**Analyzed lines** = the lines the developer actually added or modified across
+analysed files (not "lines they currently own").
 
-The score is the **mean of three per-category sub-scores**, each a density mapped
-through a smooth curve `100 · e^(−density / scale)` (no hard clamp, so worse code
-keeps moving the number):
+Each developer is scored on the **density of the violations they introduced**
+(high/medium confidence only), per 1,000 analysed lines, per category:
 
-| Category | Rules | Density | Scale (density → ~37) |
-|---|---|---|--:|
-| **duplication** | `detectDuplicateCode` | de-duplicated share of the developer's owned lines that sit inside a flagged duplicate block | `0.18` |
-| **structure** | `maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode` | weighted points ÷ (owned lines / 1,000) | `24` |
-| **hygiene** | `detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements` | weighted points ÷ (owned lines / 1,000) | `22` |
-
-```text
-sub_c            = round(100 × e^(−density_c / scale_c))
-Clean Code score = round((sub_duplication + sub_structure + sub_hygiene) / 3)
-```
-
-**Volume fairness — Bayesian shrinkage.** A raw density punishes nobody for
-writing *more* clean code (the rate is unchanged), but a *tiny* sample gets an
-unearned high score — 200 flawless lines should not read as "better than" 20 KLOC
-at an honest rate. So each density is blended with the project-wide density,
-weighted by how much code the developer owns:
+| Category | Density | Scale (density → ~37) |
+|---|---|--:|
+| **duplication** (`detectDuplicateCode`, within-file) | weighted introduced points ÷ analyzed KLOC | `8` |
+| **structure** (`maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode`) | same | `22` |
+| **hygiene** (`detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements`) | same | `18` |
 
 ```text
-adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PRIOR_KLOC)   PRIOR_KLOC = 1
+adjustedDensity(cat) = (weighted(cat) + projectDensity(cat) × 1) / (analyzedKLOC + 1)
+categoryScore(cat)   = round(100 × e^(−adjustedDensity(cat) / scale(cat)))
+CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 ```
 
-A 300-line contributor is diluted ~4× toward the project mean; a 25 KLOC
-contributor is moved ~4% and keeps their real number. Below `MIN_LINES_TO_SCORE`
-(100) there is no score at all.
+**Volume fairness — Bayesian shrinkage.** Each density is blended with the
+project-wide density, weighted by how much code the developer wrote
+(`priorKLOC = 1`). A 300-line contributor is pulled strongly toward the project
+mean; a 25 KLOC contributor keeps their real number. This is what stops a tiny
+clean sample from scoring 100 and a large honest contributor from looking worse
+than a tiny one.
 
-A developer with **no surviving code** in `HEAD` scores `null` (shown as `—`), which is
-not the same as a perfect 100. `PRIOR_KLOC`, `MIN_LINES_TO_SCORE` and the scales live in
-`src/scoring/cleanCodeScore.ts` — tune there, not at the call sites.
+**Confidence level**, from analysed lines: `<300 insufficient`,
+`300–999 provisional`, `1000–4999 reliable`, `≥5000 highly_reliable`. Below the
+ranking threshold (`minLinesForRanking`, default **1000**) a developer is shown
+but not ranked. A developer with no analysed code scores `—`, not 100.
 
-The scales are calibrated against a handful of real repositories so a
-well-maintained codebase lands roughly 65–80 and one carrying real debt 40–55.
-Treat the number as **comparative** — useful for ranking people or projects
-against each other and for tracking a trend — not as an absolute grade.
+**Net Quality Impact** = `introducedWeighted − fixedWeighted` is shown per
+developer for context; fixing a lot of debt is visible but cannot push the score
+above 100.
 
-Why three categories: one global `points ÷ lines` ratio let a single noisy dimension
-(usually duplicate detection, which used to emit one finding per overlapping window)
-crush the whole score. Splitting by category — and collapsing overlapping duplicate
-windows into one finding per block — keeps the number honest and shows *where* the debt is.
+**Quality vs contribution stay separate.** `Clean Code Score` (0–100) measures
+code quality. `Contribution` (% of analysed lines written) measures volume. They
+are displayed side by side and never combined into one number.
+
+Every constant lives in [src/scoring/scoringConfig.ts](src/scoring/scoringConfig.ts)
+and can be overridden from the config file / VS Code settings — tune there, not
+at the call sites. Treat the number as **comparative**, not an absolute grade.
 
 ### 7. Display
 
@@ -320,9 +400,28 @@ Full reference with defaults and per-language coverage: [docs/RULES.md](docs/RUL
     "forbidHardcodedSecrets": { "enabled": true, "severity": "critical" },
     "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 6 } }
   },
-  "exclude": ["node_modules/**", "dist/**", "*.min.js", "migrations/**"]
+  "exclude": ["fixtures/**", "*.snap"],
+  "excludeGenerated": true,
+  "excludeMigrations": true,
+  "excludeLockFiles": true,
+  "analysis": { "maxCommits": 500, "since": "" },
+  "scoring": {
+    "minLinesForRanking": 1000,
+    "severityWeights": { "critical": 8 },
+    "categoryScales": { "duplication": 8, "structure": 22, "hygiene": 18 },
+    "weights": { "duplication": 0.3, "structure": 0.45, "hygiene": 0.25 }
+  }
 }
 ```
+
+`exclude` is **merged with** the built-in defaults (`node_modules/**`, `dist/**`,
+`build/**`, `coverage/**`, `.next/**`, `vendor/**`, `__pycache__/**`,
+`staticfiles/**`, `generated/**`, `*.min.js`, `*.map`, `*.generated.*`), plus
+`**/migrations/**` and the lock files unless you disable those flags, plus
+anything in `.gitignore` and files flagged `linguist-generated` in
+`.gitattributes` or carrying a `@generated` / `DO NOT EDIT` header. Excluded
+files never count toward analysed lines, violations or the score. `scoring` and
+`analysis` are optional; omit them for the defaults.
 
 Each developer may add `.clean-code-tracker.local.json` (same shape, rules only) to tighten their own feedback without touching the official report. Add it to `.gitignore`.
 
@@ -374,6 +473,16 @@ If the buffer does not parse mid-edit, the previous diagnostics are kept rather 
 | Setting | Default | Effect |
 |---|---|---|
 | `cleanCodeTracker.liveDiagnostics` | `true` | Underline violations in the editor as you type, before running a full analysis. Set to `false` to only show diagnostics after **Run Analysis**. |
+| `cleanlens.exclude` | `[]` | Extra glob patterns to exclude, **merged** with the built-in defaults. |
+| `cleanlens.excludeGenerated` | `true` | Skip files flagged `linguist-generated` or carrying a `@generated` / `DO NOT EDIT` header. |
+| `cleanlens.excludeMigrations` | `true` | Skip `**/migrations/**`. |
+| `cleanlens.excludeLockFiles` | `true` | Skip `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`. |
+| `cleanlens.analysis.maxCommits` | `500` | Walk only the newest N non-merge commits. `0` = whole history. |
+| `cleanlens.analysis.since` | `""` | Only walk commits after this date (any `git log --since` value). |
+| `cleanlens.scoring.minLinesForRanking` | `1000` | Analysed lines a developer needs to enter the ranking. |
+| `cleanlens.cache.enabled` | `true` | Cache per-commit results so re-runs only analyse new commits. |
+
+**Run Analysis** is cancellable and shows progress (`Analyzing commits (240/500)`).
 
 The extension activates on `onStartupFinished`, so the live feed works as soon as VS Code finishes loading — you do not need to open the CleanLens sidebar first.
 
@@ -395,8 +504,12 @@ cleanlens [path] [options]
 |---|---|
 | `--json` | Print the full `ProjectReport` as pretty JSON to stdout instead of the text report. Everything (developers, violations with `developerId`, line ranges) is included. |
 | `--markdown` | Print a full English report in Markdown instead of the text summary: run metadata, the scoring formula, severity and rule breakdowns, a per-developer section, a **Files with violations** table that lists the violating line numbers, and an **All violations** table. Redirect to a `.md` file to share. |
-| `--violations` | In text mode, also print every violation, sorted by severity, as `[severity] Rule title — path:line (developer)`. Ignored with `--json` (JSON always contains them). |
+| `--violations` | In text mode, also print every violation, sorted by severity, as `[severity] Rule title — path:line (status/confidence; introduced by)`. Ignored with `--json` (JSON always contains them). |
 | `--preset <name>` | Ignore `.clean-code-tracker.json` and use a built-in baseline: `javascript`, `react`, `python`, or `django`. Useful in CI where you do not want to depend on a committed config, or to compare against the defaults. |
+| `--max-commits <n>` | Walk only the newest N commits for attribution (default `500`). |
+| `--full-history` | Walk the entire commit history (overrides `--max-commits`). |
+| `--since <date>` | Walk only commits after this date (any `git log --since` value). |
+| `--no-cache` | Do not read or write the per-commit analysis cache (`$TMPDIR/cleanlens-cache`). |
 | `--fail-on <severity>` | After printing the report, exit with code **1** if any violation is at or above `<severity>` (`low` \| `medium` \| `high` \| `critical`). This is the quality gate. |
 | `-h`, `--help` | Print usage and exit `0`. |
 
@@ -449,13 +562,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0          # git blame needs full history
+          fetch-depth: 0          # commit-by-commit attribution needs history
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npx cleanlens --fail-on critical
 ```
 
-`fetch-depth: 0` matters: a shallow clone has no blame history, so every violation would land in **Unattributed**.
+`fetch-depth: 0` matters: a shallow clone has almost no history, so attribution
+falls back to a few commits and most violations show as `existing`.
 
 ### Pre-commit hook
 
@@ -472,8 +586,13 @@ npx cleanlens --fail-on critical || {
 
 ## Performance
 
-- Analysis runs **on demand only**, with progress reporting.
-- `git blame` runs **once per file**, never once per line, and results are cached.
+- Analysis runs **on demand only**, with progress reporting and a cancel button.
+- The commit walk is **cached by commit hash** under `$TMPDIR/cleanlens-cache`
+  (CLI) or the extension's global storage. A re-run only analyses new commits;
+  the cache is invalidated automatically when rules, weights or exclusions change.
+- Only the **newest 500 commits** are walked by default (`analysis.maxCommits`).
+- Git calls are batched — one `git log`, one `git diff` per commit, blobs via
+  `git show`; never one call per line.
 - `node_modules`, virtualenvs and generated folders are excluded before any file is read.
 - Files over 1 MB and non-source extensions are skipped.
 
@@ -481,11 +600,20 @@ npx cleanlens --fail-on critical || {
 
 ## Limitations you must communicate to your team
 
-- Attribution reflects the **last recorded change in Git**, not proof of who authored the logic first. A one-character edit transfers ownership of that line.
-- A project-wide reformat (Prettier / Black) can shift ownership of many lines. `-w` mitigates whitespace-only cases but not everything.
-- `git blame` only sees the **current** state of lines; deleted code is not charged to anyone.
-- A shallow clone (`git clone --depth 1`, some CI defaults) has no blame history — everything becomes Unattributed. Fetch full history.
-- The Clean Code score is an **indicative signal** to improve project quality, not an absolute judgement of a developer. Always show it next to the violation details and the ruleset used.
+- Attribution compares a file's violations **before and after each commit**. It
+  charges a developer only for smells that first appear on lines they changed (or
+  in a symbol they modified) — a one-character edit no longer transfers a whole
+  file. Whitespace-only reformats are ignored (`-w`); moved/copied code is
+  tracked (`-M -C`), but cases Git cannot detect fall back to `existing`/`low`
+  and are not charged.
+- Only **JS/TS and Python** files are analysed; other files count as not analysed.
+- Violations older than the analysed commit window show as `existing` and are
+  never charged. Widen `analysis.maxCommits` (or `--full-history`) for full coverage.
+- Cross-file clone detection runs on the HEAD snapshot only; the per-commit
+  duplication signal is within-file.
+- The Clean Code Score is an **indicative signal** to improve project quality,
+  not an absolute judgement of a developer. Always show it next to the violation
+  details, the confidence level and the ruleset used.
 
 ---
 
@@ -502,26 +630,35 @@ src/
 ├── git/
 │   ├── gitService.ts          repo checks + git log
 │   ├── contributors.ts        aggregate developers, active days, first/last
+│   ├── commitHistory.ts       newest-N non-merge commits, oldest first
+│   ├── diffService.ts         changed files, added/removed line ranges, blobs
 │   └── blameService.ts        git blame --line-porcelain parsing + cache
+├── cache/
+│   └── analysisCache.ts       per-commit cache, config-hash invalidation
 ├── configuration/
 │   ├── types.ts               the 14 rule ids + titles
+│   ├── excludes.ts            default excludes + .gitignore/.gitattributes merge
 │   ├── presets.ts             React / Django / Python / JavaScript templates
 │   ├── configLoader.ts        load + merge local override
 │   └── configValidator.ts     schema validation
 ├── analyzers/
 │   ├── fileScanner.ts         directory walk + exclude globs
 │   ├── glob.ts                minimal glob matcher
-│   ├── jsAnalyzer.ts          AST rules for JS/TS/JSX/TSX
-│   ├── pyAnalyzer.ts          heuristic rules for Python
-│   ├── duplicateCode.ts       project-wide duplication
+│   ├── jsAnalyzer.ts          AST rules for JS/TS/JSX/TSX (+ symbol names)
+│   ├── pyAnalyzer.ts          heuristic rules for Python (+ symbol names)
+│   ├── duplicateCode.ts       duplication detection
+│   ├── analyzeRevision.ts     analyse one file revision + fingerprint
 │   ├── secrets.ts / names.ts  shared heuristics
 │   ├── model.ts               finding → violation, severity mapping
-│   └── runAnalyzers.ts        orchestrates the scan
+│   └── runAnalyzers.ts        orchestrates the HEAD scan
 ├── attribution/
-│   ├── ownership.ts           single-line / range attribution, line counts
-│   └── attributeReport.ts     assign developerId, recompute per-developer metrics
+│   ├── ownership.ts           HEAD identity map / range attribution helpers
+│   ├── fingerprint.ts         stable per-violation fingerprint
+│   ├── commitAttribution.ts   walk commits, diff before/after, classify
+│   └── attributeReport.ts     merge with HEAD, score every developer
 ├── scoring/
-│   └── cleanCodeScore.ts      severity weights + the score formula
+│   ├── scoringConfig.ts       every tunable constant + confidence levels
+│   └── cleanCodeScore.ts      the density → score formula
 └── views/
     ├── treeProviders.ts       sidebar: Dashboard / Developers / Violations
     ├── diagnostics.ts         DiagnosticCollection: full + live inline feeds

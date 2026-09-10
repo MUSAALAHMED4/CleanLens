@@ -9,10 +9,34 @@ export interface RuleConfig {
   options?: Record<string, number | boolean>;
 }
 
+export interface ScoringConfig {
+  severityWeights?: Partial<Record<Severity, number>>;
+  categoryScales?: Partial<Record<RuleCategory, number>>;
+  weights?: Partial<Record<RuleCategory, number>>;
+  /** Minimum analysed lines for a developer to enter the ranking (default 1000). */
+  minLinesForRanking?: number;
+}
+
+export interface AnalysisConfig {
+  /** Newest N non-merge commits to walk (default 500). 0 = whole history. */
+  maxCommits?: number;
+  /** Only walk commits after this date (ISO date or any `git log --since` value). */
+  since?: string;
+}
+
 export interface CleanCodeConfig {
   version: number;
   rules: Record<RuleId, RuleConfig>;
+  /** User exclude globs. Merged with the built-in defaults, never replacing them. */
   exclude: string[];
+  /** Skip files marked generated (linguist-generated / header markers). Default true. */
+  excludeGenerated?: boolean;
+  /** Skip database migration files. Default true. */
+  excludeMigrations?: boolean;
+  /** Skip lock files (package-lock.json, yarn.lock, …). Default true. */
+  excludeLockFiles?: boolean;
+  scoring?: ScoringConfig;
+  analysis?: AnalysisConfig;
   /** Developer identity merges (optional). */
   developers?: { displayName: string; emails: string[] }[];
 }

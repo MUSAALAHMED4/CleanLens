@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import * as os from "node:os";
 import { analyzeRepository, AnalysisError } from "../core/analyzeRepository";
 import { buildPreset, type PresetName } from "../configuration/presets";
 import type { Severity } from "../types";
@@ -16,6 +17,10 @@ Options:
   --violations           Also list every violation (text mode)
   --preset <name>        Use a built-in preset instead of .clean-code-tracker.json
                          (javascript | react | python | django)
+  --max-commits <n>      Walk only the newest N commits (default 500)
+  --full-history         Walk the entire commit history (overrides --max-commits)
+  --since <date>         Walk only commits after this date (git --since value)
+  --no-cache             Do not read or write the per-commit analysis cache
   --fail-on <severity>   Exit with code 1 if any violation is at or above this
                          severity (low | medium | high | critical)
   -h, --help             Show this help
@@ -24,7 +29,7 @@ Examples:
   cleanlens
   cleanlens ./my-project --violations
   cleanlens --preset django --fail-on high
-  cleanlens --json > report.json
+  cleanlens --full-history --json > report.json
   cleanlens --markdown > report.md
 `;
 
@@ -35,13 +40,16 @@ interface Args {
   violations: boolean;
   preset?: PresetName;
   failOn?: Severity;
+  maxCommits?: number;
+  since?: string;
+  cache: boolean;
 }
 
 const PRESETS = new Set<PresetName>(["javascript", "react", "python", "django"]);
 const SEVERITIES = new Set<Severity>(["low", "medium", "high", "critical"]);
 
 function parseArgs(argv: string[]): Args | "help" {
-  const args: Args = { root: process.cwd(), json: false, markdown: false, violations: false };
+  const args: Args = { root: process.cwd(), json: false, markdown: false, violations: false, cache: true };
   let sawPositional = false;
 
   for (let i = 0; i < argv.length; i++) {
@@ -65,6 +73,22 @@ function parseArgs(argv: string[]): Args | "help" {
         args.preset = v as PresetName;
         break;
       }
+      case "--max-commits": {
+        const v = Number(argv[++i]);
+        if (!Number.isInteger(v) || v < 0) throw new Error(`Invalid --max-commits: ${argv[i]}`);
+        args.maxCommits = v;
+        break;
+      }
+      case "--full-history":
+        args.maxCommits = 0;
+        break;
+      case "--since":
+        args.since = argv[++i];
+        if (!args.since) throw new Error("--since needs a value");
+        break;
+      case "--no-cache":
+        args.cache = false;
+        break;
       case "--fail-on": {
         const v = argv[++i];
         if (!SEVERITIES.has(v as Severity)) throw new Error(`Unknown severity: ${v}`);
@@ -98,6 +122,14 @@ async function main(): Promise<number> {
   try {
     report = await analyzeRepository(args.root, {
       config: args.preset ? buildPreset(args.preset) : undefined,
+      cache: args.cache,
+      cacheDir: path.join(os.tmpdir(), "cleanlens-cache"),
+      settings: {
+        analysis: {
+          ...(args.maxCommits !== undefined ? { maxCommits: args.maxCommits } : {}),
+          ...(args.since ? { since: args.since } : {}),
+        },
+      },
       onWarning: (w) => process.stderr.write(`warning: ${w}\n`),
       onStage: (s) => {
         if (s.done !== undefined && process.stderr.isTTY) {

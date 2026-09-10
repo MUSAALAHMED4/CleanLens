@@ -32,9 +32,9 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("cleanCodeTracker.initializeProject", () => initializeProject(diagnostics)),
     vscode.commands.registerCommand("cleanCodeTracker.configureRules", configureRules),
-    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store, diagnostics)),
+    vscode.commands.registerCommand("cleanCodeTracker.runAnalysis", () => runAnalysis(store, diagnostics, context)),
     vscode.commands.registerCommand("cleanCodeTracker.openDashboard", () =>
-      DashboardPanel.show(store.report, () => runAnalysis(store, diagnostics))
+      DashboardPanel.show(store.report, () => runAnalysis(store, diagnostics, context))
     )
   );
 
@@ -145,7 +145,28 @@ async function configureRules(): Promise<void> {
   await vscode.window.showTextDocument(doc);
 }
 
-async function runAnalysis(store: ReportStore, diagnostics: DiagnosticsManager): Promise<void> {
+function readSettings(): import("./core/analyzeRepository").ExtensionSettings {
+  const c = vscode.workspace.getConfiguration("cleanlens");
+  const analysis: { maxCommits?: number; since?: string } = {};
+  const maxCommits = c.get<number>("analysis.maxCommits");
+  if (typeof maxCommits === "number") analysis.maxCommits = maxCommits;
+  const since = c.get<string>("analysis.since");
+  if (since) analysis.since = since;
+  return {
+    exclude: c.get<string[]>("exclude", []),
+    excludeGenerated: c.get<boolean>("excludeGenerated", true),
+    excludeMigrations: c.get<boolean>("excludeMigrations", true),
+    excludeLockFiles: c.get<boolean>("excludeLockFiles", true),
+    analysis,
+    scoring: { minLinesForRanking: c.get<number>("scoring.minLinesForRanking", 1000) },
+  };
+}
+
+async function runAnalysis(
+  store: ReportStore,
+  diagnostics: DiagnosticsManager,
+  context: vscode.ExtensionContext
+): Promise<void> {
   const root = workspaceRoot();
   if (!root) {
     vscode.window.showErrorMessage("Open a project folder first.");
@@ -153,11 +174,20 @@ async function runAnalysis(store: ReportStore, diagnostics: DiagnosticsManager):
   }
 
   await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: "CleanLens", cancellable: false },
-    async (progress) => {
+    { location: vscode.ProgressLocation.Notification, title: "CleanLens", cancellable: true },
+    async (progress, token) => {
+      const controller = new AbortController();
+      token.onCancellationRequested(() => controller.abort());
+      const cacheEnabled = vscode.workspace
+        .getConfiguration("cleanlens")
+        .get<boolean>("cache.enabled", true);
       let report;
       try {
         report = await analyzeRepository(root, {
+          settings: readSettings(),
+          cache: cacheEnabled,
+          cacheDir: context.globalStorageUri.fsPath,
+          signal: controller.signal,
           onWarning: (w) => vscode.window.showWarningMessage(w),
           onStage: (s) => {
             const suffix = s.done !== undefined ? ` (${s.done}/${s.total})` : "";
@@ -174,7 +204,7 @@ async function runAnalysis(store: ReportStore, diagnostics: DiagnosticsManager):
 
       store.report = report;
       diagnostics.setFromReport(report, root);
-      DashboardPanel.show(report, () => runAnalysis(store, diagnostics));
+      DashboardPanel.show(report, () => runAnalysis(store, diagnostics, context));
       vscode.window.showInformationMessage(
         `${report.developerCount} developers · ${report.totalViolations} violations (${report.unattributedViolations} unattributed) · ${report.analyzedFiles} files.`
       );

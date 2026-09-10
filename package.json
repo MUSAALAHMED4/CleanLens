@@ -1,8 +1,8 @@
 {
   "name": "cleanlens",
   "displayName": "CleanLens",
-  "description": "Local Git-based Clean Code analysis: links each violation to the developer who owns that code and estimates a per-developer quality score. Docs in English + Arabic.",
-  "version": "0.1.1",
+  "description": "Local Git-based Clean Code analysis. Replays each commit to attribute every violation to the developer who actually introduced it (not whoever last touched the file), and gives each developer a fair, shrinkage-adjusted quality score. Dashboard + inline diagnostics + CLI. Docs in English & Arabic.",
+  "version": "0.2.0",
   "publisher": "cleanlens",
   "license": "MIT",
   "engines": {
@@ -22,11 +22,17 @@
   "keywords": [
     "clean code",
     "code quality",
-    "git blame",
-    "linter",
+    "git",
+    "code review",
+    "attribution",
     "metrics",
+    "linter",
     "arabic"
   ],
+  "author": {
+    "name": "MUSAALAHMED4",
+    "url": "https://github.com/MUSAALAHMED4"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/MUSAALAHMED4/CleanLens.git"
@@ -34,7 +40,8 @@
   "bugs": {
     "url": "https://github.com/MUSAALAHMED4/CleanLens/issues"
   },
-  "homepage": "https://github.com/MUSAALAHMED4/CleanLens#readme",
+  "qna": "https://github.com/MUSAALAHMED4/CleanLens/issues",
+  "homepage": "https://marketplace.visualstudio.com/items?itemName=cleanlens.cleanlens",
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
@@ -50,6 +57,7 @@
     "dist/cli.js",
     "media/icon.png",
     "media/icon.svg",
+    "media/screenshot-dashboard.png",
     "README.md",
     "CHANGELOG.md",
     "docs/PRIVACY.md",
@@ -67,6 +75,47 @@
           "type": "boolean",
           "default": true,
           "description": "Underline Clean Code violations in the editor as you type, before running a full analysis. Only file-scoped rules (no cross-file duplicate detection)."
+        },
+        "cleanlens.exclude": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Extra glob patterns to exclude from analysis. Merged with the built-in defaults, never replacing them."
+        },
+        "cleanlens.excludeGenerated": {
+          "type": "boolean",
+          "default": true,
+          "description": "Skip files marked as generated (linguist-generated in .gitattributes, or a 'DO NOT EDIT' / '@generated' header)."
+        },
+        "cleanlens.excludeMigrations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Skip database migration files (**/migrations/**)."
+        },
+        "cleanlens.excludeLockFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Skip lock files (package-lock.json, yarn.lock, pnpm-lock.yaml)."
+        },
+        "cleanlens.analysis.maxCommits": {
+          "type": "number",
+          "default": 500,
+          "description": "Walk only the newest N non-merge commits for developer attribution. Set to 0 to walk the whole history."
+        },
+        "cleanlens.analysis.since": {
+          "type": "string",
+          "default": "",
+          "description": "Only walk commits after this date (any 'git log --since' value). Empty = no limit."
+        },
+        "cleanlens.scoring.minLinesForRanking": {
+          "type": "number",
+          "default": 1000,
+          "description": "Minimum analysed lines a developer needs to enter the ranking. Below this, the score is shown but flagged as insufficient."
+        },
+        "cleanlens.cache.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Cache per-commit analysis results so re-runs only analyse new commits. Invalidated automatically when rules, weights or exclusions change."
         }
       }
     },

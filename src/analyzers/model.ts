@@ -1,5 +1,7 @@
 import type { CleanCodeConfig, RuleId } from "../configuration/types";
+import { RULE_CATEGORY } from "../configuration/types";
 import type { Severity, Violation } from "../types";
+import { SEVERITY_WEIGHT } from "../scoring/scoringConfig";
 
 export interface RawFinding {
   ruleId: RuleId;
@@ -7,6 +9,8 @@ export interface RawFinding {
   startLine: number;
   endLine?: number;
   message: string;
+  /** Enclosing function / class name, when the analyzer knows it. */
+  symbolName?: string;
 }
 
 export interface FileAnalyzer {
@@ -31,6 +35,9 @@ export function toViolation(f: RawFinding, config: CleanCodeConfig): Violation {
     filePath: f.filePath,
     startLine: f.startLine,
     endLine: f.endLine,
+    symbolName: f.symbolName,
+    category: RULE_CATEGORY[f.ruleId],
+    weight: SEVERITY_WEIGHT[severity],
     source: "internal",
   };
 }

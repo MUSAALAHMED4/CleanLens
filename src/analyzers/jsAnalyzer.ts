@@ -116,8 +116,9 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
     ruleId: RawFinding["ruleId"],
     startLine: number,
     message: string,
-    endLine?: number
-  ) => findings.push({ ruleId, filePath, startLine, endLine, message });
+    endLine?: number,
+    symbolName?: string
+  ) => findings.push({ ruleId, filePath, startLine, endLine, message, symbolName });
 
   const totalLines = text.length === 0 ? 0 : sf.getLineAndCharacterOfPosition(text.length).line + 1;
   const fileMax = lim("maxFileLines", 400);
@@ -150,18 +151,18 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       fn.name && ts.isIdentifier(fn.name) ? fn.name.text : "(anonymous function)";
 
     if (on("maxFunctionLines") && lines > fnMax) {
-      add("maxFunctionLines", start, `Function ${name} has ${lines} lines (limit ${fnMax}).`, end);
+      add("maxFunctionLines", start, `Function ${name} has ${lines} lines (limit ${fnMax}).`, end, name);
     }
 
     const paramMax = lim("maxParameters", 5);
     if (on("maxParameters") && fn.parameters.length > paramMax) {
-      add("maxParameters", start, `Function ${name} takes ${fn.parameters.length} parameters (limit ${paramMax}).`);
+      add("maxParameters", start, `Function ${name} takes ${fn.parameters.length} parameters (limit ${paramMax}).`, undefined, name);
     }
 
     const cx = complexity(fn);
     const cxMax = lim("maxComplexity", 10);
     if (on("maxComplexity") && cx > cxMax) {
-      add("maxComplexity", start, `Function ${name} has complexity ${cx} (limit ${cxMax}).`, end);
+      add("maxComplexity", start, `Function ${name} has complexity ${cx} (limit ${cxMax}).`, end, name);
     }
 
     if (on("requireSingleResponsibility") && lines > fnMax * 1.5 && cx > cxMax * 1.5) {
@@ -169,7 +170,8 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
         "requireSingleResponsibility",
         start,
         `Function ${name} is long (${lines} lines) and complex (${cx}) — likely doing more than one thing.`,
-        end
+        end,
+        name
       );
     }
 
@@ -183,12 +185,13 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
         "requireDocumentationForComplexCode",
         start,
         `Function ${name} has complexity ${cx} with no doc comment (JSDoc).`,
-        end
+        end,
+        name
       );
     }
 
     if (on("requireClearVariableNames") && fn.name && ts.isIdentifier(fn.name) && isVagueName(fn.name.text)) {
-      add("requireClearVariableNames", start, `Unclear function name: "${fn.name.text}".`);
+      add("requireClearVariableNames", start, `Unclear function name: "${fn.name.text}".`, undefined, name);
     }
 
     if (ts.isFunctionDeclaration(fn) && fn.name && !isExported(fn)) flagUnused(fn.name, "function");
@@ -235,7 +238,9 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
         add(
           "requireSingleResponsibility",
           lineOf(node.getStart(sf)),
-          `Class ${nm} has ${methods.length} methods (limit ${maxMethods}).`
+          `Class ${nm} has ${methods.length} methods (limit ${maxMethods}).`,
+          undefined,
+          nm
         );
       }
     }

@@ -65,6 +65,26 @@ export function validateConfig(raw: unknown): ValidationResult {
     errors.push('The "exclude" field must be an array of strings.');
   }
 
+  for (const flag of ["excludeGenerated", "excludeMigrations", "excludeLockFiles"] as const) {
+    if (raw[flag] !== undefined && typeof raw[flag] !== "boolean") {
+      errors.push(`The "${flag}" field must be a boolean.`);
+    }
+  }
+  if (raw.scoring !== undefined && !isObject(raw.scoring)) {
+    errors.push('The "scoring" field must be an object.');
+  }
+  if (raw.analysis !== undefined && !isObject(raw.analysis)) {
+    errors.push('The "analysis" field must be an object.');
+  } else if (isObject(raw.analysis)) {
+    const mc = raw.analysis.maxCommits;
+    if (mc !== undefined && (typeof mc !== "number" || mc < 0)) {
+      errors.push('"analysis.maxCommits" must be a non-negative number.');
+    }
+    if (raw.analysis.since !== undefined && typeof raw.analysis.since !== "string") {
+      errors.push('"analysis.since" must be a string.');
+    }
+  }
+
   if (errors.length > 0) return { ok: false, errors };
 
   return {
@@ -73,6 +93,11 @@ export function validateConfig(raw: unknown): ValidationResult {
       version: 1,
       rules: raw.rules as Record<RuleId, RuleConfig>,
       exclude: (raw.exclude as string[] | undefined) ?? [],
+      excludeGenerated: raw.excludeGenerated as boolean | undefined,
+      excludeMigrations: raw.excludeMigrations as boolean | undefined,
+      excludeLockFiles: raw.excludeLockFiles as boolean | undefined,
+      scoring: raw.scoring as CleanCodeConfig["scoring"],
+      analysis: raw.analysis as CleanCodeConfig["analysis"],
       developers: raw.developers as CleanCodeConfig["developers"],
     },
   };

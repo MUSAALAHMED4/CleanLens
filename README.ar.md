@@ -4,7 +4,54 @@
 
 [English](README.md) · **العربية**
 
-يحلّل مستودع Git **على جهازك بالكامل**، ويعرض كل المساهمين ونشاطهم، ويربط كل مخالفة **Clean Code** بالمطوّر صاحب آخر تعديل على ذلك الكود، ويحسب نسبة جودة تقديرية لكل مطوّر.
+**تحليل Clean Code عادل ومحلّي لمستودع Git.** يعيد CleanLens تشغيل تاريخ الـ commits
+— مقارنًا كل ملف *قبل وبعد* كل commit — فتُحسب كل مخالفة على المطوّر الذي **أدخلها
+فعليًا**، لا على آخر مَن عدّل الملف. لكل مطوّر درجة جودة مبنية على كثافة المخالفات
+التي أدخلها لكل 1000 سطر كتبها، مع Bayesian shrinkage حتى لا تُخدَع بعيّنة صغيرة.
+**الجودة وحجم المساهمة يُعرَضان منفصلين دائمًا.**
+
+- **يعمل على جهازك بالكامل** — لا كود ولا بيانات مطوّرين تغادره، ولا تسجيل دخول.
+- **لوحة تفاعلية** + **تشخيص داخل المحرّر** أثناء الكتابة.
+- **أداة `cleanlens` CLI** بنفس التقرير لتقارير الفريق وCI وخطافات ما قبل الـ commit.
+- توثيق بالإنجليزية والعربية.
+
+![لوحة CleanLens — درجة Clean Code لكل مطوّر، مستوى الثقة، حجم المساهمة، وجدول مخالفات بحالة الإسناد](https://raw.githubusercontent.com/MUSAALAHMED4/CleanLens/main/media/screenshot-dashboard.png)
+
+### كيف تعمل
+
+1. **فحوص Git والقواعد** — تتأكد أنه مستودع به commits، وتقرأ `.clean-code-tracker.json` (أو قالبًا جاهزًا).
+2. **الفحص** — 14 قاعدة Clean Code لـ JS/TS/JSX/TSX (AST) وPython (heuristic)، مع كشف التكرار.
+3. **إعادة تشغيل التاريخ** — تمشي على أحدث 500 commit (قابل للضبط)، ولكل ملف معدّل تقارنه
+   `--unified=0 -w -M -C` وتحلّل نسخته *قبل* و*بعد* الـ commit. بصمة مستقرة لكل مخالفة
+   (`القاعدة + المسار + الرمز + السياق المُطبَّع`) تطابقها رغم تغيّر أرقام الأسطر.
+4. **التصنيف والإسناد** — المخالفة `introduced` (تُحسب على مؤلف الـ commit) فقط إذا ظهرت أولًا
+   على أسطر عدّلها (ثقة `high`) أو في رمز عدّله (`medium`)؛ وإلا `existing` (لا تُحسب) أو
+   `fixed` (تُسجَّل كإصلاح) أو `excluded` أو `unattributed`.
+5. **الدرجة** — لكل مطوّر ولكل فئة: `score = 100·e^(−adjustedDensity / scale)` حيث
+   `adjustedDensity` هو النقاط الموزونة للمخالفات المُدخَلة لكل 1000 سطر كتبها، مُنكمِشة نحو
+   متوسط المشروع؛ والنهائية `= duplication·0.30 + structure·0.45 + hygiene·0.25`. مستوى الثقة
+   وعلامة "غير مُرتَّب" من كمية الكود الذي كتبه. النتائج مخزَّنة لكل commit فيعيد التشغيل تحليل الجديد فقط.
+
+### كل شيء قابل للتخصيص
+
+- **قواعد Clean Code** — تفعيل/تعطيل كل قاعدة من الـ 14، وضبط خطورتها
+  (`low`/`medium`/`high`/`critical`) وحدّها في `.clean-code-tracker.json` (مرفوع، للفريق) أو
+  ملف شخصي `.clean-code-tracker.local.json`. قوالب لـ JavaScript وReact وPython وDjango.
+- **معايير التقييم والتحليل** — اضبط أوزان الخطورة، مقاييس الفئات، أوزان الفئات
+  `0.30 / 0.45 / 0.25`، حدّ الترتيب، نافذة الـ commits (`maxCommits` / `since`)، وكل قوائم
+  الاستثناء — من `.clean-code-tracker.json` **أو** من **إعدادات VS Code** (`cleanlens.*`،
+  انظر [الإعدادات](#الإعدادات)).
+- **الاستثناءات** — الافتراضية المعقولة (`node_modules`، `dist`، `build`، الملفات المولّدة،
+  ملفات القفل، migrations…) **تُدمَج** مع أنماطك و`.gitignore` وعلامات `linguist-generated` — لا تُستبدَل.
+
+> التوثيق الكامل والمعادلات وشرح المسار على
+> [GitHub](https://github.com/MUSAALAHMED4/CleanLens#readme).
+
+---
+
+## نظرة عامة
+
+يحلّل مستودع Git **على جهازك بالكامل**، ويعرض كل المساهمين ونشاطهم، و — بإعادة تشغيل كل commit ومقارنة الكود **قبل وبعد** — يَنسِب كل مخالفة **Clean Code** إلى المطوّر الذي **أدخلها فعليًا** (وليس آخر من عدّل الملف). لكل مطوّر درجة جودة عادلة مبنية على كثافة المخالفات التي أدخلها لكل 1000 سطر كتبها، مع Bayesian shrinkage حتى لا تُخدَع الدرجة بعيّنة صغيرة.
 
 يأتي بـ **واجهتين فوق نواة تحليل واحدة**:
 
@@ -40,20 +87,32 @@
 
 ```text
 Developers: 5
+Analyzed files: 287
+Analyzed commits: 480
 Total violations: 124
 Unattributed: 3
-Analyzed files: 287
 
 Musa
-  Clean Code score: 73
+  Clean Code Score: 73/100
     duplication 88 · structure 72 · hygiene 78
-  Violations: 39
-  Weighted points: 118
-  Attributed lines: 3,140
+  Analyzed Lines: 3,140
+  Confidence: Reliable
+  Contribution: 42%
+  New Violations: 39
+  Fixed Violations: 12
+  Existing Violations: 51 (informational)
+  Weighted Violations: 118
+  Net Quality Impact: +27
+  Violation Density: 37.58 / KLOC
   Active days: 24
-  First contribution: 2026-01-10
-  Last contribution:  2026-09-07
 ```
+
+الدرجة متوسّط مرجّح لثلاث نِسَب فرعية
+(`duplication ×0.30 + structure ×0.45 + hygiene ×0.25`)، وتُحسب فقط على المخالفات
+التي **أدخلها** المطوّر (بثقة `high`/`medium`). المخالفات `existing` و`excluded`
+و`unattributed` للمعلومات فقط. **Contribution** (كم كتب) يُعرَض بجانب الدرجة ولا
+يُدمج فيها. مطوّر بلا كود محلَّل يأخذ `—` لا 100، ومن هو تحت حدّ الترتيب (1000 سطر
+افتراضيًا) يُعرَض بلا ترتيب.
 
 في الإضافة، النقر على أي مخالفة يفتح الملف عند السطر بالضبط. في الـ CLI، تُطبع نفس الأرقام على stdout (أو تُصدَّر JSON).
 
@@ -103,7 +162,8 @@ npx cleanlens --violations
 ```
 ١. فحوص Git  →  ٢. قراءة القواعد  →  ٣. استخراج المطورين
                         ↓
-٤. فحص ملفات الكود (14 قاعدة)  →  ٥. إسناد المخالفات (git blame)  →  ٦. حساب النسبة
+٤. فحص ملفات الكود (14 قاعدة)  →  ٥. إسناد المخالفات (المشي على كل commit،
+                                     مقارنة قبل/بعد، بصمة وتصنيف)  →  ٦. حساب الدرجة
                         ↓
                    ٧. العرض (Dashboard / stdout)
 ```
@@ -179,70 +239,68 @@ git log --no-merges --format="%aN|%aE|%aI"
 
 كل `RawFinding` يصبح `Violation` بـ `id` ثابت (لا تُحسب مرتين)، و`severity` من الإعدادات، ونطاق الأسطر. تُرتَّب حسب الخطورة.
 
-### ٥. إسناد المخالفات عبر git blame
+### ٥. إسناد المخالفات لكل commit
 
-[src/git/blameService.ts](src/git/blameService.ts) · [src/attribution/ownership.ts](src/attribution/ownership.ts) · [src/attribution/attributeReport.ts](src/attribution/attributeReport.ts)
+[src/git/commitHistory.ts](src/git/commitHistory.ts) · [src/git/diffService.ts](src/git/diffService.ts) · [src/attribution/fingerprint.ts](src/attribution/fingerprint.ts) · [src/attribution/commitAttribution.ts](src/attribution/commitAttribution.ts) · [src/attribution/attributeReport.ts](src/attribution/attributeReport.ts)
 
-لكل ملف محلَّل:
+يمشي المحرّك على أحدث **500** commit (غير الدمج، قابل للضبط) من الأقدم للأحدث. لكل commit، لكل ملف مصدري معدّل غير مستبعَد:
 
 ```bash
-git blame --line-porcelain -w -M -- <file>
+git diff --unified=0 -w -M -C <parent> <commit> -- <file>   # أي أسطر تغيّرت (يتجاهل المسافات، يتتبّع النقل/النسخ)
+git show <parent>:<file>   /   git show <commit>:<file>       # المحتوى قبل / بعد
 ```
 
-- `-w` يتجاهل تغييرات المسافات فقط، `-M` يتتبّع الأسطر المنقولة.
-- تُحلَّل المخرجات إلى خريطة `سطر → { sha، بريد، اسم }`، مع cache لكل ملف.
+تُحلَّل النسختان بنفس الـ 14 قاعدة، وكل مخالفة تأخذ **بصمة مستقرة** —
+`hash(ruleId + normalizedPath + symbolName + normalizedCodeContext)` — لمطابقتها رغم تغيّر أرقام الأسطر.
 
-ثم لكل مخالفة (`attributeRange`):
+| المقارنة قبل/بعد | الحالة | الأثر |
+|---|---|---|
+| البصمة في **بعد** فقط، على سطر أضافه/عدّله الـ commit | `introduced` · ثقة **high** | تُحسب على مؤلف الـ commit |
+| البصمة في **بعد** فقط، ضمن رمز عدّله الـ commit | `introduced` · ثقة **medium** | تُحسب على مؤلف الـ commit |
+| البصمة في **بعد** فقط، بلا دليل أن التعديل سببها | `introduced` · ثقة **low** | تُسجَّل، **لا تُقيَّم** |
+| البصمة في **قبل** فقط | `fixed` | تُسجَّل كإصلاح لمؤلف الـ commit |
+| البصمة في **الاثنتين** | `existing` | لا تُحسب على أحد |
+| تعذّرت قراءة/تحليل نسخة | `unattributed` | للمعلومات فقط |
+| ملف مولّد / vendored / مستبعَد | `excluded` | لا يُحلَّل إطلاقاً |
 
-| نطاق المخالفة | القاعدة |
-|---|---|
-| سطر واحد (مثل `console.log`) | مؤلف ذلك السطر |
-| دالة كاملة أو ملف (نطاق) | **تصويت الأغلبية** — صاحب أكثر الأسطر الحالية داخل النطاق |
-| ملف غير مثبَّت في Git | `git blame` يفشل → المخالفة إلى قسم **«Unattributed»** |
-| سطر `Not Committed Yet` | بلا مؤلف |
+مخالفة في HEAD لم تظهر داخل نطاق الـ commits المحلَّل → `existing`. الـ commit الأول (بلا parent)
+يُقارن بالشجرة الفارغة، فكل كوده جديد فعلاً. `.mailmap` يُطبَّق تلقائيًا. النتائج تُخزَّن مؤقتًا حسب
+hash الـ commit فيعيد التشغيل تحليل الجديد فقط، ويُبطَل الـ cache تلقائيًا عند تغيّر القواعد أو الأوزان أو الاستثناءات.
 
-بريد المؤلف يُربط بمعرّف المطوّر عبر خريطة من قائمة المطورين. `.mailmap` يُطبَّق تلقائياً في `git log` و`git blame`.
+### ٦. حساب الدرجة — [src/scoring/scoringConfig.ts](src/scoring/scoringConfig.ts) · [src/scoring/cleanCodeScore.ts](src/scoring/cleanCodeScore.ts)
 
-### ٦. حساب النسبة — [src/scoring/cleanCodeScore.ts](src/scoring/cleanCodeScore.ts)
+أوزان الخطورة: `low=1، medium=3، high=5، critical=8`.
+**الأسطر المحلَّلة** = الأسطر التي أضافها أو عدّلها المطوّر فعليًا (لا "الأسطر التي يملكها الآن").
 
-أوزان الخطورة: `low=1، medium=3، high=5، critical=10`.
-الأسطر المنسوبة = الأسطر الحالية التي يملكها المطوّر في كل الملفات المحلَّلة (من بيانات blame نفسها).
+يُقيَّم كل مطوّر على **كثافة المخالفات التي أدخلها** (بثقة high/medium فقط) لكل 1000 سطر محلَّل، لكل فئة:
 
-النسبة هي **متوسّط ثلاث نِسَب فرعية**، كل واحدة كثافة تُمرَّر عبر منحنى `100 · e^(−density / scale)`
-(بلا قصّ حادّ):
-
-| الفئة | القواعد | الكثافة | scale (تُعطي ~37) |
-|---|---|---|--:|
-| **duplication** | `detectDuplicateCode` | نسبة أسطر المطوّر التي تقع داخل كتلة مكرّرة (بعد دمج النوافذ المتداخلة) | `0.18` |
-| **structure** | طول الدالة/الملف، المعاملات، التعقيد، التداخل، المسؤوليات، التوثيق | النقاط المرجّحة ÷ (الأسطر ÷ 1000) | `24` |
-| **hygiene** | كود غير مستخدَم، أسماء غامضة، معالجة الأخطاء، `catch` فارغ، أسرار، عبارات تنقيح | النقاط المرجّحة ÷ (الأسطر ÷ 1000) | `22` |
+| الفئة | الكثافة | scale (تُعطي ~37) |
+|---|---|--:|
+| **duplication** (`detectDuplicateCode` داخل الملف) | النقاط المرجّحة المُدخَلة ÷ الـ KLOC المحلَّل | `8` |
+| **structure** (طول الدالة/الملف، المعاملات، التعقيد، التداخل، المسؤوليات، التوثيق) | نفسها | `22` |
+| **hygiene** (كود غير مستخدَم، أسماء غامضة، معالجة الأخطاء، `catch` فارغ، أسرار، تنقيح) | نفسها | `18` |
 
 ```text
-sub_c            = round(100 × e^(−density_c / scale_c))
-Clean Code score = round((sub_duplication + sub_structure + sub_hygiene) / 3)
+adjustedDensity(cat) = (weighted(cat) + projectDensity(cat) × 1) / (analyzedKLOC + 1)
+categoryScore(cat)   = round(100 × e^(−adjustedDensity(cat) / scale(cat)))
+CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 ```
 
-**عدالة الحجم — انكماش بايزي.** الكثافة لا تعاقب من يكتب كوداً نظيفاً *أكثر* (المعدّل ثابت)،
-لكن العيّنة *الصغيرة* تأخذ نسبة عالية غير مستحقّة — 200 سطر نظيف يجب ألّا يبدو "أفضل من"
-20 ألف سطر بمعدّل واقعي. لذا تُمزَج كثافة كل مطوّر بكثافة المشروع، بوزن يعتمد على كم كتب:
+**عدالة الحجم — انكماش بايزي.** تُمزَج كل كثافة بكثافة المشروع بوزن يعتمد على كم كتب المطوّر
+(`priorKLOC = 1`): صاحب 300 سطر يُسحَب بقوة نحو متوسّط المشروع، وصاحب 25 ألف سطر يحتفظ برقمه.
+هذا يمنع عيّنة صغيرة نظيفة من نيل 100، ويمنع مساهمًا كبيرًا صادقًا من الظهور أسوأ من صغير.
 
-```text
-adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PRIOR_KLOC)   PRIOR_KLOC = 1
-```
+**مستوى الثقة** من الأسطر المحلَّلة: `<300 insufficient`، `300–999 provisional`،
+`1000–4999 reliable`، `≥5000 highly_reliable`. تحت حدّ الترتيب (`minLinesForRanking`، افتراضيًا **1000**)
+يُعرَض المطوّر بلا ترتيب. من لا كود محلَّل له يأخذ `—` لا 100.
 
-مطوّر بـ 300 سطر يُخفَّف ~4× نحو متوسّط المشروع؛ مطوّر بـ 25 ألف سطر يتحرّك ~4% ويحتفظ برقمه.
-تحت `MIN_LINES_TO_SCORE` (100) لا نسبة إطلاقاً.
+**الأثر الصافي** = `introducedWeighted − fixedWeighted` يُعرَض لكل مطوّر للسياق؛ إصلاح دَين كثير
+مرئيّ لكنه لا يرفع الدرجة فوق 100.
 
-مطوّر **لا يبقى له كود** في `HEAD` نسبتُه `null` (تُعرَض `—`)، وهي ليست 100.
-`PRIOR_KLOC` و`MIN_LINES_TO_SCORE` والمقاييس في `src/scoring/cleanCodeScore.ts`.
+**الجودة وحجم المساهمة منفصلان.** `Clean Code Score` (0–100) يقيس الجودة، و`Contribution`
+(نسبة الأسطر المحلَّلة المكتوبة) يقيس الحجم — يُعرَضان جنبًا إلى جنب ولا يُدمجان.
 
-المقاييس معايَرة على عدّة مستودعات حقيقية بحيث يقع الكود جيّد الصيانة تقريباً بين 65 و80،
-وذو الدَّين الحقيقي بين 40 و55. تعامَل مع الرقم كـ**مقارنة نسبية** — مفيد لترتيب الأشخاص أو
-المشاريع ومتابعة الاتجاه — لا كدرجة مطلقة.
-
-لماذا ثلاث فئات: مقام واحد `نقاط ÷ أسطر` كان يجعل بُعداً واحداً صاخباً (غالباً كشف التكرار، الذي كان
-يُصدر مخالفة لكل نافذة متداخلة) يسحق النسبة كلها. التقسيم حسب الفئة — ودمج نوافذ التكرار المتداخلة في
-مخالفة واحدة لكل كتلة — يُبقي الرقم صادقاً ويُظهر *أين* الدين التقني.
+كل الثوابت في [src/scoring/scoringConfig.ts](src/scoring/scoringConfig.ts) وقابلة للضبط من ملف الإعدادات / إعدادات VS Code.
 
 ### ٧. العرض
 
@@ -345,6 +403,16 @@ adjusted_density = (dev_points + PRIOR_KLOC × project_density) / (dev_KLOC + PR
 | الإعداد | الافتراضي | الأثر |
 |---|---|---|
 | `cleanCodeTracker.liveDiagnostics` | `true` | يضع خطاً متعرّجاً تحت المخالفات أثناء الكتابة قبل التحليل الكامل. اجعله `false` لعرض التشخيص بعد **Run Analysis** فقط. |
+| `cleanlens.exclude` | `[]` | أنماط استبعاد إضافية، **تُدمَج** مع الافتراضية لا تستبدلها. |
+| `cleanlens.excludeGenerated` | `true` | تخطّي الملفات المولّدة (`linguist-generated` أو ترويسة `@generated` / `DO NOT EDIT`). |
+| `cleanlens.excludeMigrations` | `true` | تخطّي `**/migrations/**`. |
+| `cleanlens.excludeLockFiles` | `true` | تخطّي `package-lock.json` و`yarn.lock` و`pnpm-lock.yaml`. |
+| `cleanlens.analysis.maxCommits` | `500` | المشي على أحدث N commit فقط. `0` = كل التاريخ. |
+| `cleanlens.analysis.since` | `""` | المشي فقط على commits بعد هذا التاريخ (أي قيمة `git log --since`). |
+| `cleanlens.scoring.minLinesForRanking` | `1000` | الأسطر المحلَّلة اللازمة لدخول الترتيب. |
+| `cleanlens.cache.enabled` | `true` | تخزين نتائج الـ commits مؤقتًا فيعيد التشغيل تحليل الجديد فقط. |
+
+**Run Analysis** قابل للإلغاء ويعرض التقدّم (`Analyzing commits (240/500)`).
 
 تُفعَّل الإضافة عند `onStartupFinished`، فالمصدر الحيّ يعمل بمجرد انتهاء تحميل VS Code — دون الحاجة لفتح شريط CleanLens أولاً.
 
@@ -366,8 +434,12 @@ cleanlens [path] [options]
 |---|---|
 | `--json` | يطبع `ProjectReport` كاملاً بصيغة JSON منسّقة على stdout بدل التقرير النصي. يشمل كل شيء (المطورون، المخالفات مع `developerId`، نطاقات الأسطر). |
 | `--markdown` | يطبع تقريراً كاملاً بالإنجليزية بصيغة Markdown بدل الملخّص النصي: بيانات التشغيل، معادلة النسبة، تفصيل حسب الخطورة والقاعدة، قسم لكل مطوّر، جدول **Files with violations** يسرد أرقام أسطر المخالفات، وجدول **All violations**. وجّهه إلى ملف `.md` للمشاركة. |
-| `--violations` | في الوضع النصي، يطبع أيضاً كل مخالفة مرتّبة حسب الخطورة بالشكل `[severity] عنوان القاعدة — path:line (المطوّر)`. يُتجاهَل مع `--json` (الـ JSON يحويها دائماً). |
-| `--preset <name>` | يتجاهل `.clean-code-tracker.json` ويستخدم أساساً جاهزاً: `javascript` أو `react` أو `python` أو `django`. مفيد في CI حين لا تريد الاعتماد على ملف إعدادات مرفوع، أو للمقارنة مع الافتراضي. |
+| `--violations` | في الوضع النصي، يطبع أيضاً كل مخالفة مرتّبة حسب الخطورة بالشكل `[severity] عنوان القاعدة — path:line (الحالة/الثقة؛ من أدخلها)`. يُتجاهَل مع `--json`. |
+| `--preset <name>` | يتجاهل `.clean-code-tracker.json` ويستخدم أساساً جاهزاً: `javascript` أو `react` أو `python` أو `django`. |
+| `--max-commits <n>` | المشي على أحدث N commit فقط للإسناد (افتراضيًا `500`). |
+| `--full-history` | المشي على كامل تاريخ الـ commits (يتجاوز `--max-commits`). |
+| `--since <date>` | المشي فقط على commits بعد هذا التاريخ (أي قيمة `git log --since`). |
+| `--no-cache` | لا تقرأ ولا تكتب الـ cache (`$TMPDIR/cleanlens-cache`). |
 | `--fail-on <severity>` | بعد طباعة التقرير، يخرج بالرمز **1** إذا وُجدت مخالفة عند `<severity>` أو أعلى (`low` \| `medium` \| `high` \| `critical`). هذه بوابة الجودة. |
 | `-h`, `--help` | يطبع الاستخدام ويخرج بالرمز `0`. |
 
@@ -426,7 +498,7 @@ jobs:
       - run: npx cleanlens --fail-on critical
 ```
 
-`fetch-depth: 0` مهم: النسخة الضحلة (shallow) بلا تاريخ blame، فكل المخالفات ستقع تحت **Unattributed**.
+`fetch-depth: 0` مهم: النسخة الضحلة (shallow) بلا تاريخ كافٍ، فيتراجع الإسناد إلى commits قليلة وتظهر معظم المخالفات كـ `existing`.
 
 ### خطاف ما قبل الـ commit
 
@@ -443,8 +515,12 @@ npx cleanlens --fail-on critical || {
 
 ## الأداء
 
-- التحليل **عند الطلب فقط**، مع تقرير تقدّم.
-- `git blame` يُشغَّل **مرة لكل ملف**، لا مرة لكل سطر، ونتائجه cache.
+- التحليل **عند الطلب فقط**، مع تقرير تقدّم وزر إلغاء.
+- المشي على الـ commits **مخزَّن مؤقتًا حسب hash الـ commit** (`$TMPDIR/cleanlens-cache`
+  للـ CLI أو تخزين الإضافة العام)؛ إعادة التشغيل تحلّل الجديد فقط، ويُبطَل الـ cache
+  تلقائيًا عند تغيّر القواعد أو الأوزان أو الاستثناءات.
+- يُمشى على **أحدث 500 commit** فقط افتراضيًا (`analysis.maxCommits`).
+- نداءات Git مُجمَّعة — `git log` واحد، `git diff` لكل commit، الـ blobs عبر `git show`؛ لا نداء لكل سطر.
 - `node_modules` والبيئات الافتراضية والمجلدات المولّدة تُستثنى قبل قراءة أي ملف.
 - الملفات فوق 1 ميغابايت والامتدادات غير المصدرية تُتخطّى.
 
@@ -452,11 +528,15 @@ npx cleanlens --fail-on critical || {
 
 ## حدود يجب توضيحها للفريق
 
-- الإسناد يعكس **آخر تغيير مسجَّل في Git**، لا من كتب المنطق أولاً. تعديل حرف واحد ينقل ملكية ذلك السطر.
-- إعادة تنسيق شاملة (Prettier / Black) قد تنقل ملكية أسطر كثيرة. `-w` يخفّف حالات المسافات فقط.
-- `git blame` يرى فقط **الحالة الحالية** للأسطر؛ الكود المحذوف لا يُحاسَب عليه أحد.
-- النسخة الضحلة (`git clone --depth 1` وبعض إعدادات CI) بلا تاريخ blame — كل شيء يصبح Unattributed. اجلب التاريخ الكامل.
-- نسبة Clean Code **مؤشر إرشادي** لتحسين جودة المشروع، لا حكم مطلق على المطوّر. اعرضها دائماً بجانب تفاصيل المخالفات ومجموعة القواعد.
+- الإسناد يقارن مخالفات الملف **قبل وبعد كل commit**، ويحاسب المطوّر فقط على ما يظهر
+  أولًا على أسطر عدّلها (أو في رمز عدّله) — تعديل حرف واحد لم يعد ينقل ملفًا كاملًا.
+  إعادة التنسيق (المسافات) تُتجاهَل (`-w`)، والنقل/النسخ يُتتبَّع (`-M -C`)، وما يفوت Git
+  يقع ضمن `existing`/`low` ولا يُحاسَب عليه.
+- تُحلَّل ملفات **JS/TS وPython** فقط؛ غيرها يُعدّ غير محلَّل.
+- المخالفات الأقدم من نطاق الـ commits المحلَّل تظهر `existing` ولا تُحاسَب. وسّع
+  `analysis.maxCommits` (أو `--full-history`) للتغطية الكاملة.
+- كشف التكرار عبر الملفات يجري على لقطة HEAD فقط؛ إشارة التكرار لكل commit داخل الملف.
+- درجة Clean Code **مؤشر إرشادي** لتحسين جودة المشروع، لا حكم مطلق على المطوّر. اعرضها دائمًا بجانب تفاصيل المخالفات ومستوى الثقة ومجموعة القواعد.
 
 ---
 
@@ -473,26 +553,35 @@ src/
 ├── git/
 │   ├── gitService.ts          فحوص المستودع + git log
 │   ├── contributors.ts        تجميع المطورين، أيام العمل، أول/آخر مساهمة
+│   ├── commitHistory.ts       أحدث N commit (غير دمج) من الأقدم
+│   ├── diffService.ts         الملفات المتغيّرة، نطاقات الأسطر، الـ blobs
 │   └── blameService.ts        تحليل git blame --line-porcelain + cache
+├── cache/
+│   └── analysisCache.ts       cache لكل commit، إبطال بـ config-hash
 ├── configuration/
 │   ├── types.ts               معرّفات القواعد الـ 14 + عناوينها
+│   ├── excludes.ts            الاستثناءات الافتراضية + دمج .gitignore/.gitattributes
 │   ├── presets.ts             قوالب React / Django / Python / JavaScript
 │   ├── configLoader.ts        القراءة + دمج الملف المحلي
 │   └── configValidator.ts     التحقق من الصيغة
 ├── analyzers/
 │   ├── fileScanner.ts         المرور على المجلدات + أنماط exclude
 │   ├── glob.ts                مطابق glob مصغّر
-│   ├── jsAnalyzer.ts          قواعد AST لـ JS/TS/JSX/TSX
-│   ├── pyAnalyzer.ts          قواعد heuristic لـ Python
-│   ├── duplicateCode.ts       التكرار عبر المشروع
+│   ├── jsAnalyzer.ts          قواعد AST لـ JS/TS/JSX/TSX (+ أسماء الرموز)
+│   ├── pyAnalyzer.ts          قواعد heuristic لـ Python (+ أسماء الرموز)
+│   ├── duplicateCode.ts       كشف التكرار
+│   ├── analyzeRevision.ts     تحليل نسخة ملف + بصمة
 │   ├── secrets.ts / names.ts  heuristics مشتركة
 │   ├── model.ts               اكتشاف → مخالفة، ربط الخطورة
-│   └── runAnalyzers.ts        تنسيق الفحص
+│   └── runAnalyzers.ts        تنسيق فحص HEAD
 ├── attribution/
-│   ├── ownership.ts           إسناد السطر/النطاق، عدّ الأسطر
-│   └── attributeReport.ts     تعيين developerId، إعادة حساب مؤشرات كل مطوّر
+│   ├── ownership.ts           مساعدات إسناد HEAD
+│   ├── fingerprint.ts         بصمة مستقرة لكل مخالفة
+│   ├── commitAttribution.ts   المشي على الـ commits، مقارنة قبل/بعد، تصنيف
+│   └── attributeReport.ts     الدمج مع HEAD وحساب درجة كل مطوّر
 ├── scoring/
-│   └── cleanCodeScore.ts      أوزان الخطورة + معادلة النسبة
+│   ├── scoringConfig.ts       كل الثوابت + مستويات الثقة
+│   └── cleanCodeScore.ts      معادلة الكثافة → الدرجة
 └── views/
     ├── treeProviders.ts       الشريط الجانبي: Dashboard / Developers / Violations
     ├── diagnostics.ts         DiagnosticCollection: المصدر الكامل + الحيّ

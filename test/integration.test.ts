@@ -4,127 +4,203 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir, devNull } from "node:os";
 import * as path from "node:path";
-import { analyzeProject } from "../src/analyzers/runAnalyzers";
-import { attributeReport } from "../src/attribution/attributeReport";
-import { GitService } from "../src/git/gitService";
-import { aggregateContributors, toDevelopers } from "../src/git/contributors";
+import { analyzeRepository } from "../src/core/analyzeRepository";
 import { buildPreset } from "../src/configuration/presets";
 import type { ProjectReport } from "../src/types";
 
+let clock = Date.parse("2026-02-01T10:00:00Z");
+
 function git(cwd: string, args: string[], author?: { name: string; email: string }): void {
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_SYSTEM: devNull };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_SYSTEM: devNull,
+  };
   if (author) {
+    const iso = new Date((clock += 60_000)).toISOString();
     Object.assign(env, {
       GIT_AUTHOR_NAME: author.name,
       GIT_AUTHOR_EMAIL: author.email,
       GIT_COMMITTER_NAME: author.name,
       GIT_COMMITTER_EMAIL: author.email,
+      GIT_AUTHOR_DATE: iso,
+      GIT_COMMITTER_DATE: iso,
     });
   }
   execFileSync("git", args, { cwd, env, stdio: "pipe" });
 }
 
-function commitFile(dir: string, rel: string, body: string, author: { name: string; email: string }): void {
-  const abs = path.join(dir, rel);
-  mkdirSync(path.dirname(abs), { recursive: true });
-  writeFileSync(abs, body);
+function commit(dir: string, files: Record<string, string | null>, author: { name: string; email: string }, msg = "change"): void {
+  for (const [rel, body] of Object.entries(files)) {
+    const abs = path.join(dir, rel);
+    if (body === null) {
+      rmSync(abs, { force: true });
+    } else {
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, body);
+    }
+  }
   git(dir, ["add", "-A"], author);
-  git(dir, ["commit", "-m", `edit ${rel}`, "--date", "2026-02-01T10:00:00"], author);
+  git(dir, ["commit", "-m", msg], author);
 }
 
-async function buildReport(root: string): Promise<{ report: ProjectReport; files: string[] }> {
-  const commits = await new GitService(root).listCommits();
-  const developers = toDevelopers(aggregateContributors(commits));
-  const { violations, analyzedFiles, files } = await analyzeProject(root, buildPreset("javascript"));
-  const report: ProjectReport = {
-    generatedAt: new Date().toISOString(),
-    developerCount: developers.length,
-    totalViolations: violations.length,
-    unattributedViolations: 0,
-    analyzedFiles,
-    developers,
-    violations,
-  };
-  await attributeReport(root, report, files);
-  return { report, files };
+function newRepo(): string {
+  const dir = mkdtempSync(path.join(tmpdir(), "cleanlens-"));
+  git(dir, ["init", "-q"]);
+  git(dir, ["branch", "-m", "main"]);
+  return dir;
+}
+
+function run(dir: string, extra: Record<string, unknown> = {}): Promise<ProjectReport> {
+  return analyzeRepository(dir, {
+    config: buildPreset("javascript"),
+    cache: false,
+    ...extra,
+  });
 }
 
 const AYA = { name: "Aya", email: "aya@example.com" };
 const BILAL = { name: "Bilal", email: "bilal@example.com" };
 
-test("integration: two-developer project — attribution, determinism, exclusion", async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "cct-"));
+const BAD_FN =
+  "export function handle(a, b, c, d, e, f) {\n" +
+  "  console.log(a);\n" +
+  "  return a + b + c + d + e + f;\n" +
+  "}\n";
+
+test("a pre-existing violation is not charged to a later editor of the file", async () => {
+  const dir = newRepo();
   try {
-    git(dir, ["init", "-q"]);
-    git(dir, ["branch", "-m", "main"]);
+    commit(dir, { "src/bad.js": BAD_FN, "src/main.js": "export const v = 1;\n" }, AYA);
+    // Bilal touches an unrelated line in the same file.
+    commit(dir, { "src/bad.js": BAD_FN + "\nexport const note = 2;\n" }, BILAL);
 
-    // Aya adds a clean file
-    commitFile(dir, "src/util.js", "export function add(a, b) {\n  return a + b;\n}\n", AYA);
+    const report = await run(dir);
+    const aya = report.developers.find((d) => d.emails.includes(AYA.email))!;
+    const bilal = report.developers.find((d) => d.emails.includes(BILAL.email))!;
 
-    // Bilal adds a function with clear violations (console.log + too many params)
-    commitFile(
-      dir,
-      "src/bad.js",
-      "export function handle(a, b, c, d, e, f) {\n  console.log(a);\n  return a + b + c + d + e + f;\n}\n",
-      BILAL
-    );
-
-    // a file that should be excluded
-    commitFile(dir, "vendor/huge.min.js", "console.log('x');\n".repeat(3), AYA);
-
-    const { report } = await buildReport(dir);
-
-    // only two developers
-    assert.equal(report.developerCount, 2);
-
-    // all violations are in src/bad.js (the excluded file was not analyzed)
     assert.ok(report.violations.length >= 2);
-    assert.ok(report.violations.every((v) => v.filePath === "src/bad.js"));
-
-    // all attributed to Bilal
-    const bilal = report.developers.find((d) => d.emails.includes("bilal@example.com"))!;
-    const aya = report.developers.find((d) => d.emails.includes("aya@example.com"))!;
-    assert.equal(bilal.violationCount, report.violations.length);
-    assert.equal(aya.violationCount, 0);
-    assert.equal(report.unattributedViolations, 0);
-
-    // weighted points = sum of severity weights
-    const weights: Record<string, number> = { low: 1, medium: 3, high: 5, critical: 10 };
-    const expected = report.violations.reduce((s, v) => s + weights[v.severity], 0);
-    assert.equal(bilal.weightedViolationPoints, expected);
-
-    // determinism: re-running gives the same count and scores
-    const again = await buildReport(dir);
-    assert.equal(again.report.totalViolations, report.totalViolations);
-    assert.deepEqual(
-      again.report.developers.map((d) => d.cleanCodeScore).sort(),
-      report.developers.map((d) => d.cleanCodeScore).sort()
-    );
-
-    // no duplicated violation (unique ids)
-    const ids = new Set(report.violations.map((v) => v.id));
-    assert.equal(ids.size, report.violations.length);
+    for (const v of report.violations.filter((x) => x.filePath === "src/bad.js")) {
+      assert.equal(v.status, "introduced");
+      assert.equal(v.introducedBy, aya.id, `${v.ruleId} should stay Aya's`);
+    }
+    assert.equal(bilal.breakdown!.introduced, 0, "Bilal introduced nothing");
+    assert.ok(bilal.cleanCodeScore === null || bilal.cleanCodeScore >= 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("integration: a file not tracked in Git shows as Unattributed", async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "cct-"));
+test("a violation added in the modified lines is charged to that commit's author", async () => {
+  const dir = newRepo();
   try {
-    git(dir, ["init", "-q"]);
-    git(dir, ["branch", "-m", "main"]);
-    commitFile(dir, "src/ok.js", "export const x = 1;\n", AYA);
+    commit(dir, { "src/a.js": "export const x = 1;\n" }, AYA);
+    commit(dir, { "src/a.js": "export const x = 1;\n" + BAD_FN }, BILAL);
 
-    // a new file not added to Git, containing a violation
-    const abs = path.join(dir, "src/untracked.js");
-    writeFileSync(abs, "function f(a,b,c,d,e,g){ return a; }\n");
+    const report = await run(dir);
+    const bilal = report.developers.find((d) => d.emails.includes(BILAL.email))!;
+    const own = report.violations.filter((v) => v.introducedBy === bilal.id);
+    assert.ok(own.length >= 2, "Bilal owns the new violations");
+    assert.ok(own.some((v) => v.confidence === "high"));
+    assert.ok(bilal.breakdown!.introducedWeighted > 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
-    const { report } = await buildReport(dir);
-    const untracked = report.violations.filter((v) => v.filePath === "src/untracked.js");
-    assert.ok(untracked.length >= 1);
-    assert.ok(untracked.every((v) => v.developerId === undefined));
-    assert.equal(report.unattributedViolations, untracked.length);
+test("a violation that disappears is recorded as fixed for the commit author", async () => {
+  const dir = newRepo();
+  try {
+    commit(dir, { "src/a.js": BAD_FN }, AYA);
+    const CLEAN = "export function handle(a, b) {\n  return a + b;\n}\n";
+    commit(dir, { "src/a.js": CLEAN }, BILAL);
+
+    const report = await run(dir);
+    const bilal = report.developers.find((d) => d.emails.includes(BILAL.email))!;
+    assert.ok(bilal.breakdown!.fixed >= 2, `Bilal fixed the smells, got ${bilal.breakdown!.fixed}`);
+    assert.ok(bilal.breakdown!.netQualityImpact < 0, "net impact is negative (more fixed than introduced)");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a whitespace-only reformat does not transfer ownership", async () => {
+  const dir = newRepo();
+  try {
+    commit(dir, { "src/a.js": BAD_FN }, AYA);
+    // Re-indent every line — content identical ignoring whitespace.
+    const reindented = BAD_FN.split("\n").map((l) => (l ? "    " + l : l)).join("\n");
+    commit(dir, { "src/a.js": reindented }, BILAL);
+
+    const report = await run(dir);
+    const aya = report.developers.find((d) => d.emails.includes(AYA.email))!;
+    const bilal = report.developers.find((d) => d.emails.includes(BILAL.email))!;
+    for (const v of report.violations) assert.equal(v.introducedBy, aya.id);
+    assert.equal(bilal.breakdown!.introduced, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("generated and custom-excluded files are not analysed or attributed", async () => {
+  const dir = newRepo();
+  try {
+    commit(
+      dir,
+      {
+        "src/keep.js": "export const y = 2;\n",
+        "src/gen.js": "// @generated\n" + BAD_FN,
+        "build/out.js": BAD_FN,
+        "src/skip/thing.js": BAD_FN,
+      },
+      AYA
+    );
+
+    const report = await analyzeRepository(dir, {
+      config: { ...buildPreset("javascript"), exclude: [...buildPreset("javascript").exclude, "src/skip/**"] },
+      cache: false,
+    });
+
+    const files = new Set(report.violations.map((v) => v.filePath));
+    assert.ok(!files.has("src/gen.js"), "generated header excluded");
+    assert.ok(!files.has("build/out.js"), "build/ excluded by default");
+    assert.ok(!files.has("src/skip/thing.js"), "custom exclude honoured");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a root commit with no parent is analysed safely and scores stay in 0..100", async () => {
+  const dir = newRepo();
+  try {
+    commit(dir, { "src/a.js": BAD_FN }, AYA); // first commit = root
+    const report = await run(dir);
+    const aya = report.developers.find((d) => d.emails.includes(AYA.email))!;
+    assert.ok(aya.breakdown!.introduced >= 2, "root commit violations attributed");
+    for (const d of report.developers) {
+      assert.ok(d.cleanCodeScore === null || (d.cleanCodeScore >= 0 && d.cleanCodeScore <= 100));
+    }
+    assert.equal(report.analyzedCommits, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a tiny clean contributor does not automatically get 100 and is not ranked", async () => {
+  const dir = newRepo();
+  try {
+    // Aya writes a lot of (violating) code — sets the project mean.
+    let big = "";
+    for (let i = 0; i < 40; i++) big += BAD_FN.replace(/handle/g, `handle${i}`);
+    commit(dir, { "src/big.js": big }, AYA);
+    // Bilal adds 3 clean lines.
+    commit(dir, { "src/tiny.js": "export const a = 1;\nexport const b = 2;\nexport const c = 3;\n" }, BILAL);
+
+    const report = await run(dir);
+    const bilal = report.developers.find((d) => d.emails.includes(BILAL.email))!;
+    assert.equal(bilal.rankable, false, "below the ranking threshold");
+    assert.equal(bilal.confidenceLevel, "insufficient");
+    assert.ok(bilal.cleanCodeScore === null || bilal.cleanCodeScore < 100, `got ${bilal.cleanCodeScore}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

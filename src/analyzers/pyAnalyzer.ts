@@ -58,8 +58,13 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
   const lines = prepare(text);
   const on = (id: Parameters<typeof ruleEnabled>[1]) => ruleEnabled(config, id);
   const lim = (id: Parameters<typeof ruleLimit>[1], d: number) => ruleLimit(config, id, d);
-  const add = (ruleId: RawFinding["ruleId"], startLine: number, message: string, endLine?: number) =>
-    findings.push({ ruleId, filePath, startLine, endLine, message });
+  const add = (
+    ruleId: RawFinding["ruleId"],
+    startLine: number,
+    message: string,
+    endLine?: number,
+    symbolName?: string
+  ) => findings.push({ ruleId, filePath, startLine, endLine, message, symbolName });
 
   const totalLines = lines.length;
   const fileMax = lim("maxFileLines", 400);
@@ -100,13 +105,13 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
       const span = lines[end].n - l.n + 1;
 
       if (on("requireClearVariableNames") && isVagueName(name)) {
-        add("requireClearVariableNames", l.n, `Unclear ${isClass ? "class" : "function"} name: "${name}".`);
+        add("requireClearVariableNames", l.n, `Unclear ${isClass ? "class" : "function"} name: "${name}".`, undefined, name);
       }
 
       if (!isClass) {
         const fnMax = lim("maxFunctionLines", 40);
         if (on("maxFunctionLines") && span > fnMax) {
-          add("maxFunctionLines", l.n, `Function ${name} has ${span} lines (limit ${fnMax}).`, lines[end].n);
+          add("maxFunctionLines", l.n, `Function ${name} has ${span} lines (limit ${fnMax}).`, lines[end].n, name);
         }
 
         // parameters: gather until the closing paren
@@ -119,11 +124,11 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           .filter((p) => p && p !== "self" && p !== "cls" && !p.startsWith("*"));
         const paramMax = lim("maxParameters", 5);
         if (on("maxParameters") && paramList.length > paramMax) {
-          add("maxParameters", l.n, `Function ${name} takes ${paramList.length} parameters (limit ${paramMax}).`);
+          add("maxParameters", l.n, `Function ${name} takes ${paramList.length} parameters (limit ${paramMax}).`, undefined, name);
         }
         for (const p of paramList) {
           if (on("requireClearVariableNames") && isVagueName(p)) {
-            add("requireClearVariableNames", l.n, `Unclear parameter name: "${p}".`);
+            add("requireClearVariableNames", l.n, `Unclear parameter name: "${p}".`, undefined, name);
           }
         }
 
@@ -135,14 +140,14 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
         }
         const cxMax = lim("maxComplexity", 10);
         if (on("maxComplexity") && branches > cxMax) {
-          add("maxComplexity", l.n, `Function ${name} has complexity ${branches} (limit ${cxMax}).`, lines[end].n);
+          add("maxComplexity", l.n, `Function ${name} has complexity ${branches} (limit ${cxMax}).`, lines[end].n, name);
         }
 
         const cxThreshold = ruleOption(config, "requireDocumentationForComplexCode", "complexityThreshold", 15);
         const firstBody = lines[i + 1];
         const hasDocstring = firstBody && /^(["']{3}|r?["']{3})/.test(firstBody.code);
         if (on("requireDocumentationForComplexCode") && branches >= cxThreshold && !hasDocstring) {
-          add("requireDocumentationForComplexCode", l.n, `Function ${name} has complexity ${branches} with no docstring.`, lines[end].n);
+          add("requireDocumentationForComplexCode", l.n, `Function ${name} has complexity ${branches} with no docstring.`, lines[end].n, name);
         }
 
         if (
@@ -150,7 +155,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           span > fnMax * 1.5 &&
           branches > cxMax * 1.5
         ) {
-          add("requireSingleResponsibility", l.n, `Function ${name} is long (${span}) and complex (${branches}) — likely multiple responsibilities.`, lines[end].n);
+          add("requireSingleResponsibility", l.n, `Function ${name} is long (${span}) and complex (${branches}) — likely multiple responsibilities.`, lines[end].n, name);
         }
       } else {
         const methodMax = ruleOption(config, "requireSingleResponsibility", "maxMethods", 10);
@@ -159,7 +164,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           if (lines[j].indent === l.indent + 4 && /^(async\s+def|def)\s/.test(lines[j].code)) methods++;
         }
         if (on("requireSingleResponsibility") && methods > methodMax) {
-          add("requireSingleResponsibility", l.n, `Class ${name} has ${methods} methods (limit ${methodMax}).`);
+          add("requireSingleResponsibility", l.n, `Class ${name} has ${methods} methods (limit ${methodMax}).`, undefined, name);
         }
       }
       continue;

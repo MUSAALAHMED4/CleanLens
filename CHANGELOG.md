@@ -4,6 +4,64 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-09-10
+
+### Changed — fairer, commit-based attribution and scoring
+
+- **Attribution is now differential.** Instead of blaming the current state of
+  each file, CleanLens walks each commit (newest 500 by default, configurable),
+  diffs the file `--unified=0 -w -M -C` before/after, analyses both revisions and
+  compares them. A violation is `introduced` only when it first appears on lines
+  the commit changed (confidence `high`) or in a symbol it modified (`medium`);
+  otherwise `existing` (never charged), `fixed` (credited), `excluded` or
+  `unattributed`. The last person to touch a large file no longer inherits its
+  pre-existing smells.
+- **Stable fingerprints.** Each violation gets
+  `hash(ruleId + normalizedPath + symbolName + normalizedCodeContext)` so it is
+  matched across line-number churn without using line numbers. JS/TS and Python
+  analyzers now emit the enclosing function/class name.
+- **New score formula.** Per developer, per category:
+  `adjustedDensity = (weighted + projectDensity · 1) / (analyzedKLOC + 1)`,
+  `categoryScore = 100 · e^(−adjustedDensity / scale)` (scales: duplication 8,
+  structure 22, hygiene 18), then
+  `CleanCodeScore = dup·0.30 + structure·0.45 + hygiene·0.25`. Severity weights
+  are now `1 / 3 / 5 / 8` (critical was 10). Analysed lines = lines the developer
+  actually added or modified.
+- **Confidence + ranking.** Confidence level from analysed lines
+  (`insufficient / provisional / reliable / highly_reliable`); developers below
+  `minLinesForRanking` (default 1000) are shown but not ranked. A tiny clean
+  sample can no longer reach 100.
+- **Contribution vs quality are separate.** `Contribution %` (volume) is shown
+  next to `Clean Code Score` (quality) and never mixed into it. `Net Quality
+  Impact = introducedWeighted − fixedWeighted` is reported for context.
+
+### Added
+
+- New settings: `cleanlens.exclude`, `cleanlens.excludeGenerated`,
+  `cleanlens.excludeMigrations`, `cleanlens.excludeLockFiles`,
+  `cleanlens.analysis.maxCommits`, `cleanlens.analysis.since`,
+  `cleanlens.scoring.minLinesForRanking`, `cleanlens.cache.enabled`. Config-file
+  equivalents: `excludeGenerated` / `excludeMigrations` / `excludeLockFiles`,
+  `analysis`, `scoring`.
+- Default exclusions expanded (`.next/**`, `vendor/**`, `staticfiles/**`,
+  `generated/**`, `*.map`, lock files, …) and **merged** with — not replaced by —
+  user `exclude`. `.gitignore` patterns, `linguist-generated` in `.gitattributes`
+  and `@generated` / `DO NOT EDIT` headers are also honoured.
+- Per-commit analysis cache keyed by commit hash (`$TMPDIR/cleanlens-cache` for
+  the CLI, extension global storage otherwise), invalidated automatically when
+  rules, weights or exclusions change.
+- **Run Analysis** is now cancellable and shows commit progress.
+- Dashboard: a short "how the Clean Code Score is measured" note under the
+  developer cards, and the violations table is paginated (10 rows/page) with
+  Prev / Next controls.
+- CLI: `--max-commits`, `--full-history`, `--since`, `--no-cache`.
+- `ProjectReport` gains `schemaVersion` (2), `engine`, `analyzedCommits`,
+  `analysisConfigHash`; `Violation` gains `status`, `confidence`, `fingerprint`,
+  `introducedBy/Commit/At`, `category`, `weight`, `symbolName`; `Developer` gains
+  `analyzedLines`, `confidenceLevel`, `rankable`, `contributionPercent`,
+  `breakdown`, `scoreExact`. Existing fields keep working
+  (`attributedCodeLines` = analysed lines).
+
 ## [0.1.1] — 2026-09-09
 
 ### Changed

@@ -6,6 +6,7 @@ import { scanFiles } from "./fileScanner";
 import { analyzeJs, JS_EXTENSIONS } from "./jsAnalyzer";
 import { analyzePy, PY_EXTENSIONS } from "./pyAnalyzer";
 import { detectDuplicates } from "./duplicateCode";
+import { hasGeneratedHeader } from "../configuration/excludes";
 
 const ALL_EXTENSIONS = new Set([...JS_EXTENSIONS, ...PY_EXTENSIONS]);
 
@@ -31,11 +32,14 @@ export interface AnalysisOutput {
 export async function analyzeProject(
   root: string,
   config: CleanCodeConfig,
+  excludeGlobs: string[],
   onProgress?: (done: number, total: number) => void
 ): Promise<AnalysisOutput> {
-  const files = await scanFiles(root, ALL_EXTENSIONS, config.exclude);
+  const files = await scanFiles(root, ALL_EXTENSIONS, excludeGlobs);
   const findings: RawFinding[] = [];
   const docs: { filePath: string; text: string }[] = [];
+  const skipGenerated = config.excludeGenerated !== false;
+  let excludedFiles = 0;
 
   let done = 0;
   for (const file of files) {
@@ -45,6 +49,10 @@ export async function analyzeProject(
     try {
       text = await fs.readFile(file.absPath, "utf8");
     } catch {
+      continue;
+    }
+    if (skipGenerated && hasGeneratedHeader(text)) {
+      excludedFiles++;
       continue;
     }
     docs.push({ filePath: file.relPath, text });
@@ -66,5 +74,5 @@ export async function analyzeProject(
       return order[a.severity] - order[b.severity] || a.filePath.localeCompare(b.filePath) || a.startLine - b.startLine;
     });
 
-  return { violations, analyzedFiles: docs.length, files: docs.map((d) => d.filePath), excludedFiles: 0 };
+  return { violations, analyzedFiles: docs.length, files: docs.map((d) => d.filePath), excludedFiles };
 }
