@@ -37,7 +37,12 @@ export interface CleanCodeConfig {
   excludeLockFiles?: boolean;
   scoring?: ScoringConfig;
   analysis?: AnalysisConfig;
-  /** Developer identity merges (optional). */
+  /** Merge contributors that share a display name (case-insensitive). Default true. */
+  mergeSameNameAuthors?: boolean;
+  /**
+   * Explicit developer identity merges: every email listed under one entry is
+   * treated as the same person, shown under `displayName`.
+   */
   developers?: { displayName: string; emails: string[] }[];
 }
 

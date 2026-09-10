@@ -157,6 +157,7 @@ function readSettings(): import("./core/analyzeRepository").ExtensionSettings {
     excludeGenerated: c.get<boolean>("excludeGenerated", true),
     excludeMigrations: c.get<boolean>("excludeMigrations", true),
     excludeLockFiles: c.get<boolean>("excludeLockFiles", true),
+    mergeSameNameAuthors: c.get<boolean>("mergeSameNameAuthors", true),
     analysis,
     scoring: { minLinesForRanking: c.get<number>("scoring.minLinesForRanking", 1000) },
   };

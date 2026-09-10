@@ -21,13 +21,16 @@ export const SEVERITY_WEIGHT: Record<Severity, number> = {
 
 /**
  * Density (weighted violation points per 1,000 analysed lines) at which a
- * category sub-score falls to ~37 (one e-fold). Tuned so a well-kept codebase
- * lands ~70–85 and one carrying real debt ~40–55.
+ * category sub-score falls to ~37 (one e-fold). Calibrated on real repos
+ * (CleanLens itself, a Django+React monorepo, two CLI tools) so a well-kept
+ * codebase lands ~70–85 and one carrying real debt ~40–55 under the default
+ * ruleset. Loosen these (or lower noisy rule severities) if the default rules
+ * are stricter than your team wants; tighten them for a tougher bar.
  */
 export const CATEGORY_SCALE: Record<RuleCategory, number> = {
-  duplication: 8,
-  structure: 22,
-  hygiene: 18,
+  duplication: 15,
+  structure: 45,
+  hygiene: 38,
 };
 
 /** Weights of the three category sub-scores in the final Clean Code score. */

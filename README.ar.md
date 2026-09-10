@@ -15,7 +15,7 @@
 - **أداة `cleanlens` CLI** بنفس التقرير لتقارير الفريق وCI وخطافات ما قبل الـ commit.
 - توثيق بالإنجليزية والعربية.
 
-![لوحة CleanLens — درجة Clean Code لكل مطوّر، مستوى الثقة، حجم المساهمة، وجدول مخالفات بحالة الإسناد](https://raw.githubusercontent.com/MUSAALAHMED4/CleanLens/main/media/screenshot-dashboard.png)
+![لوحة CleanLens — درجة Clean Code لكل مطوّر، مستوى الثقة، حجم المساهمة، وجدول مخالفات بحالة الإسناد](media/screenshot-dashboard.png)
 
 ### كيف تعمل
 
@@ -199,7 +199,19 @@ git log --no-merges --format="%aN|%aE|%aI"
 | **أيام العمل** | مجموعة الأيام التقويمية الفريدة (`YYYY-MM-DD`)؛ 5 commits في يوم = يوم واحد |
 | **أول/آخر مساهمة** | أصغر/أكبر تاريخ commit |
 
-`git log` يحترم `.mailmap`، فالهويات المتعددة لشخص واحد تُدمج مسبقاً.
+**دمج الهويات المكرّرة.** `git log` يحترم `.mailmap`، وفوق ذلك:
+
+- المساهمون الذين يحملون **نفس الاسم** (بغضّ النظر عن الأحرف) يُدمجون تلقائيًا في
+  مطوّر واحد — تُجمَع بريدُهم وأيام عملهم وcommits‑اتهم. للتعطيل:
+  `cleanlens.mergeSameNameAuthors: false` (أو نفس المفتاح في `.clean-code-tracker.json`).
+- للشخص نفسه **بأسماء/إيميلات مختلفة** (مثل `Musa` و`MUSAALAHMED4`) اذكرهم صراحةً:
+  ```json
+  "developers": [
+    { "displayName": "Musa", "emails": ["musa@work.com", "12345+musa@users.noreply.github.com"] }
+  ]
+  ```
+- عند دمج اسمين مختلفين يُعرَض المطوّر بالشكل `"الاسم الأساسي - الاسم الآخر"`
+  (اسم أقدم مساهم أولًا) ليتّضح أن الهويتين دُمجتا.
 
 ### ٤. فحص الكود
 
@@ -276,9 +288,9 @@ hash الـ commit فيعيد التشغيل تحليل الجديد فقط، و
 
 | الفئة | الكثافة | scale (تُعطي ~37) |
 |---|---|--:|
-| **duplication** (`detectDuplicateCode` داخل الملف) | النقاط المرجّحة المُدخَلة ÷ الـ KLOC المحلَّل | `8` |
-| **structure** (طول الدالة/الملف، المعاملات، التعقيد، التداخل، المسؤوليات، التوثيق) | نفسها | `22` |
-| **hygiene** (كود غير مستخدَم، أسماء غامضة، معالجة الأخطاء، `catch` فارغ، أسرار، تنقيح) | نفسها | `18` |
+| **duplication** (`detectDuplicateCode` داخل الملف) | النقاط المرجّحة المُدخَلة ÷ الـ KLOC المحلَّل | `15` |
+| **structure** (طول الدالة/الملف، المعاملات، التعقيد، التداخل، المسؤوليات، التوثيق) | نفسها | `45` |
+| **hygiene** (كود غير مستخدَم، أسماء غامضة، معالجة الأخطاء، `catch` فارغ، أسرار، تنقيح) | نفسها | `38` |
 
 ```text
 adjustedDensity(cat) = (weighted(cat) + projectDensity(cat) × 1) / (analyzedKLOC + 1)
@@ -407,6 +419,7 @@ CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 | `cleanlens.excludeGenerated` | `true` | تخطّي الملفات المولّدة (`linguist-generated` أو ترويسة `@generated` / `DO NOT EDIT`). |
 | `cleanlens.excludeMigrations` | `true` | تخطّي `**/migrations/**`. |
 | `cleanlens.excludeLockFiles` | `true` | تخطّي `package-lock.json` و`yarn.lock` و`pnpm-lock.yaml`. |
+| `cleanlens.mergeSameNameAuthors` | `true` | دمج المساهمين الذين يحملون نفس الاسم في مطوّر واحد. |
 | `cleanlens.analysis.maxCommits` | `500` | المشي على أحدث N commit فقط. `0` = كل التاريخ. |
 | `cleanlens.analysis.since` | `""` | المشي فقط على commits بعد هذا التاريخ (أي قيمة `git log --since`). |
 | `cleanlens.scoring.minLinesForRanking` | `1000` | الأسطر المحلَّلة اللازمة لدخول الترتيب. |

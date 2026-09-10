@@ -39,6 +39,7 @@ export type ExtensionSettings = Partial<
     | "excludeGenerated"
     | "excludeMigrations"
     | "excludeLockFiles"
+    | "mergeSameNameAuthors"
     | "analysis"
     | "scoring"
   >
@@ -66,6 +67,7 @@ function applySettings(config: CleanCodeConfig, settings?: ExtensionSettings): C
     excludeGenerated: settings.excludeGenerated ?? config.excludeGenerated,
     excludeMigrations: settings.excludeMigrations ?? config.excludeMigrations,
     excludeLockFiles: settings.excludeLockFiles ?? config.excludeLockFiles,
+    mergeSameNameAuthors: settings.mergeSameNameAuthors ?? config.mergeSameNameAuthors,
     analysis: { ...config.analysis, ...settings.analysis },
     scoring: { ...config.scoring, ...settings.scoring },
   };
@@ -121,7 +123,12 @@ export async function analyzeRepository(
 
   opts.onStage?.({ stage: "git", message: "Reading Git history" });
   const commits = await git.listCommits();
-  const developers = toDevelopers(aggregateContributors(commits));
+  const developers = toDevelopers(
+    aggregateContributors(commits, {
+      identities: config.developers,
+      mergeSameName: config.mergeSameNameAuthors !== false,
+    })
+  );
 
   opts.onStage?.({ stage: "scan", message: "Scanning code files" });
   const { violations, analyzedFiles, files } = await analyzeProject(

@@ -97,6 +97,11 @@
           "default": true,
           "description": "Skip lock files (package-lock.json, yarn.lock, pnpm-lock.yaml)."
         },
+        "cleanlens.mergeSameNameAuthors": {
+          "type": "boolean",
+          "default": true,
+          "description": "Merge contributors that share a display name (case-insensitive) into one developer. For identities with different names/emails, list them under \"developers\" in .clean-code-tracker.json."
+        },
         "cleanlens.analysis.maxCommits": {
           "type": "number",
           "default": 500,

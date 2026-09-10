@@ -22,8 +22,8 @@ All notable changes are documented here. This project follows [Semantic Versioni
   analyzers now emit the enclosing function/class name.
 - **New score formula.** Per developer, per category:
   `adjustedDensity = (weighted + projectDensity · 1) / (analyzedKLOC + 1)`,
-  `categoryScore = 100 · e^(−adjustedDensity / scale)` (scales: duplication 8,
-  structure 22, hygiene 18), then
+  `categoryScore = 100 · e^(−adjustedDensity / scale)` (scales: duplication 15,
+  structure 45, hygiene 38), then
   `CleanCodeScore = dup·0.30 + structure·0.45 + hygiene·0.25`. Severity weights
   are now `1 / 3 / 5 / 8` (critical was 10). Analysed lines = lines the developer
   actually added or modified.
@@ -50,6 +50,13 @@ All notable changes are documented here. This project follows [Semantic Versioni
 - Per-commit analysis cache keyed by commit hash (`$TMPDIR/cleanlens-cache` for
   the CLI, extension global storage otherwise), invalidated automatically when
   rules, weights or exclusions change.
+- Duplicate-identity merging: contributors that share a display name
+  (case-insensitive) are merged into one developer automatically — emails, active
+  days and commits combined. A merge of two different names shows as
+  `"Primary - Other"` (earliest contributor first). Toggle with
+  `cleanlens.mergeSameNameAuthors` (default `true`); the `.clean-code-tracker.json`
+  `developers: [{ displayName, emails }]` field (same person, different
+  names/emails) is now honoured.
 - **Run Analysis** is now cancellable and shows commit progress.
 - Dashboard: a short "how the Clean Code Score is measured" note under the
   developer cards, and the violations table is paginated (10 rows/page) with

@@ -15,7 +15,7 @@ are always shown separately.**
 - A **`cleanlens` CLI** with the same report for team reports, CI and pre-commit gates.
 - Docs in **English & Arabic**.
 
-![CleanLens dashboard — per-developer Clean Code Score, confidence, contribution and a violations table with attribution status](https://raw.githubusercontent.com/MUSAALAHMED4/CleanLens/main/media/screenshot-dashboard.png)
+![CleanLens dashboard — per-developer Clean Code Score, confidence, contribution and a violations table with attribution status](media/screenshot-dashboard.png)
 
 ### How it works
 
@@ -225,7 +225,22 @@ Each line yields **name · email · ISO date**. Commits are grouped by lowercase
 | **Active days** | the set of distinct calendar days (`YYYY-MM-DD`); 5 commits on one day counts as one day |
 | **First / last contribution** | min / max commit date |
 
-`git log` respects `.mailmap`, so multiple identities that map to one person are already merged.
+**Merging duplicate identities.** `git log` respects `.mailmap`. On top of that:
+
+- Contributors that share a **display name** (case-insensitive) are merged into
+  one developer automatically — their emails, active days and commits are
+  combined. Disable with `cleanlens.mergeSameNameAuthors: false` (or the same key
+  in `.clean-code-tracker.json`).
+- For the same person under **different names / emails** (e.g. `Musa` and
+  `MUSAALAHMED4`), list them explicitly:
+  ```json
+  "developers": [
+    { "displayName": "Musa", "emails": ["musa@work.com", "12345+musa@users.noreply.github.com"] }
+  ]
+  ```
+- When a merge joins two different names, the developer is shown as
+  `"Primary Name - Other Name"` (the earliest contributor's name first) so it is
+  clear the identities were combined.
 
 ### 4. Scanning the code
 
@@ -319,9 +334,9 @@ Each developer is scored on the **density of the violations they introduced**
 
 | Category | Density | Scale (density → ~37) |
 |---|---|--:|
-| **duplication** (`detectDuplicateCode`, within-file) | weighted introduced points ÷ analyzed KLOC | `8` |
-| **structure** (`maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode`) | same | `22` |
-| **hygiene** (`detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements`) | same | `18` |
+| **duplication** (`detectDuplicateCode`, within-file) | weighted introduced points ÷ analyzed KLOC | `15` |
+| **structure** (`maxFunctionLines`, `maxFileLines`, `maxParameters`, `maxComplexity`, `maxNestingDepth`, `requireSingleResponsibility`, `requireDocumentationForComplexCode`) | same | `45` |
+| **hygiene** (`detectUnusedCode`, `requireClearVariableNames`, `requireErrorHandling`, `forbidEmptyCatchBlocks`, `forbidHardcodedSecrets`, `forbidDebugStatements`) | same | `38` |
 
 ```text
 adjustedDensity(cat) = (weighted(cat) + projectDensity(cat) × 1) / (analyzedKLOC + 1)
@@ -408,7 +423,7 @@ Full reference with defaults and per-language coverage: [docs/RULES.md](docs/RUL
   "scoring": {
     "minLinesForRanking": 1000,
     "severityWeights": { "critical": 8 },
-    "categoryScales": { "duplication": 8, "structure": 22, "hygiene": 18 },
+    "categoryScales": { "duplication": 15, "structure": 45, "hygiene": 38 },
     "weights": { "duplication": 0.3, "structure": 0.45, "hygiene": 0.25 }
   }
 }
@@ -477,6 +492,7 @@ If the buffer does not parse mid-edit, the previous diagnostics are kept rather 
 | `cleanlens.excludeGenerated` | `true` | Skip files flagged `linguist-generated` or carrying a `@generated` / `DO NOT EDIT` header. |
 | `cleanlens.excludeMigrations` | `true` | Skip `**/migrations/**`. |
 | `cleanlens.excludeLockFiles` | `true` | Skip `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`. |
+| `cleanlens.mergeSameNameAuthors` | `true` | Merge contributors that share a display name into one developer. |
 | `cleanlens.analysis.maxCommits` | `500` | Walk only the newest N non-merge commits. `0` = whole history. |
 | `cleanlens.analysis.since` | `""` | Only walk commits after this date (any `git log --since` value). |
 | `cleanlens.scoring.minLinesForRanking` | `1000` | Analysed lines a developer needs to enter the ranking. |

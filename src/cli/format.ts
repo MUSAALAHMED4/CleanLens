@@ -137,7 +137,7 @@ export function formatMarkdown(report: ProjectReport): string {
   out.push("");
   out.push("```");
   out.push("adjustedDensity(cat) = (weighted(cat) + projectDensity(cat) · 1) / (analyzedKLOC + 1)");
-  out.push("categoryScore(cat)   = 100 · e^(−adjustedDensity(cat) / scale(cat))   scale: dup 8, structure 22, hygiene 18");
+  out.push("categoryScore(cat)   = 100 · e^(−adjustedDensity(cat) / scale(cat))   scale: dup 15, structure 45, hygiene 38");
   out.push("CleanCodeScore       = dup·0.30 + structure·0.45 + hygiene·0.25");
   out.push("```");
   out.push("");

@@ -65,9 +65,23 @@ export function validateConfig(raw: unknown): ValidationResult {
     errors.push('The "exclude" field must be an array of strings.');
   }
 
-  for (const flag of ["excludeGenerated", "excludeMigrations", "excludeLockFiles"] as const) {
+  for (const flag of ["excludeGenerated", "excludeMigrations", "excludeLockFiles", "mergeSameNameAuthors"] as const) {
     if (raw[flag] !== undefined && typeof raw[flag] !== "boolean") {
       errors.push(`The "${flag}" field must be a boolean.`);
+    }
+  }
+  if (raw.developers !== undefined) {
+    const ok =
+      Array.isArray(raw.developers) &&
+      raw.developers.every(
+        (d) =>
+          isObject(d) &&
+          typeof d.displayName === "string" &&
+          Array.isArray(d.emails) &&
+          d.emails.every((e) => typeof e === "string")
+      );
+    if (!ok) {
+      errors.push('The "developers" field must be an array of { displayName: string, emails: string[] }.');
     }
   }
   if (raw.scoring !== undefined && !isObject(raw.scoring)) {
@@ -96,6 +110,7 @@ export function validateConfig(raw: unknown): ValidationResult {
       excludeGenerated: raw.excludeGenerated as boolean | undefined,
       excludeMigrations: raw.excludeMigrations as boolean | undefined,
       excludeLockFiles: raw.excludeLockFiles as boolean | undefined,
+      mergeSameNameAuthors: raw.mergeSameNameAuthors as boolean | undefined,
       scoring: raw.scoring as CleanCodeConfig["scoring"],
       analysis: raw.analysis as CleanCodeConfig["analysis"],
       developers: raw.developers as CleanCodeConfig["developers"],
