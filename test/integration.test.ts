@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
-import { tmpdir, devNull } from "node:os";
+import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { analyzeRepository } from "../src/core/analyzeRepository";
 import { buildPreset } from "../src/configuration/presets";
@@ -10,11 +10,18 @@ import type { ProjectReport } from "../src/types";
 
 let clock = Date.parse("2026-02-01T10:00:00Z");
 
+// An empty real file to isolate git from the machine's config. `os.devNull`
+// (`\\.\nul` on Windows) is rejected by recent git as a config path.
+const EMPTY_GITCONFIG = path.join(mkdtempSync(path.join(tmpdir(), "cleanlens-gitcfg-")), "config");
+writeFileSync(EMPTY_GITCONFIG, "");
+
 function git(cwd: string, args: string[], author?: { name: string; email: string }): void {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    GIT_CONFIG_GLOBAL: devNull,
-    GIT_CONFIG_SYSTEM: devNull,
+    GIT_CONFIG_GLOBAL: EMPTY_GITCONFIG,
+    GIT_CONFIG_SYSTEM: EMPTY_GITCONFIG,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_TERMINAL_PROMPT: "0",
   };
   if (author) {
     const iso = new Date((clock += 60_000)).toISOString();
@@ -46,8 +53,7 @@ function commit(dir: string, files: Record<string, string | null>, author: { nam
 
 function newRepo(): string {
   const dir = mkdtempSync(path.join(tmpdir(), "cleanlens-"));
-  git(dir, ["init", "-q"]);
-  git(dir, ["branch", "-m", "main"]);
+  git(dir, ["init", "-q", "-b", "main"]);
   return dir;
 }
 
