@@ -4,7 +4,7 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
-## [0.2.1] — 2026-09-10
+## [0.2.2] — 2026-09-10
 
 ### Changed — fairer, commit-based attribution and scoring
 
