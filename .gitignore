@@ -3,3 +3,5 @@ dist/
 *.vsix
 .vscode-test/
 .clean-code-tracker.local.json
+.DS_Store
+.claude/
