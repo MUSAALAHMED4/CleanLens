@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "title": "CleanLens: sorunu gerçekten kim ekledi?",
+    "description": "Git depoları için yerel ve adil Clean Code analizi. Her ihlali onu gerçekten ekleyen geliştiriciye yazar ve her geliştiriciye adil bir kalite puanı verir."
+  },
+  "nav": {
+    "problem": "Sorun",
+    "how": "Nasıl çalışır",
+    "score": "Puanlama",
+    "usage": "Başlarken",
+    "who": "Kimler için",
+    "roadmap": "Yol haritası",
+    "install": "Ücretsiz yükle",
+    "aria": "Ana gezinme",
+    "language": "Dil",
+    "theme": "Açık/koyu temayı değiştir",
+    "top": "Başa dön",
+    "docs": "Dokümantasyon"
+  },
+  "eyebrow": {
+    "hero": "Git geçmişi · adil atama · temiz kod",
+    "vibe": "vibe coding sorunu",
+    "problem": "sorun",
+    "pipeline": "işlem hattı",
+    "scoring": "adil puanlama",
+    "rules": "14 kural",
+    "usage": "başlarken",
+    "audience": "kimler için",
+    "privacy": "%100 yerel",
+    "limits": "bilmekte fayda var",
+    "final": "ücretsiz · VS Code'da aç",
+    "roadmap": "sırada ne var"
+  },
+  "hero": {
+    "title1": "Deponuzdaki her geliştirici için<br/><hl>adil</hl> Clean Code analizi",
+    "title2": "Yapay zekâ hızlı yazar,<br/>CleanLens her satırı <hl>denetler</hl>",
+    "title3": "<hl>Anahtarların</hl> ve hassas verilerin<br/>Git'e sızmasını önleyin",
+    "title4": "Sorunu <hl>kim ekledi</hl>,<br/><strike>en son kim dokundu</strike> değil",
+    "title5": "Her geliştiriciye <hl>kalite</hl> puanı,<br/>satır sayısına bakmadan",
+    "slide": "Başlık {{n}} / 5",
+    "lead": "CleanLens Git geçmişinizi yeniden oynatır ve her dosyayı her commit'ten önce ve sonra karşılaştırır. Böylece her Clean Code ihlali, onu gerçekten ekleyen geliştiriciye yazılır. Ardından her geliştirici, yazdığı kod miktarından bağımsız, adil bir kalite puanı alır.",
+    "local": "Tamamen sizin makinenizde çalışır",
+    "noLogin": "Giriş gerekmez"
+  },
+  "vibe": {
+    "title": "Vibe coding hızlı yazar…<br/>ve arkasında <hl>felaketler</hl> bırakır",
+    "lead": "Yapay zekâ asistanları dakikalar içinde yüzlerce satır üretir ve her satır nadiren incelenir. API anahtarları Git'e sızar, hatalar boş catch bloklarında kaybolur, fonksiyonlar şişer ve tekrarlanır. CleanLens her satırı kontrol eder, size tam dosyayı ve satırı söyler ve tek tıkla oraya götürür.",
+    "p1": {
+      "t": "Tehlikeli sorunları yakalar",
+      "d": "Koda yazılmış anahtar ve parolalar, yutulan hatalar ve hata yönetimi olmayan işlemler."
+    },
+    "p2": {
+      "t": "Clean Code'u da denetler",
+      "d": "Uzun ve karmaşık fonksiyonlar, tekrar, kullanılmayan kod ve belirsiz isimler."
+    },
+    "p3": {
+      "t": "Sonra satırı gösterir",
+      "d": "Her bulgu dosyası, satır numarası ve önem derecesiyle gelir; tek tıkla dosya tam o satırda açılır."
+    },
+    "panel": "Bulgular",
+    "examples": "CleanLens'in tespit edebildiklerinden yalnızca birkaç örnek.",
+    "hint": "Satırına gitmek için bir bulguya tıklayın",
+    "f": {
+      "secret": "AWS anahtarı kaynak koda gömülmüş",
+      "emptyCatch": "Boş catch hatayı sessizce yutuyor",
+      "noTry": "Başarısız olabilecek işlem, hata yönetimi yok",
+      "debug": "Üretim kodunda unutulmuş console.log"
+    },
+    "sev": {
+      "critical": "Kritik",
+      "high": "Yüksek",
+      "medium": "Orta",
+      "low": "Düşük"
+    }
+  },
+  "install": {
+    "marketplace": "Marketplace'ten yükle",
+    "copy": "Yükleme komutunu kopyala",
+    "hint": "Ya da VS Code içinde: <kbd>Ctrl/⌘ + P</kbd> tuşlarına basın ve komutu yapıştırın.",
+    "inputLabel": "Yükleme komutu"
+  },
+  "problem": {
+    "title": "Tek bir karakteri düzeltmek sizi tüm dosyadan sorumlu yapmamalı",
+    "lead": "<code>git blame</code> gibi araçlar ve sıradan linter'lar, sorunları satırı ya da dosyayı en son düzenleyen kişiye yazar. Sonuç adil olmayan raporlardır: eski bir dosyada yazım hatası düzelten kişi dosyanın tüm sorunlarını devralır, onları yazan kişi ise resimden kaybolur.",
+    "badUnit": "ihlal",
+    "badText": "Layla'ya yazılır, oysa o yalnızca 7. satırdaki bir yazım hatasını düzeltti.",
+    "goodUnit": "yeni",
+    "goodText": "Dört ihlalin hepsi commit'ten önce de vardı, bu yüzden <b>existing</b> olarak sınıflandırılır ve kimseye yazılmaz. 7. satır temiz.",
+    "goodNote": "Yalnızca boşluk değişiklikleri yok sayılır, dosyalar arasında taşınan kod izlenir."
+  },
+  "status": {
+    "introduced": "bu commit ekledi, yazarına yazılır",
+    "fixed": "kaldırıldı, yazarın hanesine artı yazılır",
+    "existing": "zaten vardı, kimseye yazılmaz",
+    "excluded": "hariç tutulan dosyalar",
+    "unattributed": "kimseye atanamadı",
+    "aria": "İhlal durumları"
+  },
+  "how": {
+    "title": "Commit'ten puana beş aşama",
+    "lead": "Kaydırmaya devam edin. Arka plandaki mercek, commit geçmişinde tıpkı analizin yaptığı gibi ilerler.",
+    "s1": {
+      "title": "Git kontrolleri ve kurallar",
+      "text": "Klasörün commit içeren bir Git deposu olduğunu doğrular, ardından <code>.clean-code-tracker.json</code> dosyasını okur ya da hazır bir ön ayar kullanır."
+    },
+    "s2": {
+      "title": "Tarama",
+      "text": "JS/TS/JSX/TSX için AST üzerinden, Python için sezgisel olarak 14 Clean Code kuralı, ayrıca yinelenen kod tespiti."
+    },
+    "s3": {
+      "title": "Geçmişi yeniden oynatma",
+      "text": "En yeni 500 commit'i gezer (ayarlanabilir). Değişen her dosya için <code>diff -w -M -C</code> çalıştırır ve commit'ten önceki ve sonraki sürümü analiz eder."
+    },
+    "s4": {
+      "title": "Sınıflandırma ve atama",
+      "text": "Her ihlal için sabit bir parmak izi (<code>rule + path + symbol + context</code>), satır numarası değişse bile onu tanır. İhlal, yazara yalnızca onun değiştirdiği satırlarda ya da düzenlediği bir fonksiyonda ortaya çıkarsa yazılır."
+    },
+    "s5": {
+      "title": "Puanlama ve önbellek",
+      "text": "Her geliştirici üç kategoride puan alır. Sonuçlar commit başına önbelleğe alınır, bu yüzden sonraki çalıştırma yalnızca yeni commit'leri analiz eder."
+    }
+  },
+  "score": {
+    "title": "Kalite ve katkı miktarı iki ayrı şeydir",
+    "lead": "Puan, bir geliştiricinin yazdığı her 1.000 satır başına eklediği ihlallerin yoğunluğunu ölçer. Daha fazla kod yazmak puanı ne yükseltir ne düşürür; katkı, puanın yanında ayrı olarak gösterilir.",
+    "structure": "Yapı",
+    "duplication": "Tekrar",
+    "hygiene": "Temizlik",
+    "f1": "<strong>Bayesian shrinkage:</strong> az kod yazan geliştiricilerin puanı proje ortalamasına doğru çekilir, böylece küçük bir örnek kusursuz ya da felaket görünmez.",
+    "f2": "<strong>Sıralama eşiği:</strong> 1.000'den az analiz edilmiş satır mı var? Geliştirici gösterilir ama sıralamaya girmez.",
+    "f3": "<strong>Kod yoksa puan yok:</strong> analiz edilmiş kodu olmayan geliştirici 100 değil «—» olarak görünür.",
+    "f4": "<strong>Tüm ağırlıklar ayarlanabilir:</strong> yapılandırma dosyasından ya da VS Code ayarlarından.",
+    "cardTitle": "Geliştirici kartı",
+    "example": "Belgelerden örnek",
+    "confidence": "Güven: <b>Güvenilir</b>",
+    "st": {
+      "new": "Yeni ihlaller",
+      "fixed": "Düzeltilen ihlaller",
+      "existing": "Mevcut",
+      "lines": "Analiz edilen satır",
+      "contribution": "Katkı",
+      "density": "Yoğunluk / KLOC"
+    },
+    "cardLabel": "Örnek geliştirici kartı"
+  },
+  "rules": {
+    "title": "14 kural, hepsi sizin kontrolünüzde",
+    "lead": "Her birini açın ya da kapatın; önem derecesini (low / medium / high / critical) ve eşiğini belirleyin. Depoda ekip için ortak bir dosya, kişisel tercihleriniz için yerel bir dosya.",
+    "maxFunctionLines": {
+      "t": "Fonksiyon uzunluğu",
+      "d": "Sınırdan uzun bir fonksiyon.",
+      "lim": "40 satır"
+    },
+    "maxFileLines": {
+      "t": "Dosya uzunluğu",
+      "d": "Sınırdan uzun bir dosya.",
+      "lim": "400 satır"
+    },
+    "maxParameters": {
+      "t": "Parametre sayısı",
+      "d": "Çok fazla parametre alan bir fonksiyon."
+    },
+    "maxComplexity": {
+      "t": "Karmaşıklık",
+      "d": "Sınırın üzerinde döngüsel karmaşıklık (cyclomatic complexity)."
+    },
+    "maxNestingDepth": {
+      "t": "İç içe geçme derinliği",
+      "d": "Derin iç içe geçmiş koşullar ve döngüler."
+    },
+    "detectDuplicateCode": {
+      "t": "Yinelenen kod",
+      "d": "Projede tekrarlanan birebir aynı bir blok.",
+      "lim": "6 satır"
+    },
+    "detectUnusedCode": {
+      "t": "Kullanılmayan kod",
+      "d": "Hiç kullanılmayan bir import, değişken ya da fonksiyon."
+    },
+    "requireClearVariableNames": {
+      "t": "Anlaşılır isimler",
+      "d": "<code>data1</code> ya da <code>x</code> gibi belirsiz isimler."
+    },
+    "requireErrorHandling": {
+      "t": "Hata yönetimi",
+      "d": "Başarısız olabilecek ama <code>try</code> içermeyen bir işlem."
+    },
+    "forbidEmptyCatchBlocks": {
+      "t": "Boş catch",
+      "d": "Boş bir <code>catch</code> ya da <code>except</code> bloğu."
+    },
+    "forbidHardcodedSecrets": {
+      "t": "Koda gömülü sırlar",
+      "d": "Doğrudan koda yazılmış bir API anahtarı ya da parola."
+    },
+    "forbidDebugStatements": {
+      "t": "Hata ayıklama ifadeleri",
+      "d": "<code>console.log</code>, <code>debugger</code> ve <code>print</code>."
+    },
+    "requireSingleResponsibility": {
+      "t": "Tek sorumluluk",
+      "d": "Çok fazla metodu olan bir sınıf ya da hem uzun hem karmaşık bir fonksiyon.",
+      "lim": "10 metot"
+    },
+    "requireDocumentationForComplexCode": {
+      "t": "Karmaşık kodu belgeleme",
+      "d": "JSDoc ya da docstring içermeyen karmaşık bir fonksiyon.",
+      "lim": "karmaşıklık ≥ 15"
+    },
+    "presets": "Hazır ayarlar: <b>JavaScript</b>",
+    "excludes": "Varsayılan olarak hariç: <b>node_modules · dist · build · lock files</b>"
+  },
+  "usage": {
+    "title": "Kurulumdan ilk rapora iki dakikada",
+    "lead": "Tek bir analiz motoru üzerinde iki arayüz: günlük iş için bir VS Code eklentisi, ekipler ve CI için bir komut satırı aracı.",
+    "tabCli": "Komut satırı ve CI",
+    "stepsTitle": "Dört adım",
+    "s1": {
+      "t": "Eklentiyi yükleyin",
+      "d": "<mk>Marketplace</mk>'ten yükleyin, ardından bir Git deposu içeren bir klasör açın."
+    },
+    "s2": {
+      "d": "Komut Paletinden <kbd>Ctrl/⌘ + Shift + P</kbd>. Proje türünü algılar, bir ön ayar önerir ve onayınızdan sonra kural dosyasını yazar."
+    },
+    "s3": {
+      "d": "Tam analizi çalıştırır ve Dashboard'u otomatik olarak açar."
+    },
+    "s4": {
+      "t": "Herhangi bir ihlale tıklayın",
+      "d": "Dosyayı tam o satırda açar. Dashboard'u istediğiniz zaman <b>Open Dashboard</b> ile yeniden açın."
+    },
+    "liveTitle": "Yazarken anlık uyarılar",
+    "liveLead": "İhlaller, tam bir analiz beklemeden, herhangi bir linter gibi düzenleyicide görünür: dalgalı alt çizgi, üzerine gelince ayrıntılar ve Problems panelinde bir kayıt.",
+    "configure": "Kural dosyasını açar; dosya yoksa oluşturmayı önerir.",
+    "tabsLabel": "Nasıl kullanılır"
+  },
+  "cli": {
+    "c1": "mevcut depo için metin raporu",
+    "c2": "Django ön ayarıyla tüm ihlaller",
+    "c3": "ekiple paylaşmak için Markdown raporu",
+    "c4": "panolar ve iki çalıştırma arasındaki fark için JSON",
+    "c5": "kalite kapısı: high ya da üstü bir ihlalde başarısız ol",
+    "ciTitle": "GitHub Actions'ta",
+    "ciNote": "<code>fetch-depth: 0</code> gereklidir, çünkü atama tüm commit geçmişine ihtiyaç duyar. Çıkış kodları: <code>0</code> başarılı, <code>1</code> kalite kapısı başarısız, <code>2</code> analiz yapılamadı."
+  },
+  "who": {
+    "title": "CleanLens kimler için",
+    "leads": {
+      "t": "Ekip liderleri ve mühendislik yöneticileri",
+      "d": "Veriye dayalı, adil bir tablo: kod kalitesini kim yükseltiyor, kim yeni sorun ekliyor, kim eskileri düzeltiyor."
+    },
+    "teams": {
+      "t": "JS/TS ve Python ekipleri",
+      "d": "Kimse yazmadığı bir mirası taşımadan, sürekli kod kalitesi incelemesi."
+    },
+    "ci": {
+      "t": "DevOps ve CI",
+      "d": "Pipeline'da ya da commit öncesinde, JSON çıktısı ve net çıkış kodlarıyla bir kalite kapısı."
+    },
+    "solo": {
+      "t": "Bireysel geliştiriciler",
+      "d": "Bir sorun commit'e ulaşmadan, yazarken düzenleyicide anında geri bildirim."
+    },
+    "privacy": {
+      "t": "Gizliliğe önem veren şirketler",
+      "d": "Hiçbir kod makineden çıkmaz ve bulut hizmeti yoktur; hassas ve kapalı kaynak projelere uygundur."
+    }
+  },
+  "privacy": {
+    "title": "Kodunuz makinenizden asla çıkmaz",
+    "lead": "Tüm analiz yerel olarak çalışır. Hiçbir kaynak kod ya da geliştirici verisi bir yere gönderilmez; hesap ya da giriş gerekmez.",
+    "c1": "Bulut yok",
+    "c2": "Giriş yok",
+    "c3": "Commit başına yerel önbellek",
+    "c4": "Arapça ve İngilizce belgeler"
+  },
+  "limits": {
+    "title": "Ekibinizin bilmesi gerekenler",
+    "lead": "Aracın sınırlarını açıkça belirtiyoruz, çünkü adalet şeffaflıkla başlar.",
+    "l1": {
+      "t": "Bir gösterge, bir hüküm değil",
+      "d": "Puan, proje kalitesini iyileştirmek için bir göstergedir. Her zaman ihlal ayrıntıları, güven düzeyi ve kullanılan kural setiyle birlikte gösterin."
+    },
+    "l2": {
+      "t": "Yalnızca JS/TS ve Python",
+      "d": "Diğer dillerdeki dosyalar analiz edilmemiş sayılır."
+    },
+    "l3": {
+      "t": "Commit penceresi",
+      "d": "Pencereden eski ihlaller existing olarak görünür ve kimseye yazılmaz. <code>--full-history</code> ile genişletin."
+    },
+    "l4": {
+      "t": "Dosyalar arası tekrar",
+      "d": "Yalnızca en son sürümde (HEAD) tespit edilir. Her commit içinde tekrar, dosya içinde ölçülür."
+    }
+  },
+  "roadmap": {
+    "title": "<hl>Şimdi</hl> üzerinde çalıştıklarımız",
+    "lead": "CleanLens sürekli gelişiyor. Bunlar gelecek sürümler için geliştirdiğimiz özellikler; yayınlanır yayınlanmaz VS Code güncellemeleriyle size otomatik olarak ulaşır.",
+    "status": {
+      "progress": "Geliştiriliyor",
+      "planned": "Planlandı"
+    },
+    "load": {
+      "t": "Siteniz için yük ve stres testi",
+      "d": "Sitenize veya API'nize stres testi uygulayın; yavaşlamadan ya da çökmeden önce kaç eşzamanlı kullanıcıyı kaldırabildiğini ve nerede kırılmaya başladığını öğrenin.",
+      "b1": "Binlerce eşzamanlı kullanıcı simülasyonu",
+      "b2": "Her yük seviyesinde yanıt süresi ve hata oranı",
+      "b3": "Güvenli üst sınırı gösteren net bir rapor"
+    },
+    "chart": {
+      "users": "eşzamanlı kullanıcı",
+      "latency": "Yanıt süresi",
+      "limit": "Güvenli sınır",
+      "example": "Örnek gösterim"
+    },
+    "profiles": {
+      "t": "Her projeye özel ayarlar",
+      "d": "Proje türünüze uyum sağlayan kurallar ve eşikler: React ön yüzü, Node API, Python servisi ya da kütüphane; her ayar ekibinizin ihtiyacına göre değiştirilebilir."
+    },
+    "security": {
+      "t": "Daha derin güvenlik kontrolleri",
+      "d": "Bugünkü gizli anahtar tespitine ek olarak SQL enjeksiyonu, eval ve doğrulanmamış girdi gibi riskli kalıpları işaretler."
+    },
+    "fixes": {
+      "t": "Tek tıkla düzeltme",
+      "d": "En yaygın bulgular için doğrudan editörde otomatik düzeltme önerileri; örneğin bir console.log'u kaldırmak ya da boş bir catch'i ele almak."
+    },
+    "pr": {
+      "t": "Otomatik pull request incelemesi",
+      "d": "CleanLens her GitHub pull request'ine yorum yapar ve yalnızca o değişikliğin eklediği sorunları gösterir."
+    },
+    "cta": "CleanLens'i bugün yükleyin; her yeni özellik güncellemelerle otomatik olarak gelir.",
+    "button": "Ücretsiz yükle",
+    "note": "Takvim ve ayrıntılar geliştirme sırasında değişebilir."
+  },
+  "final": {
+    "title": "Ekibinize adil kalite raporları verin",
+    "lead": "CleanLens'i yükleyin, analizi çalıştırın ve her sorunu gerçekte kimin eklediğini öğrenin.",
+    "button": "VS Code Marketplace'ten yükle"
+  },
+  "footer": {
+    "tagline": "Git depoları için yerel ve adil Clean Code analizi"
+  },
+  "copy": {
+    "ok": "Kopyalandı. VS Code'da Quick Open'a yapıştırın.",
+    "fail": "Komutu elle kopyalayın:"
+  },
+  "docs": {
+    "meta": "Dokümantasyon — CleanLens",
+    "eyebrow": "Dokümantasyon",
+    "title": "CleanLens hakkında bilmeniz gereken her şey",
+    "lead": "Projenin her bölümü için ayrıntılı teknik dokümantasyon: nasıl çalıştığı, kurallar, puanlama, yapılandırma ve aracı ekibinize göre nasıl ayarlayacağınız.",
+    "search": "Dokümanlarda ara…",
+    "noResults": "Sonuç yok",
+    "sections": "bölüm",
+    "onThisPage": "Bu sayfada",
+    "prev": "Önceki",
+    "next": "Sonraki",
+    "minRead": "dk okuma",
+    "menu": "Doküman menüsü",
+    "home": "Ana sayfa",
+    "docsHome": "Dokümanlar",
+    "featured": "Aracı ayarlamak için buradan başlayın",
+    "featuredCta": "Özelleştirme kılavuzunu aç",
+    "open": "Oku",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "docsCount": "doküman",
+    "groups": {
+      "start": "Başlangıç",
+      "internals": "Nasıl çalışır",
+      "usage": "Kullanım ve yapılandırma",
+      "project": "Katkı ve proje",
+      "reference": "Başvuru"
+    }
+  }
+}

@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "title": "CleanLens: who actually introduced the problem?",
+    "description": "Fair, local Clean Code analysis for Git repositories. Charges every violation to the developer who actually introduced it and gives each developer a fair quality score."
+  },
+  "nav": {
+    "problem": "The problem",
+    "how": "How it works",
+    "score": "Scoring",
+    "usage": "Get started",
+    "who": "Who it's for",
+    "roadmap": "Roadmap",
+    "install": "Install free",
+    "aria": "Main navigation",
+    "language": "Language",
+    "theme": "Toggle light/dark theme",
+    "top": "Back to top",
+    "docs": "Documentation"
+  },
+  "eyebrow": {
+    "hero": "git history · fair attribution · clean code",
+    "vibe": "the vibe coding problem",
+    "problem": "the problem",
+    "pipeline": "the pipeline",
+    "scoring": "fair scoring",
+    "rules": "14 rules",
+    "usage": "get started",
+    "audience": "built for",
+    "privacy": "100% local",
+    "limits": "good to know",
+    "final": "free · open in vs code",
+    "roadmap": "coming next"
+  },
+  "hero": {
+    "title1": "<hl>Fair</hl> Clean Code analysis<br/>for every developer in your repo",
+    "title2": "AI writes code fast,<br/>CleanLens <hl>reviews</hl> every line",
+    "title3": "Stop <hl>keys</hl> and sensitive data<br/>from leaking into Git",
+    "title4": "Who <hl>introduced</hl> the problem,<br/>not <strike>who touched the file last</strike>",
+    "title5": "A <hl>quality</hl> score per developer,<br/>not a line count",
+    "slide": "Headline {{n}} of 5",
+    "lead": "CleanLens replays your Git history and compares every file before and after each commit, so every Clean Code violation is charged to the developer who actually introduced it. Each developer then gets a fair quality score that doesn't depend on how much code they wrote.",
+    "local": "Runs entirely on your machine",
+    "noLogin": "No sign-in"
+  },
+  "vibe": {
+    "title": "Vibe coding ships fast…<br/>and leaves <hl>disasters</hl> behind",
+    "lead": "AI assistants generate hundreds of lines in minutes, and rarely does anyone review every one. API keys leak into Git, errors vanish into empty catch blocks, functions bloat and repeat. CleanLens checks every line, tells you the exact file and line, and one click takes you there.",
+    "p1": {
+      "t": "Catches the dangerous issues",
+      "d": "Keys and passwords written into code, swallowed errors, and operations with no error handling."
+    },
+    "p2": {
+      "t": "Checks Clean Code too",
+      "d": "Long, complex functions, duplication, unused code and vague names."
+    },
+    "p3": {
+      "t": "Then points to the line",
+      "d": "Every finding comes with its file, line number and severity, and one click opens the file on that exact line."
+    },
+    "panel": "Findings",
+    "examples": "Just a few examples of what CleanLens can detect.",
+    "hint": "Click a finding to jump to its line",
+    "f": {
+      "secret": "AWS key hardcoded in source",
+      "emptyCatch": "Empty catch silently swallows the error",
+      "noTry": "Operation that can fail, with no error handling",
+      "debug": "console.log left in production code"
+    },
+    "sev": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    }
+  },
+  "install": {
+    "marketplace": "Install from Marketplace",
+    "copy": "Copy install command",
+    "hint": "Or inside VS Code: press <kbd>Ctrl/⌘ + P</kbd> and paste the command.",
+    "inputLabel": "Install command"
+  },
+  "problem": {
+    "title": "Fixing one character shouldn't make you own the whole file",
+    "lead": "Tools like <code>git blame</code> and ordinary linters charge problems to whoever last edited the line or file. The result is unfair reports: fix a typo in an old file and you inherit all its problems, while the person who wrote them disappears from the picture.",
+    "badUnit": "violations",
+    "badText": "Charged to Layla, even though she only fixed a typo on line 7.",
+    "goodUnit": "new",
+    "goodText": "All four violations existed before the commit, so they are classified as <b>existing</b> and charged to no one. Line 7 is clean.",
+    "goodNote": "Whitespace-only edits are ignored, and code moved between files is tracked."
+  },
+  "status": {
+    "introduced": "added by this commit, charged to its author",
+    "fixed": "removed, credited to the author",
+    "existing": "already there, not charged",
+    "excluded": "excluded files",
+    "unattributed": "could not be attributed",
+    "aria": "Violation statuses"
+  },
+  "how": {
+    "title": "Five stages from commit to score",
+    "lead": "Keep scrolling. The lens in the background walks the commit history the same way the analysis does.",
+    "s1": {
+      "title": "Git checks and rules",
+      "text": "Confirms the folder is a Git repository with commits, then reads <code>.clean-code-tracker.json</code> or uses a built-in preset."
+    },
+    "s2": {
+      "title": "Scan",
+      "text": "14 Clean Code rules for JS/TS/JSX/TSX using the AST, and for Python using heuristics, plus duplicate-code detection."
+    },
+    "s3": {
+      "title": "Replay the history",
+      "text": "Walks the newest 500 commits (configurable). For every changed file it runs <code>diff -w -M -C</code> and analyses the version before and after the commit."
+    },
+    "s4": {
+      "title": "Classify and attribute",
+      "text": "A stable fingerprint per violation (<code>rule + path + symbol + context</code>) recognises it even when its line number moves. It is charged to the author only if it appears on lines they changed or in a function they modified."
+    },
+    "s5": {
+      "title": "Score and cache",
+      "text": "Each developer gets a score across three categories. Results are cached per commit, so the next run only analyses new commits."
+    }
+  },
+  "score": {
+    "title": "Quality and contribution volume are two different things",
+    "lead": "The score measures the density of violations a developer introduced per 1,000 lines they wrote. Writing more code doesn't raise or lower it, and contribution is shown separately next to it.",
+    "structure": "Structure",
+    "duplication": "Duplication",
+    "hygiene": "Hygiene",
+    "f1": "<strong>Bayesian shrinkage:</strong> developers with little code are pulled toward the project average, so a small sample can't look perfect or disastrous.",
+    "f2": "<strong>Ranking threshold:</strong> under 1,000 analysed lines? The developer is shown but not ranked.",
+    "f3": "<strong>No code, no score:</strong> a developer with no analysed code shows «—», not 100.",
+    "f4": "<strong>Every weight is configurable</strong> from the config file or VS Code settings.",
+    "cardTitle": "Developer card",
+    "example": "Example from the docs",
+    "confidence": "Confidence: <b>Reliable</b>",
+    "st": {
+      "new": "New violations",
+      "fixed": "Violations fixed",
+      "existing": "Existing",
+      "lines": "Analysed lines",
+      "contribution": "Contribution",
+      "density": "Density / KLOC"
+    },
+    "cardLabel": "Example developer card"
+  },
+  "rules": {
+    "title": "14 rules, all under your control",
+    "lead": "Turn each one on or off and set its severity (low / medium / high / critical) and threshold. A shared file for the team in the repo, and a local file for your personal overrides.",
+    "maxFunctionLines": {
+      "t": "Function length",
+      "d": "A function longer than the limit.",
+      "lim": "40 lines"
+    },
+    "maxFileLines": {
+      "t": "File length",
+      "d": "A file longer than the limit.",
+      "lim": "400 lines"
+    },
+    "maxParameters": {
+      "t": "Parameter count",
+      "d": "A function that takes too many parameters."
+    },
+    "maxComplexity": {
+      "t": "Complexity",
+      "d": "Cyclomatic complexity above the limit."
+    },
+    "maxNestingDepth": {
+      "t": "Nesting depth",
+      "d": "Deeply nested conditions and loops."
+    },
+    "detectDuplicateCode": {
+      "t": "Duplicate code",
+      "d": "An identical block repeated across the project.",
+      "lim": "6 lines"
+    },
+    "detectUnusedCode": {
+      "t": "Unused code",
+      "d": "An import, variable or function that is never used."
+    },
+    "requireClearVariableNames": {
+      "t": "Clear names",
+      "d": "Vague names such as <code>data1</code> or <code>x</code>."
+    },
+    "requireErrorHandling": {
+      "t": "Error handling",
+      "d": "An operation that can fail, with no <code>try</code>."
+    },
+    "forbidEmptyCatchBlocks": {
+      "t": "Empty catch",
+      "d": "An empty <code>catch</code> or <code>except</code> block."
+    },
+    "forbidHardcodedSecrets": {
+      "t": "Hardcoded secrets",
+      "d": "An API key or password written directly in the code."
+    },
+    "forbidDebugStatements": {
+      "t": "Debug statements",
+      "d": "<code>console.log</code>, <code>debugger</code> and <code>print</code>."
+    },
+    "requireSingleResponsibility": {
+      "t": "Single responsibility",
+      "d": "A class with too many methods, or a function that is both long and complex.",
+      "lim": "10 methods"
+    },
+    "requireDocumentationForComplexCode": {
+      "t": "Document complex code",
+      "d": "A complex function with no JSDoc or docstring.",
+      "lim": "complexity ≥ 15"
+    },
+    "presets": "Presets: <b>JavaScript</b>",
+    "excludes": "Excluded by default: <b>node_modules · dist · build · lock files</b>"
+  },
+  "usage": {
+    "title": "From install to your first report in two minutes",
+    "lead": "Two front-ends over one analysis engine: a VS Code extension for daily work, and a CLI for teams and CI.",
+    "tabCli": "CLI and CI",
+    "stepsTitle": "Four steps",
+    "s1": {
+      "t": "Install the extension",
+      "d": "From the <mk>Marketplace</mk>, then open a folder that contains a Git repository."
+    },
+    "s2": {
+      "d": "From the Command Palette <kbd>Ctrl/⌘ + Shift + P</kbd>. It detects the project type, suggests a preset, and writes the rules file after you confirm."
+    },
+    "s3": {
+      "d": "Runs the full analysis and opens the Dashboard automatically."
+    },
+    "s4": {
+      "t": "Click any violation",
+      "d": "It opens the file at the exact line. Reopen the Dashboard any time with <b>Open Dashboard</b>."
+    },
+    "liveTitle": "Diagnostics as you type",
+    "liveLead": "Violations show up in the editor like any linter, without waiting for a full analysis: a squiggle, a hover with the details, and an entry in the Problems panel.",
+    "configure": "Opens the rules file, and offers to create it if it's missing.",
+    "tabsLabel": "How to use it"
+  },
+  "cli": {
+    "c1": "text report for the current repo",
+    "c2": "every violation, with the Django preset",
+    "c3": "Markdown report to share with the team",
+    "c4": "JSON for dashboards and diffs between runs",
+    "c5": "quality gate: fail on any high or critical violation",
+    "ciTitle": "In GitHub Actions",
+    "ciNote": "<code>fetch-depth: 0</code> is required because attribution needs the full commit history. Exit codes: <code>0</code> success, <code>1</code> quality gate failed, <code>2</code> could not analyse."
+  },
+  "who": {
+    "title": "Who CleanLens is for",
+    "leads": {
+      "t": "Team leads and engineering managers",
+      "d": "A fair, data-based picture: who raises code quality, who adds new problems, and who fixes old ones."
+    },
+    "teams": {
+      "t": "JS/TS and Python teams",
+      "d": "Continuous code-quality review, without anyone carrying a legacy they didn't write."
+    },
+    "ci": {
+      "t": "DevOps and CI",
+      "d": "A quality gate in the pipeline or before commit, with JSON output and clear exit codes."
+    },
+    "solo": {
+      "t": "Individual developers",
+      "d": "Instant feedback in the editor while you type, before a problem reaches a commit."
+    },
+    "privacy": {
+      "t": "Privacy-minded companies",
+      "d": "No code leaves the machine and there's no cloud service, so it suits sensitive and closed-source projects."
+    }
+  },
+  "privacy": {
+    "title": "Your code never leaves your machine",
+    "lead": "All analysis runs locally. No source code or developer data is sent anywhere, and there is no account or sign-in.",
+    "c1": "No cloud",
+    "c2": "No sign-in",
+    "c3": "Local per-commit cache",
+    "c4": "Docs in English and Arabic"
+  },
+  "limits": {
+    "title": "What your team should know",
+    "lead": "We state the tool's limits plainly, because fairness starts with transparency.",
+    "l1": {
+      "t": "A signal, not a verdict",
+      "d": "The score is a signal for improving project quality. Always show it with the violation details, the confidence level and the ruleset used."
+    },
+    "l2": {
+      "t": "JS/TS and Python only",
+      "d": "Files in other languages count as not analysed."
+    },
+    "l3": {
+      "t": "The commit window",
+      "d": "Violations older than the window show as existing and are never charged. Widen it with <code>--full-history</code>."
+    },
+    "l4": {
+      "t": "Cross-file duplication",
+      "d": "Detected on the latest snapshot (HEAD) only. Within each commit, duplication is measured inside the file."
+    }
+  },
+  "roadmap": {
+    "title": "What we're building <hl>next</hl>",
+    "lead": "CleanLens keeps evolving. These are the features we're building for upcoming releases, and they reach you automatically through VS Code updates as soon as they ship.",
+    "status": {
+      "progress": "In progress",
+      "planned": "Planned"
+    },
+    "load": {
+      "t": "Load & stress testing for your site",
+      "d": "Run a stress test against your site or API and find out how many concurrent users it can handle before it slows down or fails, and where it starts to break.",
+      "b1": "Simulate thousands of concurrent users",
+      "b2": "Response time and error rate at every load level",
+      "b3": "A clear report with the safe maximum"
+    },
+    "chart": {
+      "users": "concurrent users",
+      "latency": "Response time",
+      "limit": "Safe limit",
+      "example": "Illustrative example"
+    },
+    "profiles": {
+      "t": "A tailored setup for every project",
+      "d": "Rules and thresholds that adapt to your project type: a React front end, a Node API, a Python service or a library, with every setting adjustable to your team's needs."
+    },
+    "security": {
+      "t": "Deeper security checks",
+      "d": "Flag risky patterns such as SQL injection, eval and unvalidated input, on top of today's secret detection."
+    },
+    "fixes": {
+      "t": "One-click fixes",
+      "d": "Automatic fix suggestions for the most common findings, right in the editor, like removing a console.log or handling an empty catch."
+    },
+    "pr": {
+      "t": "Automatic pull request reviews",
+      "d": "CleanLens comments on every GitHub pull request, showing only the issues that change introduced."
+    },
+    "cta": "Install CleanLens today, and every new feature arrives automatically with updates.",
+    "button": "Install free",
+    "note": "Timelines and details may change during development."
+  },
+  "final": {
+    "title": "Give your team fair quality reports",
+    "lead": "Install CleanLens, run the analysis, and find out who actually introduced each problem.",
+    "button": "Install from VS Code Marketplace"
+  },
+  "footer": {
+    "tagline": "Fair, local Clean Code analysis for Git repositories"
+  },
+  "copy": {
+    "ok": "Copied. Paste it into Quick Open in VS Code.",
+    "fail": "Copy the command manually:"
+  },
+  "docs": {
+    "meta": "Documentation — CleanLens",
+    "eyebrow": "Documentation",
+    "title": "Everything you need to know about CleanLens",
+    "lead": "In-depth technical documentation for every part of the project: how it works, the rules, scoring, configuration, and how to tune it for your team.",
+    "search": "Search the docs…",
+    "noResults": "No results",
+    "sections": "sections",
+    "onThisPage": "On this page",
+    "prev": "Previous",
+    "next": "Next",
+    "minRead": "min read",
+    "menu": "Docs menu",
+    "home": "Home",
+    "docsHome": "Docs",
+    "featured": "Start here to tune the tool",
+    "featuredCta": "Open the customization guide",
+    "open": "Read",
+    "copy": "Copy",
+    "copied": "Copied",
+    "docsCount": "docs",
+    "groups": {
+      "start": "Start here",
+      "internals": "How it works",
+      "usage": "Using & configuring",
+      "project": "Contributing & project",
+      "reference": "Reference"
+    }
+  }
+}
