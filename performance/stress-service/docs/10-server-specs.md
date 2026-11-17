@@ -90,7 +90,7 @@ bash detect-specs.sh > production.yaml
 1. **يبني صورة المشروع** في أول مرة (دقائق). بعد تعديل الكود أضف `--rebuild`.
 2. **قاعدة البيانات:**
    - `sqlite`: ينسخ قاعدة بياناتك المحلية داخل السيرفر. **الأصل لا يُمس**، وكل ما يحدث في الفحص يبقى في النسخة.
-   - `postgres`: يشغّل PostgreSQL منفصلاً بمواصفاته. يبدأ **فارغاً**، إلا إذا أعطيته نسخة احتياطية بـ `--db-dump` (انظر أدناه).
+   - `postgres`: يشغّل PostgreSQL منفصلاً بمواصفاته. يبدأ **فارغاً**، إلا إذا أعطيته نسخة احتياطية بـ `--db-dump`، أو طلبت نسخة من قاعدتك المحلية بـ `--db-copy-from` (انظر أدناه).
 3. **يشغّل** التطبيق محدوداً بالمواصفات على `http://127.0.0.1:8010`. الملفات المرفوعة تُحفظ في مساحة Docker خاصة تُحذف مع السيرفر.
 
 ### الحالة والاستهلاك الآن
@@ -128,6 +128,7 @@ bash detect-specs.sh > production.yaml
 | `--db sqlite\|postgres` | نوع قاعدة البيانات |
 | `--db-cpus` / `--db-memory` | مواصفات PostgreSQL |
 | `--db-dump ملف` | استرجاع نسخة PostgreSQL (`pg_dump` بصيغة `.sql` أو `-Fc`) قبل البدء |
+| `--db-copy-from` | ابدأ من نسخة من قاعدتك المحلية: عنوان `postgresql://…`، أو `env` (من `$STRESS_PG_SOURCE`)، أو `project` (من `postgres.source` في `server.yaml`). للقراءة فقط |
 | `--port` | المنفذ على جهازك (افتراضياً 8010) |
 | `--rebuild` | أعد بناء الصورة بعد تعديل الكود |
 
@@ -166,7 +167,21 @@ pg_dump -Fc -U app app > myapp.dump
 ./stress server up myapp --spec medium --db-dump ~/myapp.dump
 ```
 
-بدون نسخة، استعمل `--db sqlite` (نسخة من قاعدتك المحلية)، مع العلم أن SQLite أبطأ في الكتابة المتزامنة من PostgreSQL.
+### نسخة من قاعدتك المحلية مباشرة
+
+بدل أخذ نسخة بيدك، تنسخ الأداة قاعدتك المحلية بنفسها (للقراءة فقط، والأصل لا يتغير) وتحذف النسخة بعد استرجاعها:
+```bash
+STRESS_PG_SOURCE="postgresql://user:password@localhost:5432/mydb" ./stress server up myapp --spec medium --db postgres --db-copy-from env
+```
+أو اكتب العنوان مرة واحدة في `server.yaml` (يقبل `${PGPASSWORD}` من البيئة) واستعمل `--db-copy-from project`:
+```yaml
+postgres:
+  image: postgres:16          # نفس الإصدار الرئيسي لقاعدتك المحلية
+  source: postgresql://user:${PGPASSWORD}@localhost:5432/mydb
+```
+`localhost` يعني جهازك، والأداة تحوّله تلقائياً حتى يصل إليه Docker. العنوان لا يُطبع في السجل، وكلمة المرور تُخفى من رسائل الخطأ.
+
+بدون PostgreSQL، استعمل `--db sqlite` (نسخة من قاعدتك المحلية)، مع العلم أن SQLite أبطأ في الكتابة المتزامنة من PostgreSQL.
 
 ---
 

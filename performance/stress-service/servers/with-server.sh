@@ -19,14 +19,24 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do UP+=("$1"); shift; done
 [ "${1:-}" = "--" ] && shift
 [ $# -gt 0 ] || { echo "No test command after --" >&2; exit 2; }
 
+# Step lines are shown on the test page, in its language (STRESS_LANG: en | ar | tr).
+case "${STRESS_LANG:-en}" in
+  ar) MSG_UP="تشغيل $PROJECT بالمواصفات المختارة (أول مرة: بناء الصورة يأخذ دقائق)"
+      MSG_TEST="الفحص على"; MSG_DOWN="إيقاف سيرفر الفحص وحذف بياناته" ;;
+  tr) MSG_UP="$PROJECT seçilen özelliklerle başlatılıyor (ilk sefer: imaj derlemesi birkaç dakika sürer)"
+      MSG_TEST="Test ediliyor:"; MSG_DOWN="Test sunucusu durduruluyor ve verileri siliniyor" ;;
+  *)  MSG_UP="Starting $PROJECT with the chosen specs (first time: building the image takes a few minutes)"
+      MSG_TEST="Testing"; MSG_DOWN="Stopping the test server and deleting its data" ;;
+esac
+
 cleanup() {
-  echo "▶ ٢/٢ إيقاف سيرفر الفحص وحذف بياناته"
+  echo "▶ 2/2 $MSG_DOWN"
   "$STRESS" server down "$PROJECT"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-echo "▶ ١/٢ تشغيل $PROJECT بالمواصفات المختارة (أول مرة: بناء الصورة يأخذ دقائق)"
+echo "▶ 1/2 $MSG_UP"
 "$STRESS" server up "$PROJECT" ${UP[@]+"${UP[@]}"} || exit 1
 SERVER="$("$STRESS" server url "$PROJECT" --root)"
 API="$("$STRESS" server url "$PROJECT")"
@@ -37,5 +47,5 @@ for arg in "$@"; do
   arg="${arg//\{api\}/$API}"
   CMD+=("$arg")
 done
-echo "▶ ٢/٢ الفحص على $SERVER"
+echo "▶ 2/2 $MSG_TEST $SERVER"
 "${CMD[@]}"

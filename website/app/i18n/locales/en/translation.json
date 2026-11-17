@@ -241,7 +241,7 @@
       "stepsTitle": "Load-test your site in four steps",
       "s1": {
         "t": "Open the Performance view",
-        "d": "In the CleanLens sidebar, below <b>Dashboard</b>, <b>Developers</b> and <b>Violations</b>."
+        "d": "In the CleanLens sidebar, right below <b>Dashboard</b>."
       },
       "s2": {
         "d": "The test page opens inside VS Code. The first run installs its Python packages, which takes about a minute."

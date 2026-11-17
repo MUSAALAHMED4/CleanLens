@@ -69,6 +69,13 @@ export STRESS_TOKEN="TOKEN"
 ./stress page --page https://app.site.com/dashboard --api https://api.site.com/v1 --token PROD_TOKEN --replay-api https://dev.api.site.com/v1 --replay-token DEV_TOKEN --levels 10,25,50
 ```
 
+### تسجيل الدخول باسم المستخدم وكلمة المرور
+المتصفح المخفي يفتح صفحة الدخول ويملأ النموذج ويدخل، ثم يفتح الصفحة المطلوبة. الجلسة التي ينشئها الموقع (الكوكي، أو التوكن الذي يضيفه الـ JavaScript في ترويسة Authorization) يستعملها كل المستخدمين الوهميين. كلمة المرور تُقرأ من متغير البيئة فقط، ولا تُطبع ولا تُحفظ:
+```bash
+STRESS_LOGIN_PASSWORD='...' ./stress page --page https://app.example.com/dashboard --login-url https://app.example.com/login --login-user test@example.com --levels 10,25
+```
+الحقول تُكتشف تلقائياً (حقل كلمة المرور، وحقل الاسم أو البريد قبله، وزر الإرسال في نفس النموذج). إن لم تُكتشف حددها: `--login-user-field` و`--login-password-field` و`--login-submit` (محددات CSS). لا يعمل مع التحقق بخطوتين أو CAPTCHA أو الدخول عبر Google / Microsoft.
+
 ### احفظ الطلبات وأعد استعمالها
 التسجيل مرة واحدة:
 ```bash

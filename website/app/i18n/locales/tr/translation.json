@@ -241,7 +241,7 @@
       "stepsTitle": "Sitenizi dört adımda yük testine sokun",
       "s1": {
         "t": "Performance görünümünü açın",
-        "d": "CleanLens kenar çubuğunda, <b>Dashboard</b>, <b>Developers</b> ve <b>Violations</b> görünümlerinin altında."
+        "d": "CleanLens kenar çubuğunda, <b>Dashboard</b> görünümünün hemen altında."
       },
       "s2": {
         "d": "Test sayfası VS Code içinde açılır. İlk çalıştırma Python paketlerini kurar; yaklaşık bir dakika sürer."

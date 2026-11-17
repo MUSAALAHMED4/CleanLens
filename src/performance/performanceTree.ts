@@ -17,7 +17,7 @@ type Node = { kind: "action" | "status" | "reports" | "empty" } | { kind: "repor
 
 const MAX_REPORTS = 30;
 
-/** Sidebar view «الأداء» / Performance: start the stress test UI and browse past reports. */
+/** Sidebar view "Performance": start the stress test page and browse past reports (English, like the other CleanLens views). */
 export class PerformanceProvider implements vscode.TreeDataProvider<Node>, vscode.Disposable {
   private readonly _onDidChangeTreeData = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
@@ -40,9 +40,9 @@ export class PerformanceProvider implements vscode.TreeDataProvider<Node>, vscod
   getTreeItem(node: Node): vscode.TreeItem {
     switch (node.kind) {
       case "action": {
-        const item = new vscode.TreeItem("Run a stress test — فحص الضغط");
+        const item = new vscode.TreeItem("Run a stress test");
         item.iconPath = new vscode.ThemeIcon("pulse");
-        item.tooltip = "How many users can your site / API handle, where it breaks and why.";
+        item.tooltip = "How many users your site or API can take, where it breaks, and why.";
         item.command = { command: "cleanlens.openPerformance", title: "Open" };
         return item;
       }
@@ -56,7 +56,7 @@ export class PerformanceProvider implements vscode.TreeDataProvider<Node>, vscod
         return item;
       }
       case "reports": {
-        const item = new vscode.TreeItem("Reports — التقارير", vscode.TreeItemCollapsibleState.Expanded);
+        const item = new vscode.TreeItem("Reports", vscode.TreeItemCollapsibleState.Expanded);
         item.iconPath = new vscode.ThemeIcon("history");
         return item;
       }

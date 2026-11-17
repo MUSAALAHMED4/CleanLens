@@ -22,6 +22,8 @@ from urllib.parse import urlparse
 
 from aiohttp import web
 
+from .i18n import pick, t
+
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).resolve().parent / "static"
 DATA = Path(os.environ.get("STRESS_DATA_DIR") or ROOT)  # set by the CleanLens extension
@@ -111,14 +113,25 @@ async def run_job(job):
 
 # ── building the command from the form ────────────────────────────────────────
 class Refused(Exception):
-    pass
+    """A form value the page must fix; the message is translated into the page's language."""
+
+    def __init__(self, key, **values):
+        super().__init__(key)
+        self.key, self.values = key, values
+
+    def text(self, lang):
+        return t(lang, self.key, **self.values)
 
 
-def _url(value, name="الرابط"):
+def request_lang(request, form=None):
+    return pick((form or {}).get("lang") or request.headers.get("X-Lang") or request.query.get("lang"))
+
+
+def _url(value, name="f.link"):
     value = (value or "").strip()
     p = urlparse(value)
     if p.scheme not in ("http", "https") or not p.netloc:
-        raise Refused(f"{name} غير صحيح: يجب أن يبدأ بـ http:// أو https://")
+        raise Refused("bad_url", name=name)
     return value
 
 
@@ -130,9 +143,9 @@ def _int_list(text):
     try:
         values = [int(x) for x in str(text).replace("،", ",").split(",") if x.strip()]
     except ValueError:
-        raise Refused("أعداد المستخدمين يجب أن تكون أرقاماً مفصولة بفواصل، مثل 10,50,100")
+        raise Refused("bad_levels")
     if not values or min(values) < 1:
-        raise Refused("اكتب عدد مستخدمين واحداً على الأقل")
+        raise Refused("no_levels")
     return values
 
 
@@ -142,9 +155,9 @@ def load_args(form, targets, cmd):
     find = form.get("mode") == "find"
     if remote:
         if not form.get("confirm_owner"):
-            raise Refused("هذا الفحص على سيرفر خارج جهازك: أكّد أنك تملك الموقع ولديك إذن بفحصه.")
+            raise Refused("confirm_owner")
         if find and not form.get("confirm_break"):
-            raise Refused("«البحث عن الحد» يستمر حتى يتوقف الموقع فعلاً: أكّد أنك تقبل ذلك، أو اختر أعداداً محددة.")
+            raise Refused("confirm_find")
     if find:
         start = int(form.get("start_users") or 10)
         top = int(form.get("max_users") or (500 if remote else 2000))
@@ -152,7 +165,7 @@ def load_args(form, targets, cmd):
     else:
         levels = _int_list(form.get("levels") or "10,50,100")
         if remote and max(levels) > 1000 and not form.get("confirm_break"):
-            raise Refused("أكثر من 1000 مستخدم على سيرفر خارجي: أكّد أنك تقبل أن يتوقف الموقع.")
+            raise Refused("confirm_many")
         cmd += ["--levels", ",".join(map(str, levels))]
     if form.get("ramp"):
         cmd += ["--ramp", str(float(form["ramp"]))]
@@ -217,7 +230,7 @@ def workspace_flows():
 def save_upload(field, allowed):
     name = Path(field.filename or "file").name
     if Path(name).suffix.lower() not in allowed:
-        raise Refused(f"نوع الملف غير مدعوم: {name} (المسموح: {', '.join(allowed)})")
+        raise Refused("bad_file_type", name=name, allowed=", ".join(allowed))
     UPLOADS.mkdir(parents=True, exist_ok=True)
     path = UPLOADS / f"{datetime.now():%Y%m%d_%H%M%S}_{re.sub(r'[^A-Za-z0-9._-]+', '_', name)}"
     path.write_bytes(field.file.read())
@@ -240,42 +253,54 @@ def _number(form, key, label, lo, hi, cast=float):
     try:
         value = cast(form.get(key) or "")
     except ValueError:
-        raise Refused(f"{label}: اكتب رقماً")
+        raise Refused("not_number", label=label)
     if not lo <= value <= hi:
-        raise Refused(f"{label}: بين {lo:g} و{hi:g}")
+        raise Refused("out_of_range", label=label, lo=f"{lo:g}", hi=f"{hi:g}")
     return value
 
 
-def server_args(form):
-    """The project and specs chosen in «مواصفات السيرفر», as ./stress server up options."""
+def server_args(form, lang):
+    """The project and specs chosen in "Server specs", as ./stress server up options."""
     from ..server import list_projects
 
     project = form.get("project", "")
     if project not in {p.name for p in list_projects()}:
-        raise Refused("اختر المشروع الذي يُشغَّل بالمواصفات (أو أضف مشروعاً أولاً)")
+        raise Refused("choose_project")
     spec = form.get("spec", "")
     if spec == "custom":
-        args = ["--cpus", f"{_number(form, 'cpus', 'أنوية المعالج', 0.25, 64):g}",
-                "--memory", f"{_number(form, 'memory_gb', 'الذاكرة', 0.25, 256):g}g",
-                "--workers", str(_number(form, "workers", "العمّال", 1, 64, int)),
-                "--threads", str(_number(form, "threads", "الخيوط لكل عامل", 1, 64, int))]
-        label = f"{args[1]} نواة · {args[3]}"
+        args = ["--cpus", f"{_number(form, 'cpus', 'f.cpus', 0.25, 64):g}",
+                "--memory", f"{_number(form, 'memory_gb', 'f.memory', 0.25, 256):g}g",
+                "--workers", str(_number(form, "workers", "f.workers", 1, 64, int)),
+                "--threads", str(_number(form, "threads", "f.threads", 1, 64, int))]
+        label = t(lang, "spec_cores", cpus=args[1], memory=args[3])
     else:
         if not re.fullmatch(r"[\w-]+", spec) or not (ROOT / "servers" / "specs" / f"{spec}.yaml").is_file():
-            raise Refused("اختر مواصفات السيرفر")
+            raise Refused("choose_spec")
         args, label = ["--spec", spec], spec
     db = form.get("db", "")
+    env = {}
     if db in ("sqlite", "postgres"):
         args += ["--db", db]
-    return project, args + ["--port", str(_free_port())], f"{project} بمواصفات {label}"
+    elif db == "postgres-copy":
+        source = (form.get("pg_source") or "").strip()
+        if source:
+            if not source.startswith(("postgres://", "postgresql://")):
+                raise Refused("bad_pg_url")
+            env["STRESS_PG_SOURCE"] = source  # passed in the environment, never on the command line or the log
+            args += ["--db", "postgres", "--db-copy-from", "env"]
+        else:
+            args += ["--db", "postgres", "--db-copy-from", "project"]
+    return project, args + ["--port", str(_free_port())], t(lang, "with_specs", project=project, label=label), env
 
 
-def build(kind, form, files):
+def build(kind, form, files, lang="en"):
     """The command for the form; with chosen specs it runs inside servers/with-server.sh."""
     if form.get("server_mode") != "spec":
         return build_test(kind, form, files, None)
-    project, up, label = server_args(form)
+    project, up, label, db_env = server_args(form, lang)
     cmd, env, _target = build_test(kind, form, files, True)
+    env.update(db_env)
+    env["STRESS_LANG"] = lang  # the step lines of with-server.sh, shown on the page
     return [str(ROOT / "servers" / "with-server.sh"), project, *up, "--", *cmd], env, label
 
 
@@ -291,7 +316,7 @@ def build_test(kind, form, files, server):
         else:
             urls = [_url(u) for u in raw]
         if not urls:
-            raise Refused("اكتب رابطاً واحداً على الأقل")
+            raise Refused("no_link")
         cmd = [stress, "url", *urls, "-X", form.get("method", "GET")]
         if form.get("token"):
             cmd += ["-H", f"Authorization: Bearer {form['token'].strip()}"]
@@ -299,7 +324,7 @@ def build_test(kind, form, files, server):
             try:
                 json.loads(form["json"])
             except ValueError:
-                raise Refused("البيانات (JSON) غير صحيحة")
+                raise Refused("bad_json")
             cmd += ["--json", form["json"]]
         if form.get("parallel"):
             cmd.append("--parallel")
@@ -310,21 +335,28 @@ def build_test(kind, form, files, server):
         return cmd, env, urls[0]
 
     if kind == "page":
-        page = _url(form.get("page"), "رابط الصفحة")
+        page = _url(form.get("page"), "f.page")
         cmd = [stress, "page", "--page", page]
         login = form.get("login", "none")
         if login == "token" and form.get("token"):
             cmd += ["--token", form["token"].strip()]
         elif login == "cookie" and form.get("cookie"):
             cmd += ["--cookie", form["cookie"].strip()]
+        elif login == "password":
+            user, password = (form.get("login_user") or "").strip(), form.get("login_password") or ""
+            if not user or not password:
+                raise Refused("login_missing")
+            cmd += ["--login-url", _url(form.get("login_url"), "f.loginUrl")]
+            # in the environment, never on the command line or in the page's log
+            env["STRESS_LOGIN_USER"], env["STRESS_LOGIN_PASSWORD"] = user, password
         if form.get("api"):
-            cmd += ["--api", _url(form["api"], "عنوان الواجهة البرمجية")]
+            cmd += ["--api", _url(form["api"], "f.api")]
         if form.get("assets"):
             cmd.append("--include-assets")
         targets = [page] + ([form["api"]] if form.get("api") else [])
         if server:  # recorded once from the page, then the load goes to the started server
             if not form.get("api"):
-                raise Refused("مع مواصفات السيرفر: اكتب «عنوان الواجهة البرمجية» الذي تطلبه الصفحة (في خيارات إضافية)")
+                raise Refused("page_needs_api")
             cmd += ["--replay-api", API]
             targets = ["http://127.0.0.1"]
         cmd = load_args(form, targets, cmd) + ["--out", f"page_{stamp}"]
@@ -337,16 +369,16 @@ def build_test(kind, form, files, server):
             chosen = Path(form.get("flow", ""))
             flow = (chosen if chosen.is_absolute() else ROOT / chosen).resolve()
             if not form.get("flow") or not flow.is_file() or not allowed_flow(flow):
-                raise Refused("اختر ملف رحلة من مشروعك أو من الأمثلة")
+                raise Refused("choose_flow")
             if not flow_info(flow):
-                raise Refused(f"{flow.name} ليس ملف رحلة: يحتاج قائمة steps، وفي كل خطوة url")
+                raise Refused("not_flow", name=flow.name)
         cmd = [stress, "flow", str(flow)]
         target = form.get("base_url", "").strip()
         if server:
             cmd += ["--base-url", API]
             target = "http://127.0.0.1"
         elif target:
-            cmd += ["--base-url", _url(target, "عنوان الموقع")]
+            cmd += ["--base-url", _url(target, "f.site")]
         else:
             import yaml
 
@@ -359,7 +391,7 @@ def build_test(kind, form, files, server):
         cmd = load_args(form, [target] if target else [], cmd) + ["--out", f"flow_{stamp}"]
         return cmd, env, target or flow.name
 
-    raise Refused("نوع فحص غير معروف")
+    raise Refused("unknown_kind")
 
 
 # ── web ───────────────────────────────────────────────────────────────────────
@@ -369,8 +401,12 @@ async def guard(request, handler):
     if host not in LOCAL_HOSTS:
         return web.Response(status=403, text="local only")
     if request.method != "GET" and request.headers.get("X-Token") != TOKEN:
-        return web.json_response({"error": "انتهت صلاحية الصفحة: أعد تحميلها"}, status=403)
+        return web.json_response({"error": t(request_lang(request), "expired")}, status=403)
     return await handler(request)
+
+
+async def logo(_request):
+    return web.FileResponse(STATIC / "logo.png", headers={"Cache-Control": "max-age=86400"})
 
 
 async def index(_request):
@@ -404,8 +440,13 @@ async def options(_request):
         docker_ok = False
     from ..server import list_projects
 
-    projects = [{"name": d.name, "mine": d.parent.resolve() != (ROOT / "servers" / "projects").resolve(),
-                 "api_path": _yaml(d / "server.yaml").get("api_path", "")} for d in list_projects()]
+    projects = []
+    for d in list_projects():
+        prof = _yaml(d / "server.yaml")
+        projects.append({"name": d.name, "mine": d.parent.resolve() != (ROOT / "servers" / "projects").resolve(),
+                         "api_path": prof.get("api_path", ""),
+                         # only whether a local database is configured, never the URL itself
+                         "pg_source": bool((prof.get("postgres") or {}).get("source"))})
     return web.json_response({"specs": specs, "flows": flows, "docker": docker_ok, "projects": projects,
                               "workspace": [str(w) for w in WORKSPACES],
                               "projects_dir": str(DATA / "servers" / "projects")})
@@ -413,15 +454,15 @@ async def options(_request):
 
 async def flow_file(request):
     """Details of a flow file picked with VS Code's file dialog (it must be in the open project)."""
+    lang = request_lang(request)
     path = Path((await request.json()).get("path", "")).resolve()
     if not path.is_absolute() or not path.is_file():
-        return web.json_response({"error": "الملف غير موجود"}, status=404)
+        return web.json_response({"error": t(lang, "file_missing")}, status=404)
     if not in_workspace(path):
-        return web.json_response({"error": "اختر ملفاً من داخل المشروع المفتوح في VS Code"}, status=400)
+        return web.json_response({"error": t(lang, "outside_project")}, status=400)
     info = flow_info(path)
     if not info:
-        return web.json_response({"error": f"{path.name} ليس ملف رحلة: يحتاج قائمة steps، وفي كل خطوة url"},
-                                 status=400)
+        return web.json_response({"error": t(lang, "not_flow", name=path.name)}, status=400)
     ws = next(w for w in WORKSPACES if w == path or w in path.parents)
     return web.json_response({"path": str(path), "label": str(path.relative_to(ws)), "source": "project", **info})
 
@@ -429,7 +470,7 @@ async def flow_file(request):
 async def start(request):
     global JOB
     if JOB and JOB.status == "running":
-        return web.json_response({"error": "يوجد فحص يعمل الآن: انتظره أو أوقفه أولاً"}, status=409)
+        return web.json_response({"error": t(request_lang(request), "busy")}, status=409)
     form, files = {}, {}
     if request.content_type.startswith("multipart/"):
         reader = await request.post()
@@ -442,12 +483,13 @@ async def start(request):
     else:
         form = await request.json()
     kind = form.get("kind", "")
+    lang = request_lang(request, form)
     try:
-        cmd, env, target = build(kind, form, files)
+        cmd, env, target = build(kind, form, files, lang)
     except Refused as why:
-        return web.json_response({"error": str(why)}, status=400)
+        return web.json_response({"error": why.text(lang)}, status=400)
     except (ValueError, TypeError):
-        return web.json_response({"error": "قيمة غير صحيحة في أحد الحقول"}, status=400)
+        return web.json_response({"error": t(lang, "bad_value")}, status=400)
     JOB = Job(kind, target, cmd, env)
     asyncio.get_running_loop().create_task(run_job(JOB))
     return web.json_response({"id": JOB.id})
@@ -536,13 +578,13 @@ def main():
     args = ap.parse_args()
     app = web.Application(middlewares=[guard], client_max_size=200 * 1024 ** 2)
     app.add_routes([
-        web.get("/", index), web.get("/api/options", options), web.post("/api/start", start), web.post("/api/flow-file", flow_file),
+        web.get("/", index), web.get("/logo.png", logo), web.get("/api/options", options), web.post("/api/start", start), web.post("/api/flow-file", flow_file),
         web.get("/api/job", job_state), web.post("/api/stop", stop), web.get("/api/reports", reports),
         web.get("/reports/{name}", report_file), web.get("/api/server", server_status),
         web.post("/api/server/down", server_down),
     ])
     url = f"http://127.0.0.1:{args.port}/"
-    print(f"واجهة الفحص: {url}   (على هذا الجهاز فقط — Ctrl+C للإيقاف)", flush=True)
+    print(f"Stress test page: {url}   (this machine only — Ctrl+C to stop)", flush=True)
     if not args.no_open:
         import threading
 

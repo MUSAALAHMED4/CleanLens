@@ -30,12 +30,13 @@ tutulur; eklenti güncellemelerinden sonra da kalır ve projenize asla dokunmaz.
    kurulurken bir bildirim görünür.
 3. Test sayfası VS Code içinde açılır. **Neyi test edeceğinizi** seçin,
    ayrıntıları doldurun, **kaç kullanıcı** olacağını seçin ve
-   **Testi başlat** (ابدأ الفحص) düğmesine basın.
+   **Testi başlat** düğmesine basın.
 4. İlerlemeyi canlı izleyin: her yük seviyesi, başarı oranı, yanıt süresi ve
-   bir karar. Bittiğinde **Raporu aç** (افتح التقرير) düğmesine basın.
+   bir karar. Bittiğinde **Raporu aç** düğmesine basın.
 
-> Test sayfasının kendisi Arapçadır. Bu kılavuz her düğmenin Türkçe anlamını ve
-> ardından sayfadaki etiketini verir.
+> Test sayfası VS Code'un görüntüleme dilini (varsayılan İngilizce, Arapça veya
+> Türkçe) ve açık ya da koyu temasını izler. Kenar çubuğundaki Performance
+> görünümü, diğer CleanLens görünümleri gibi İngilizcedir.
 
 Aynı sayfa tarayıcınızda da çalışır: Performance görünümünün üstündeki
 **Open in browser** düğmesi.
@@ -45,8 +46,8 @@ Aynı sayfa tarayıcınızda da çalışır: Performance görünümünün üstü
 | Seçenek | Ne zaman kullanılır |
 |---|---|
 | **Bir web sitesi veya bağlantı** | Herkese açık bir sayfa veya bir API uç noktası. En hızlısı: bir veya daha fazla bağlantı yapıştırıp başlayın. GET, POST, JSON gövdesi ve Bearer token desteklenir. |
-| **Giriş sonrası bir sayfa** | Bir panel veya oturum gerektiren herhangi bir sayfa. Sayfayı gizli bir tarayıcıda açar, sayfanın yaptığı her isteği kaydeder ve sonra birçok kullanıcı birlikte açmış gibi tekrarlar. Token veya oturum çerezi ile giriş yapılır. |
-| **Dosyadan bir kullanıcı yolculuğu** | `.yaml` veya `.json` dosyasına yazılmış adımlar (giriş → gezinme → dosyalarla form gönderme…); her adım bir öncekinin döndürdüğünü kullanır. Sayfa **VS Code'da açık projede** bulduğu akış dosyalarını listeler; **Projeden dosya seç** (اختر ملفاً من المشروع) VS Code'un dosya penceresini orada açar. Hazır örnekler de listelenir. |
+| **Giriş sonrası bir sayfa** | Bir panel veya oturum gerektiren herhangi bir sayfa. Sayfayı gizli bir tarayıcıda açar, sayfanın yaptığı her isteği kaydeder ve sonra birçok kullanıcı birlikte açmış gibi tekrarlar. Token, oturum çerezi veya **kullanıcı adı ve parola** ile giriş yapılır: gizli bir tarayıcı sitenin giriş formunu doldurur, ardından tüm sanal kullanıcılar bu oturumu kullanır (bir test hesabı kullanın; yalnızca sıradan giriş formları, iki adımlı doğrulama, CAPTCHA veya Google / Microsoft girişi değil; parola asla kaydedilmez ve günlüğe yazılmaz). |
+| **Dosyadan bir kullanıcı yolculuğu** | `.yaml` veya `.json` dosyasına yazılmış adımlar (giriş → gezinme → dosyalarla form gönderme…); her adım bir öncekinin döndürdüğünü kullanır. Sayfa **VS Code'da açık projede** bulduğu akış dosyalarını listeler; **Projeden dosya seç** VS Code'un dosya penceresini orada açar. Hazır örnekler de listelenir. |
 
 ### Kaç kullanıcı
 
@@ -58,23 +59,28 @@ Aynı sayfa tarayıcınızda da çalışır: Performance görünümünün üstü
 
 ### Sunucu özellikleri
 
-Test sayfasının 3. kartı (مواصفات السيرفر) yükü hangi sunucunun alacağını belirler:
+Test sayfasının 3. kartı (**Sunucu özellikleri**) yükü hangi sunucunun alacağını belirler:
 
 | Seçenek | Ne olur |
 |---|---|
-| **Sunucu olduğu gibi** (السيرفر كما هو) | Yazdığınız bağlantılar, şu an onları çalıştıran makinede doğrudan test edilir. |
-| **Projemi seçtiğim özelliklerle çalıştır** (شغّل مشروعي بمواصفات أحددها) | Projeniz Docker'da seçtiğiniz CPU, bellek ve worker sınırlarıyla başlar, test edilir; sonunda sunucu ve verileri silinir, testi durdursanız bile. |
+| **Sunucu olduğu gibi** | Yazdığınız bağlantılar, şu an onları çalıştıran makinede doğrudan test edilir. |
+| **Projemi seçtiğim özelliklerle çalıştır** | Projeniz Docker'da seçtiğiniz CPU, bellek ve worker sınırlarıyla başlar, test edilir; sonunda sunucu ve verileri silinir, testi durdursanız bile. |
 
 Seçilen özelliklerle sayılar dizüstü bilgisayarınızın değil, **gerçek
 sunucunuz boyutundaki bir sunucunun** sonuçlarıdır; "küçük paket yeter mi, orta
 mı gerekir?" sorusunu aynı testi ikisinde çalıştırarak yanıtlarsınız.
 
 - **Özellikler:** hazır bir boyut (küçük, orta, büyük, canlı ortam) veya
-  **özel özellikler** (مواصفات أحددها): CPU çekirdeği, GB cinsinden bellek,
+  **Kendi özelliklerim**: CPU çekirdeği, GB cinsinden bellek,
   worker ve worker başına thread. Veritabanı SQLite (yerel veritabanınızın bir
-  kopyası) veya boş bir PostgreSQL olabilir.
+  kopyası), boş bir PostgreSQL veya **PostgreSQL (yerel veritabanımın kopyası)**
+  olabilir: yerel veritabanınız olduğu gibi, yalnızca okunarak kopyalanır (asıl
+  veri hiç değişmez) ve test sunucusuyla birlikte silinir. Adresini sayfaya
+  yazın (`postgresql://user:password@localhost:5432/mydb`) veya projenin
+  `server.yaml` dosyasında `postgres.source` olarak bir kez ayarlayın. Adres
+  günlüğe asla yazılmaz.
 - **Proje:** bir kez `server.yaml` içinde tanımlanır (nasıl derlendiği, başlatma
-  komutu, portu, veritabanı). Sayfada **Proje ekle** (أضف مشروعاً) düğmesine
+  komutu, portu, veritabanı). Sayfada **Proje ekle** düğmesine
   basın veya **CleanLens: Add Stress Test Project** komutunu çalıştırın:
   CleanLens dosyayı bir şablondan oluşturup açar. `context` değerini projenizin
   klasörü yapın ve başlatma komutunu düzenleyin. Projeleriniz eklentinin
@@ -125,7 +131,7 @@ Arapçasını ve ham `.json` dosyasını yazar.
   ettiğinize dair ikinci bir onay ister.
 - Canlı ortam yerine staging'i tercih edin. Canlı ortamda küçük seviyelerle
   başlayın ve yoğun saatlerin dışında çalıştırın.
-- Aynı anda tek test çalışır. **Testi durdur** (أوقف الفحص) onu güvenle durdurur.
+- Aynı anda tek test çalışır. **Testi durdur** onu güvenle durdurur.
 
 ## Komutlar
 
@@ -147,7 +153,7 @@ Arapçasını ve ham `.json` dosyasını yazar.
 | Başlattıktan hemen sonra "stress-service exited" | `python3` yok veya çok eski. Python 3.9+ kurup tekrar deneyin. Ayrıntılar **Show Stress Test Log** içinde. |
 | İlk başlatma uzun sürüyor | Python paketlerini kuruyor. Sonraki başlatmalar bir saniye sürer. |
 | "No Chromium found" (giriş sonrası sayfa) | Google Chrome kurun. |
-| Sunucu özelliklerinde "Docker çalışmıyor" | Docker Desktop'ı başlatın, ardından **Listeyi yenile** (تحديث القائمة) düğmesine basın. |
+| Sunucu özelliklerinde "Docker çalışmıyor" | Docker Desktop'ı başlatın, ardından **Listeyi yenile** düğmesine basın. |
 | "The server did not come up" | Projenin konteyneri başlarken durdu: sayfadaki günlük nedenini gösterir (çoğunlukla `server.yaml` içindeki başlatma komutu veya `context`). |
 | Her seviye bağlantı hatalarıyla hemen başarısız | Adres yanlış veya sunucu kapalı: önce bağlantıyı tarayıcıda açın. |
 | Uzak bir site düşük seviyelerde `429` ile başarısız | Hız sınırı tek adresten gelen tekrarlı istekleri engelliyor. Daha yüksek sınırlı bir staging kopyasını test edin. |

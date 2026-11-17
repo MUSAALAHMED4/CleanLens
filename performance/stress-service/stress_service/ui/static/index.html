@@ -1,126 +1,165 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>فحص الضغط</title>
+<title>CleanLens · Stress test</title>
+<link rel="icon" href="/logo.png">
 <style>
-/* ds-allow-hardcode: a standalone single-file page served by ./stress ui (no shared design system to draw from); every colour is a token on :root, the remaining values are this page's own spacing and type scale. */
-/* scale: every size this page uses, in one place */
+/* ds-allow-hardcode: a standalone single-file page served by ./stress ui (inside the CleanLens VS Code panel or a browser). It shares the CleanLens landing page identity: the same colour tokens (light + dark), lens accent, pill buttons and tabs, rounded glass cards and font families. Every colour is a token on :root; the remaining values are this page's own spacing and type scale. */
 :root{
-  --on-bad:#ffffff; --pulse:1.2s;
-  --px-1:1px; --px-2:2px; --px-3:3px; --px-4:4px; --px-5:5px; --px-6:6px; --px-8:8px; --px-9:9px; --px-10:10px; --px-11:11px; --px-12:12px; --px-12_5:12.5px; --px-13:13px; --px-13_5:13.5px; --px-14:14px; --px-15:15px; --px-16:16px; --px-18:18px; --px-20:20px; --px-22:22px; --px-24:24px; --px-30:30px; --px-60:60px; --px-70:70px; --px-180:180px; --px-200:200px; --px-210:210px; --px-220:220px; --px-320:320px; --px-600:600px; --px-999:999px; --px-1040:1040px;
-  --bg:#f6f6f3; --card:#ffffff; --fg:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc; --soft:#f0f0ea;
-  --accent:#1f6f5c; --accent-fg:#ffffff; --accent-soft:#e3f1ec;
-  --ok:#1f8a4c; --warn:#a8670f; --bad:#c53030; --ok-soft:#e5f4ea; --warn-soft:#fbf0dc; --bad-soft:#fbe7e7;
-  --radius:var(--px-12); --shadow:0 var(--px-1) var(--px-2) rgba(0,0,0,.04),0 var(--px-4) var(--px-16) rgba(0,0,0,.04);
+  --ink:#F5F7FB; --panel:#FFFFFF; --panel-2:#EEF2F9; --line:#D6DCE8; --fg:#0E1526; --muted:#556081;
+  --lens:#087A70; --lens-dim:#087A701A; --on-lens:#FFFFFF;
+  --ok:#2F7A1F; --ok-dim:#3B8A251A; --warn:#8A5A00; --warn-dim:#A86A001A; --bad:#B42318; --bad-dim:#C8283A14; --on-bad:#FFFFFF;
+  --card:#FFFFFF; --well:#F0F3F9; --tint:#0E152608; --shadow:0 1px 2px #1A234014,0 12px 32px -18px #1A234040;
+  --f-display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,"Segoe UI",Roboto,Tahoma,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:14px; --r-lg:24px; --pulse:1.2s;
+  --px-1:1px; --px-2:2px; --px-4:4px; --px-6:6px; --px-8:8px; --px-10:10px; --px-12:12px; --px-14:14px; --px-16:16px; --px-18:18px; --px-20:20px; --px-22:22px; --px-24:24px; --px-28:28px; --px-32:32px; --px-40:40px; --px-80:80px; --px-200:200px; --px-220:220px; --px-320:320px; --px-999:999px; --px-1040:1040px;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#141413; --card:#1d1d1b; --fg:#ececE8; --muted:#9a9a94; --line:#33332f; --soft:#252522;
-    --accent:#5cc2a6; --accent-fg:#0f1f1a; --accent-soft:#1d332c;
-    --ok:#4cc38a; --warn:#e0a84a; --bad:#f06a6a; --ok-soft:#18301f; --warn-soft:#33281a; --bad-soft:#3a1d1d;
-    --shadow:none;
-  }
+:root[data-theme="dark"]{
+  --ink:#090D19; --panel:#111829; --panel-2:#161F36; --line:#26304D; --fg:#E9EDF8; --muted:#939DBE;
+  --lens:#6FE3D6; --lens-dim:#6FE3D622; --on-lens:#052523;
+  --ok:#A6E48F; --ok-dim:#A6E48F1F; --warn:#FFD166; --warn-dim:#FFD1661F; --bad:#FF6B7D; --bad-dim:#FF6B7D1F; --on-bad:#2A0A0F;
+  --card:#0F1628; --well:#070B15; --tint:#FFFFFF08; --shadow:none;
+  color-scheme:dark;
 }
+:root[lang="ar"]{--f-body:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:var(--px-15)/1.7 "Segoe UI",Tahoma,system-ui,sans-serif}
-header{background:var(--card);border-bottom:var(--px-1) solid var(--line)}
-.wrap{max-width:var(--px-1040);margin:0 auto;padding:0 var(--px-16)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:var(--px-12);padding:var(--px-14) 0;flex-wrap:wrap}
-h1{font-size:var(--px-20);margin:0}
-.sub{color:var(--muted);font-size:var(--px-13)}
-.group-label{flex-basis:100%;color:var(--muted);font-size:var(--px-13);font-weight:600;margin-top:var(--px-4)}
-.badge{font-size:var(--px-12);padding:var(--px-4) var(--px-10);border-radius:var(--px-999);background:var(--soft);color:var(--muted);white-space:nowrap}
-.badge.on{background:var(--accent-soft);color:var(--accent)}
-nav{display:flex;gap:var(--px-4)}
-nav button{background:none;border:0;border-bottom:var(--px-3) solid transparent;padding:var(--px-10) var(--px-14);font:inherit;color:var(--muted);cursor:pointer}
-nav button.active{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
-main{padding:var(--px-20) 0 var(--px-60)}
-section.view{display:none}
-section.view.active{display:block}
-.card{background:var(--card);border:var(--px-1) solid var(--line);border-radius:var(--radius);padding:var(--px-18);margin-bottom:var(--px-16);box-shadow:var(--shadow)}
-.card h2{font-size:var(--px-16);margin:0 0 var(--px-4)}
-.card .hint{color:var(--muted);font-size:var(--px-13);margin:0 0 var(--px-14)}
-.step{display:inline-flex;align-items:center;justify-content:center;width:var(--px-24);height:var(--px-24);border-radius:50%;background:var(--accent);color:var(--accent-fg);font-size:var(--px-13);font-weight:700;margin-left:var(--px-8)}
-.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-210),1fr));gap:var(--px-10)}
-.kind{border:var(--px-2) solid var(--line);border-radius:var(--px-10);padding:var(--px-14);cursor:pointer;background:var(--card);text-align:right;font:inherit;color:inherit}
-.kind:hover{border-color:var(--accent)}
-.kind.active{border-color:var(--accent);background:var(--accent-soft)}
-.kind b{display:block;font-size:var(--px-15);margin-bottom:var(--px-4)}
-.kind span{color:var(--muted);font-size:var(--px-13)}
-.field{margin-bottom:var(--px-14)}
-.field label{display:block;font-weight:600;margin-bottom:var(--px-4)}
-.field small{display:block;color:var(--muted);font-size:var(--px-12_5);margin-top:var(--px-4)}
-input[type=text],input[type=number],input[type=url],input[type=password],select,textarea{
-  width:100%;padding:var(--px-9) var(--px-11);border:var(--px-1) solid var(--line);border-radius:var(--px-8);background:var(--card);color:var(--fg);font:inherit}
-textarea{min-height:var(--px-70);direction:ltr;text-align:left}
+body{margin:0;background:var(--ink);color:var(--fg);font:var(--px-16)/1.7 var(--f-body)}
+a{color:inherit}
+:focus-visible{outline:var(--px-2) solid var(--lens);outline-offset:var(--px-2);border-radius:var(--px-6)}
+.wrap{max-width:var(--px-1040);margin-inline:auto;padding-inline:var(--px-16)}
+.ltr{direction:ltr;unicode-bidi:isolate}
+code,.mono{font-family:var(--f-mono);font-size:.9em}
+
+/* header: same brand row and pill tabs as the landing page */
+header{padding-block:var(--px-18) var(--px-8)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--px-12);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:var(--px-10);font:800 1.1rem var(--f-display);direction:ltr}
+.brand img{width:var(--px-28);height:var(--px-28)}
+.eyebrow{font:500 .74rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lens);direction:ltr;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:var(--px-8);padding:var(--px-6) var(--px-14);border-radius:var(--px-999);border:var(--px-1) solid var(--line);background:var(--tint);font-size:.82rem;color:var(--muted);white-space:nowrap}
+.chip i{width:var(--px-8);height:var(--px-8);border-radius:50%;background:var(--muted)}
+.chip.on{color:var(--lens);border-color:var(--lens)} .chip.on i{background:var(--lens)}
+.intro{margin-block:var(--px-18) var(--px-14)}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:800}
+.lead{color:var(--muted);margin:var(--px-6) 0 0;max-width:60ch}
+.tabs{display:inline-flex;padding:var(--px-4);border-radius:var(--px-999);border:var(--px-1) solid var(--line);background:var(--card);gap:var(--px-4);margin-top:var(--px-16)}
+.tabs button{border:0;background:none;color:var(--muted);font:600 .92rem var(--f-body);padding:var(--px-8) var(--px-18);border-radius:var(--px-999);cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.active{background:var(--lens);color:var(--on-lens)}
+main{padding-block:var(--px-12) var(--px-80)}
+section.view{display:none} section.view.active{display:block}
+
+/* cards and steps */
+.card{background:var(--card);border:var(--px-1) solid var(--line);border-radius:var(--r-lg);padding:var(--px-22);margin-bottom:var(--px-16);box-shadow:var(--shadow)}
+.card h2{font-size:1.08rem;font-weight:700;display:flex;align-items:center;gap:var(--px-10)}
+.card .hint{color:var(--muted);font-size:.9rem;margin:var(--px-4) 0 var(--px-16)}
+.step{display:inline-grid;place-items:center;width:var(--px-28);height:var(--px-28);border-radius:50%;border:var(--px-1) solid var(--lens);color:var(--lens);font:600 .85rem var(--f-mono);flex:none}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-220),1fr));gap:var(--px-12)}
+.kind{display:grid;grid-template-columns:auto 1fr;gap:var(--px-6) var(--px-12);align-items:start;border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-16);cursor:pointer;background:var(--card);text-align:start;font:inherit;color:inherit;transition:border-color .15s,background .15s}
+.kind:hover{border-color:var(--lens)}
+.kind.active{border-color:var(--lens);background:var(--lens-dim)}
+.kind svg{grid-row:span 2;color:var(--lens);margin-top:var(--px-2)}
+.kind b{font-size:1rem}
+.kind span{color:var(--muted);font-size:.86rem;line-height:1.55}
+
+/* fields */
+.field{margin-bottom:var(--px-16)}
+.field > label,.label{display:block;font-weight:600;margin-bottom:var(--px-6)}
+.field small,.help{display:block;color:var(--muted);font-size:.84rem;margin-top:var(--px-6)}
+input[type=text],input[type=number],input[type=url],input[type=password],textarea{
+  width:100%;padding:var(--px-10) var(--px-12);border:var(--px-1) solid var(--line);border-radius:var(--px-10);background:var(--panel);color:var(--fg);font:inherit}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
+textarea{min-height:var(--px-80);direction:ltr;text-align:left;font-family:var(--f-mono);font-size:.9rem}
 input[type=url],input.ltr{direction:ltr;text-align:left}
-input:focus,select:focus,textarea:focus{outline:var(--px-2) solid var(--accent);outline-offset:var(--px-1);border-color:transparent}
+input:focus,textarea:focus{outline:var(--px-2) solid var(--lens);outline-offset:0;border-color:transparent}
+input[type=radio],input[type=checkbox]{accent-color:var(--lens)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-200),1fr));gap:var(--px-12)}
 .choice{display:flex;gap:var(--px-10);flex-wrap:wrap}
-.choice label{display:flex;align-items:flex-start;gap:var(--px-8);border:var(--px-1) solid var(--line);border-radius:var(--px-8);padding:var(--px-10) var(--px-12);cursor:pointer;flex:1;min-width:var(--px-220);font-weight:400}
-.choice label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
-.choice input{margin-top:var(--px-5)}
-.choice.small label{min-width:0;flex:0 1 auto;padding:var(--px-6) var(--px-12)}
+.choice label{display:flex;align-items:flex-start;gap:var(--px-8);border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-12) var(--px-14);cursor:pointer;flex:1;min-width:var(--px-220);font-weight:400;background:var(--card)}
+.choice label:hover{border-color:var(--lens)}
+.choice label:has(input:checked){border-color:var(--lens);background:var(--lens-dim)}
+.choice input{margin-top:var(--px-6)}
+.choice.small label{min-width:0;flex:0 1 auto;padding:var(--px-6) var(--px-14);border-radius:var(--px-999)}
+.sub{color:var(--muted);font-size:.86rem}
+.group-label{flex-basis:100%;color:var(--muted);font:600 .74rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;margin-top:var(--px-4)}
 .check{display:flex;gap:var(--px-8);align-items:flex-start;margin:var(--px-8) 0;font-weight:400}
-.check input{margin-top:var(--px-5)}
-details{border-top:var(--px-1) solid var(--line);margin-top:var(--px-6);padding-top:var(--px-10)}
-summary{cursor:pointer;color:var(--accent);font-weight:600}
-.danger{border:var(--px-1) solid var(--bad);background:var(--bad-soft);border-radius:var(--px-10);padding:var(--px-12) var(--px-14);margin:var(--px-6) 0 var(--px-14)}
+.check input{margin-top:var(--px-6)}
+details{border-top:var(--px-1) solid var(--line);margin-top:var(--px-8);padding-top:var(--px-12)}
+summary{cursor:pointer;color:var(--lens);font-weight:600;width:fit-content}
+.note{background:var(--well);border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-12) var(--px-16);font-size:.88rem;color:var(--muted);margin-top:var(--px-12)}
+.danger{border:var(--px-1) solid var(--bad);background:var(--bad-dim);border-radius:var(--r);padding:var(--px-14) var(--px-16);margin:var(--px-4) 0 var(--px-16)}
 .danger b{color:var(--bad)}
-.note{background:var(--soft);border-radius:var(--px-10);padding:var(--px-10) var(--px-14);font-size:var(--px-13_5);color:var(--muted);margin-bottom:var(--px-14)}
+
+/* buttons: the landing page's pill buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--px-8);border-radius:var(--px-999);padding:var(--px-10) var(--px-22);font:600 .95rem var(--f-body);text-decoration:none;border:var(--px-1) solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+.btn-lens{background:var(--lens);color:var(--on-lens)}
+.btn-lens:hover{transform:translateY(calc(-1 * var(--px-1)));box-shadow:0 var(--px-10) var(--px-28) calc(-1 * var(--px-10)) var(--lens)}
+.btn-ghost{border-color:var(--line);color:var(--fg);background:var(--card)}
+.btn-ghost:hover{border-color:var(--lens);color:var(--lens)}
+.btn-stop{background:var(--bad);color:var(--on-bad)}
+.btn-xl{padding:var(--px-12) var(--px-32);font-size:1.02rem}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .actions{display:flex;gap:var(--px-10);align-items:center;flex-wrap:wrap}
-button.primary,button.secondary,a.primary{border:0;border-radius:var(--px-10);padding:var(--px-11) var(--px-22);font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
-button.primary,a.primary{background:var(--accent);color:var(--accent-fg)}
-button.secondary{background:var(--soft);color:var(--fg)}
-button.stop{background:var(--bad);color:var(--on-bad)}
-button:disabled{opacity:.5;cursor:not-allowed}
 .error{color:var(--bad);font-weight:600}
-code.cmd{display:block;direction:ltr;text-align:left;background:var(--soft);border-radius:var(--px-8);padding:var(--px-10);font-size:var(--px-12_5);white-space:pre-wrap;word-break:break-all;margin-top:var(--px-10)}
+/* the start button stays reachable at the bottom of the form */
+.dock{position:sticky;bottom:0;z-index:2;padding-block:var(--px-14);background:linear-gradient(to bottom,transparent,var(--ink) 35%)}
+
+/* current test */
 .status{display:flex;align-items:center;gap:var(--px-12);flex-wrap:wrap}
 .dot{width:var(--px-12);height:var(--px-12);border-radius:50%;background:var(--muted)}
-.dot.running{background:var(--accent);animation:pulse var(--pulse) infinite}
+.dot.running{background:var(--lens);animation:pulse var(--pulse) infinite}
 .dot.done{background:var(--ok)} .dot.failed,.dot.stopped{background:var(--bad)}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion: reduce){.dot.running{animation:none}}
-.big{font-size:var(--px-18);font-weight:700}
+@media (prefers-reduced-motion: reduce){.dot.running{animation:none}.btn{transition:none}}
+.big{font:700 1.2rem var(--f-display)}
+.target{direction:ltr;unicode-bidi:isolate;margin:var(--px-6) 0 0}
+.now{margin:var(--px-10) 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-200),1fr));gap:var(--px-10);margin:var(--px-14) 0}
+.tile{background:var(--well);border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-14)}
+.tile .l{color:var(--muted);font-size:.84rem}
+.tile .v{font:700 1.6rem var(--f-display)}
+.tile.ok .v{color:var(--ok)} .tile.bad .v{color:var(--bad)}
 table{width:100%;border-collapse:collapse}
-th,td{padding:var(--px-8) var(--px-10);border-bottom:var(--px-1) solid var(--line);text-align:right;white-space:nowrap}
-th{color:var(--muted);font-size:var(--px-12_5);font-weight:600}
+th,td{padding:var(--px-10) var(--px-12);border-bottom:var(--px-1) solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--muted);font:600 .74rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
 .num{font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
-.pill{font-size:var(--px-12_5);font-weight:700;padding:var(--px-3) var(--px-10);border-radius:var(--px-999)}
-.pill.PASS{background:var(--ok-soft);color:var(--ok)} .pill.WARN{background:var(--warn-soft);color:var(--warn)} .pill.FAIL{background:var(--bad-soft);color:var(--bad)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-180),1fr));gap:var(--px-10);margin:var(--px-12) 0}
-.tile{background:var(--soft);border-radius:var(--px-10);padding:var(--px-12)}
-.tile .l{color:var(--muted);font-size:var(--px-12_5)}
-.tile .v{font-size:var(--px-22);font-weight:700}
-.tile.ok .v{color:var(--ok)} .tile.bad .v{color:var(--bad)}
-pre.log{direction:ltr;text-align:left;background:var(--soft);border-radius:var(--px-8);padding:var(--px-10);max-height:var(--px-320);overflow:auto;font-size:var(--px-12);white-space:pre-wrap}
-.empty{color:var(--muted);text-align:center;padding:var(--px-30)}
+.pill{font-size:.8rem;font-weight:700;padding:var(--px-2) var(--px-10);border-radius:var(--px-999)}
+.pill.PASS{background:var(--ok-dim);color:var(--ok)} .pill.WARN{background:var(--warn-dim);color:var(--warn)} .pill.FAIL{background:var(--bad-dim);color:var(--bad)}
+code.cmd{display:block;direction:ltr;text-align:left;background:var(--well);border-radius:var(--px-10);padding:var(--px-12);font-size:.8rem;white-space:pre-wrap;word-break:break-all;margin-top:var(--px-12)}
+pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) solid var(--line);border-radius:var(--px-10);padding:var(--px-12);max-height:var(--px-320);overflow:auto;font:.78rem/1.6 var(--f-mono);white-space:pre-wrap}
+.empty{color:var(--muted);text-align:center;padding:var(--px-32)}
 .rep{display:flex;justify-content:space-between;gap:var(--px-12);align-items:flex-start;flex-wrap:wrap}
-.rep .meta{color:var(--muted);font-size:var(--px-13);direction:ltr;text-align:right}
+.rep .meta{color:var(--muted);font-size:.86rem;direction:ltr;unicode-bidi:isolate}
+.verdict{margin:0} .wrap-cell{white-space:normal}
+/* Arabic letters must stay joined: no letter spacing, uppercase or monospace on Arabic labels */
+:root[lang="ar"] .eyebrow,:root[lang="ar"] .group-label,:root[lang="ar"] th{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:.82rem}
 .hidden{display:none !important}
 .mt{margin-top:var(--px-12)} .mt-s{margin-top:var(--px-6)}
-.target{direction:ltr;text-align:right;margin:var(--px-6) 0 0} .now{margin:var(--px-10) 0 0}
-@media (max-width:var(--px-600)){.choice label{min-width:100%}}
+@media (max-width:600px){.choice label{min-width:100%}.card{padding:var(--px-16)}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>فحص الضغط</h1>
-        <div class="sub">كم مستخدماً يتحمل موقعك في نفس اللحظة، ومتى يتوقف، ولماذا</div>
-      </div>
-      <span id="srv" class="badge">لا يوجد سيرفر فحص يعمل</span>
+    <div class="bar">
+      <div class="brand"><img src="/logo.png" alt="" width="28" height="28">CleanLens <span class="eyebrow" data-i="eyebrow">Stress test</span></div>
+      <span id="srv" class="chip"><i></i><span data-i="srv.none">No test server running</span></span>
     </div>
-    <nav>
-      <button data-view="new" class="active">فحص جديد</button>
-      <button data-view="job">الفحص الحالي</button>
-      <button data-view="reports">التقارير</button>
+    <div class="intro">
+      <h1 data-i="title">How many users can your site take?</h1>
+      <p class="lead" data-i="subtitle">Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button data-view="new" class="active" data-i="nav.new">New test</button>
+      <button data-view="job" data-i="nav.job">Current test</button>
+      <button data-view="reports" data-i="nav.reports">Reports</button>
     </nav>
   </div>
 </header>
@@ -132,115 +171,140 @@ pre.log{direction:ltr;text-align:left;background:var(--soft);border-radius:var(-
 <form id="form" autocomplete="off">
 
   <div class="card">
-    <h2><span class="step">1</span>ماذا تريد أن تفحص؟</h2>
-    <p class="hint">اختر الأقرب لما تريد. يمكنك تغيير اختيارك في أي وقت.</p>
+    <h2><span class="step">1</span><span data-i="s1.title">What do you want to test?</span></h2>
+    <p class="hint" data-i="s1.hint">Pick the closest match. You can change it any time.</p>
     <div class="kinds">
-      <button type="button" class="kind active" data-kind="url"><b>موقع أو رابط</b><span>صفحة عامة أو رابط API. الأسرع: تكتب الرابط وتبدأ.</span></button>
-      <button type="button" class="kind" data-kind="page"><b>صفحة بعد تسجيل الدخول</b><span>مثل لوحة التحكم. يفتح الصفحة كأنه متصفح ويكرر كل ما تطلبه.</span></button>
-      <button type="button" class="kind" data-kind="flow"><b>رحلة مستخدم من ملف</b><span>خطوات مكتوبة مسبقاً: دخول، تصفح، إرسال… لأي مشروع.</span></button>
+      <button type="button" class="kind active" data-kind="url">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        <b data-i="kind.url.t">A website or link</b><span data-i="kind.url.d">A public page or an API link. The fastest: write the link and start.</span></button>
+      <button type="button" class="kind" data-kind="page">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg>
+        <b data-i="kind.page.t">A page after login</b><span data-i="kind.page.d">Like a dashboard. Opens the page like a browser and repeats everything it requests.</span></button>
+      <button type="button" class="kind" data-kind="flow">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4M17 14a4 4 0 0 1-4 4H7"/></svg>
+        <b data-i="kind.flow.t">A user journey from a file</b><span data-i="kind.flow.d">Steps written in advance: log in, browse, submit… for any project.</span></button>
     </div>
   </div>
 
   <div class="card">
-    <h2><span class="step">2</span>التفاصيل</h2>
+    <h2><span class="step">2</span><span data-i="s2.title">Details</span></h2>
+    <p class="hint" data-i="s2.hint">Only what the test needs. Everything else has a sensible default.</p>
 
     <!-- url -->
     <div data-for="url">
       <div class="field">
-        <label for="urls">الرابط</label>
+        <label for="urls" data-i="url.label">Link</label>
         <textarea id="urls" name="urls" placeholder="https://example.com/"></textarea>
-        <small>رابط واحد، أو أكثر كل واحد في سطر. كل مستخدم وهمي يفتح كل الروابط.</small>
+        <small data-i="url.help">One link, or several, one per line. Every virtual user opens all the links.</small>
       </div>
       <details>
-        <summary>خيارات إضافية (اختياري)</summary>
+        <summary data-i="more">More options (optional)</summary>
         <div class="row mt">
           <div class="field">
-            <label>نوع الطلب</label>
+            <span class="label" data-i="method.label">Request type</span>
             <div class="choice small">
               <label><input type="radio" name="method" value="GET" checked> GET</label>
               <label><input type="radio" name="method" value="POST"> POST</label>
               <label><input type="radio" name="method" value="PUT"> PUT</label>
               <label><input type="radio" name="method" value="DELETE"> DELETE</label>
             </div>
-            <small>اتركه GET إذا كنت تفتح صفحة أو تقرأ بيانات.</small>
+            <small data-i="method.help">Leave it on GET if you open a page or read data.</small>
           </div>
           <div class="field">
-            <label for="url_token">توكن الدخول</label>
-            <input type="password" id="url_token" name="token" class="ltr" placeholder="إن كان الرابط يحتاج تسجيل دخول">
+            <label for="url_token" data-i="token.label">Login token</label>
+            <input type="password" id="url_token" name="token" class="ltr" data-ip="token.ph" placeholder="If the link needs a login">
           </div>
         </div>
         <div class="field">
-          <label for="json">بيانات تُرسل (JSON)</label>
+          <label for="json" data-i="json.label">Data to send (JSON)</label>
           <textarea id="json" name="json" placeholder='{"name": "test"}'></textarea>
         </div>
-        <label class="check"><input type="checkbox" name="parallel"> افتح كل الروابط معاً (مثل تحميل صفحة واحدة)</label>
-        <label class="check"><input type="checkbox" name="visitor_ip"> كل مستخدم بعنوان مختلف (للمواقع التي تحدّ الطلبات لكل زائر)</label>
+        <label class="check"><input type="checkbox" name="parallel"> <span data-i="parallel">Open all links together (like loading one page)</span></label>
+        <label class="check"><input type="checkbox" name="visitor_ip"> <span data-i="visitorIp">A different address for every user (for sites that limit requests per visitor)</span></label>
       </details>
     </div>
 
     <!-- page -->
     <div data-for="page" class="hidden">
       <div class="field">
-        <label for="page">رابط الصفحة</label>
+        <label for="page" data-i="page.label">Page link</label>
         <input type="url" id="page" name="page" placeholder="https://app.example.com/dashboard">
       </div>
       <div class="field">
-        <label>طريقة تسجيل الدخول</label>
+        <span class="label" data-i="login.label">Login method</span>
         <div class="choice">
-          <label><input type="radio" name="login" value="none" checked> <span>صفحة عامة، لا تحتاج دخول</span></label>
-          <label><input type="radio" name="login" value="token"> <span>توكن (Bearer)</span></label>
-          <label><input type="radio" name="login" value="cookie"> <span>كوكي الجلسة</span></label>
+          <label><input type="radio" name="login" value="none" checked> <span data-i="login.none">Public page, no login needed</span></label>
+          <label><input type="radio" name="login" value="token"> <span data-i="login.token">Token (Bearer)</span></label>
+          <label><input type="radio" name="login" value="cookie"> <span data-i="login.cookie">Session cookie</span></label>
+          <label><input type="radio" name="login" value="password"> <span data-i="login.password">Username and password</span></label>
         </div>
       </div>
       <div class="field login-token hidden">
-        <label for="page_token">التوكن</label>
+        <label for="page_token" data-i="pageToken.label">Token</label>
         <input type="password" id="page_token" name="token" class="ltr">
-        <small>افتح الموقع وأنت مسجّل الدخول ← اضغط F12 ← Application ← Local Storage ← انسخ قيمة accessToken بدون علامات التنصيص.</small>
+        <small data-i="pageToken.help">Open the site while logged in → press F12 → Application → Local Storage → copy the accessToken value without the quotes.</small>
       </div>
       <div class="field login-cookie hidden">
-        <label for="cookie">الكوكي</label>
+        <label for="cookie" data-i="cookie.label">Cookie</label>
         <input type="text" id="cookie" name="cookie" class="ltr" placeholder="sessionid=...">
       </div>
-      <details>
-        <summary>خيارات إضافية (اختياري)</summary>
-        <div class="field mt">
-          <label for="api">عنوان الواجهة البرمجية</label>
-          <input type="url" id="api" name="api" placeholder="https://api.example.com/api/v1">
-          <small>إذا كانت البيانات تأتي من نطاق مختلف عن الصفحة.</small>
+      <div class="login-password hidden">
+        <div class="field">
+          <label for="login_url" data-i="loginUrl.label">Login page link</label>
+          <input type="url" id="login_url" name="login_url" placeholder="https://app.example.com/login">
         </div>
-        <label class="check"><input type="checkbox" name="assets"> افحص أيضاً الصور والسكربتات والخطوط (وزن الصفحة كاملاً)</label>
+        <div class="row">
+          <div class="field">
+            <label for="login_user" data-i="loginUser.label">Username or e-mail</label>
+            <input type="text" id="login_user" name="login_user" class="ltr" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="login_password" data-i="loginPassword.label">Password</label>
+            <input type="password" id="login_password" name="login_password" class="ltr" autocomplete="off">
+          </div>
+        </div>
+        <p class="note" data-i="loginPassword.help">A hidden browser opens the login page, fills in the form and signs in, then opens the page to test. Every virtual user then uses that session. Use a test account. Works with ordinary login forms, not with 2-step verification, CAPTCHA or Google / Microsoft sign-in. The password is never saved or written to the log.</p>
+      </div>
+      <details>
+        <summary data-i="more">More options (optional)</summary>
+        <div class="field mt">
+          <label for="api" data-i="api.label">API address</label>
+          <input type="url" id="api" name="api" placeholder="https://api.example.com/api/v1">
+          <small data-i="api.help">If the data comes from a different domain than the page.</small>
+        </div>
+        <label class="check"><input type="checkbox" name="assets"> <span data-i="assets">Also test images, scripts and fonts (the full page weight)</span></label>
       </details>
     </div>
 
     <!-- flow -->
     <div data-for="flow" class="hidden">
       <div class="field">
-        <label>ملف الرحلة</label>
-        <div class="choice" id="flow"></div>
+        <span class="label" data-i="flow.label">Journey file</span>
+        <div class="choice" id="flow"><span class="sub" data-i="loading">Loading…</span></div>
         <small id="flow-hint"></small>
         <div class="actions mt-s">
-          <button type="button" class="secondary hidden" id="pick-flow">اختر ملفاً من المشروع</button>
+          <button type="button" class="btn btn-ghost hidden" id="pick-flow" data-i="pickFlow">Choose a file from the project</button>
           <span id="pick-error" class="error"></span>
         </div>
         <details class="mt-s">
-          <summary>أو ارفع ملفاً من جهازك</summary>
+          <summary data-i="uploadFlow">Or upload a file from your computer</summary>
           <input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json" class="mt-s">
         </details>
       </div>
       <div class="field">
-        <label for="base_url">عنوان الموقع</label>
-        <input type="url" id="base_url" name="base_url" placeholder="يُؤخذ من ملف الرحلة إذا تركته فارغاً">
+        <label for="base_url" data-i="baseUrl.label">Site address</label>
+        <input type="url" id="base_url" name="base_url" data-ip="baseUrl.ph" placeholder="Taken from the journey file if left empty">
       </div>
       <details>
-        <summary>خيارات إضافية (اختياري)</summary>
+        <summary data-i="more">More options (optional)</summary>
         <div class="row mt">
           <div class="field">
-            <label>الجميع يرسل خطوة معيّنة في نفس اللحظة</label>
-            <div class="choice small" id="sync_step"><label><input type="radio" name="sync_step" value="" checked> لا</label></div>
+            <span class="label" data-i="sync.label">Everyone sends one step at the same moment</span>
+            <div class="choice small" id="sync_step"></div>
           </div>
           <div class="field">
-            <label for="max_upload_gb">حد الرفع (غيغا)</label>
-            <input type="number" id="max_upload_gb" name="max_upload_gb" min="1" step="1" placeholder="بدون حد">
+            <label for="max_upload_gb" data-i="maxUpload.label">Upload limit (GB)</label>
+            <input type="number" id="max_upload_gb" name="max_upload_gb" min="1" step="1" data-ip="maxUpload.ph" placeholder="No limit">
           </div>
         </div>
       </details>
@@ -248,103 +312,110 @@ pre.log{direction:ltr;text-align:left;background:var(--soft);border-radius:var(-
   </div>
 
   <div class="card" id="server-card">
-    <h2><span class="step">3</span>مواصفات السيرفر</h2>
-    <p class="hint">على أي سيرفر يجري الفحص؟ بمواصفات تحددها تعرف كم مستخدماً يتحمّله سيرفر بحجم سيرفرك الحقيقي، لا بحجم جهازك.</p>
+    <h2><span class="step">3</span><span data-i="s3.title">Server specs</span></h2>
+    <p class="hint" data-i="s3.hint">Which server takes the load? With specs you choose, you learn what a server the size of your real one handles, not the size of your computer.</p>
     <div class="choice">
-      <label><input type="radio" name="server_mode" value="asis" checked> <span><b>السيرفر كما هو</b><br><span class="sub">يفحص الرابط الذي كتبته مباشرة، بمواصفات السيرفر الذي يعمل عليه الآن.</span></span></label>
-      <label><input type="radio" name="server_mode" value="spec"> <span><b>شغّل مشروعي بمواصفات أحددها</b><br><span class="sub">يشغّل المشروع في Docker محدوداً بالمعالج والذاكرة والعمّال التي تختارها، يفحصه، ثم يحذفه مع بياناته.</span></span></label>
+      <label><input type="radio" name="server_mode" value="asis" checked> <span><b data-i="mode.asis.t">The server as it is</b><br><span class="sub" data-i="mode.asis.d">Tests the link you wrote directly, on the server it runs on now.</span></span></label>
+      <label><input type="radio" name="server_mode" value="spec"> <span><b data-i="mode.spec.t">Run my project with specs I choose</b><br><span class="sub" data-i="mode.spec.d">Runs the project in Docker limited to the CPU, memory and workers you choose, tests it, then deletes it with its data.</span></span></label>
     </div>
     <div class="spec-only hidden mt">
-      <div id="docker-warn" class="danger hidden">Docker غير شغّال على جهازك. شغّل Docker Desktop ثم اضغط «تحديث القائمة».</div>
+      <div id="docker-warn" class="danger hidden" data-i="docker.warn">Docker is not running on your computer. Start Docker Desktop, then press “Refresh the list”.</div>
       <div class="field">
-        <label>المشروع</label>
-        <div class="choice" id="project"></div>
+        <span class="label" data-i="project.label">Project</span>
+        <div class="choice" id="project"><span class="sub" data-i="loading">Loading…</span></div>
         <small id="project-hint"></small>
         <div class="actions mt-s">
-          <button type="button" class="secondary hidden" id="add-project">أضف مشروعاً</button>
-          <button type="button" class="secondary" id="reload-options">تحديث القائمة</button>
+          <button type="button" class="btn btn-ghost hidden" id="add-project" data-i="addProject">Add a project</button>
+          <button type="button" class="btn btn-ghost" id="reload-options" data-i="reload">Refresh the list</button>
         </div>
       </div>
       <div class="field">
-        <label>المواصفات</label>
-        <div class="choice" id="spec"></div>
+        <span class="label" data-i="specs.label">Specs</span>
+        <div class="choice" id="spec"><span class="sub" data-i="loading">Loading…</span></div>
       </div>
       <div class="row spec-custom hidden">
         <div class="field">
-          <label for="cpus">أنوية المعالج</label>
+          <label for="cpus" data-i="cpus">CPU cores</label>
           <input type="number" id="cpus" name="cpus" value="2" min="0.25" max="64" step="0.25">
         </div>
         <div class="field">
-          <label for="memory_gb">الذاكرة (غيغا)</label>
+          <label for="memory_gb" data-i="memory">Memory (GB)</label>
           <input type="number" id="memory_gb" name="memory_gb" value="4" min="0.25" max="256" step="0.25">
         </div>
         <div class="field">
-          <label for="workers">العمّال</label>
+          <label for="workers" data-i="workers">Workers</label>
           <input type="number" id="workers" name="workers" value="4" min="1" max="64">
-          <small>عدد عمليات سيرفر التطبيق (مثل --workers في gunicorn).</small>
+          <small data-i="workers.help">Number of app server processes (like --workers in gunicorn).</small>
         </div>
         <div class="field">
-          <label for="threads">الخيوط لكل عامل</label>
+          <label for="threads" data-i="threads">Threads per worker</label>
           <input type="number" id="threads" name="threads" value="2" min="1" max="64">
         </div>
       </div>
       <div class="field">
-        <label>قاعدة البيانات</label>
+        <span class="label" data-i="db.label">Database</span>
         <div class="choice small">
-          <label><input type="radio" name="db" value="" checked> كما في المواصفات</label>
-          <label><input type="radio" name="db" value="sqlite"> SQLite (نسخة من قاعدتك المحلية)</label>
-          <label><input type="radio" name="db" value="postgres"> PostgreSQL (فارغة)</label>
+          <label><input type="radio" name="db" value="" checked> <span data-i="db.default">As in the specs</span></label>
+          <label><input type="radio" name="db" value="sqlite"> <span data-i="db.sqlite">SQLite (a copy of your local database)</span></label>
+          <label><input type="radio" name="db" value="postgres"> <span data-i="db.postgres">PostgreSQL (empty)</span></label>
+          <label><input type="radio" name="db" value="postgres-copy"> <span data-i="db.copy">PostgreSQL (a copy of my local database)</span></label>
         </div>
       </div>
-      <div class="note">مع هذا الخيار يُفحص السيرفر الذي يُشغَّل على جهازك: في «موقع أو رابط» اكتب المسار فقط، مثل <span dir="ltr">/api/items/</span>. ورحلة المستخدم تُرسل إلى عنوان الـ API للمشروع تلقائياً. أول تشغيل يبني صورة المشروع، ويأخذ دقائق.</div>
+      <div class="field pg-source hidden">
+        <label for="pg_source" data-i="pgSource.label">Local database address</label>
+        <input type="password" id="pg_source" name="pg_source" class="ltr" autocomplete="off" placeholder="postgresql://user:password@localhost:5432/mydb">
+        <small id="pg-source-help"></small>
+      </div>
+      <div class="note" data-ih="spec.note">With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class="ltr">/api/items/</span>. A user journey goes to the project's API automatically. The first run builds the project's image and takes a few minutes.</div>
     </div>
   </div>
 
   <div class="card" id="load-card">
-    <h2><span class="step">4</span>كم مستخدماً؟</h2>
-    <p class="hint">كل «مستخدم» شخص وهمي يفعل ما يفعله الإنسان الحقيقي، وكلهم في نفس الوقت.</p>
+    <h2><span class="step">4</span><span data-i="s4.title">How many users?</span></h2>
+    <p class="hint" data-i="s4.hint">Each “user” is a virtual person doing what a real person does, all at the same time.</p>
     <div class="choice">
-      <label><input type="radio" name="mode" value="levels" checked> <span><b>أعداد أختارها</b><br><span class="sub">مثلاً 10 ثم 50 ثم 100. آمن ومناسب للمواقع الحقيقية.</span></span></label>
-      <label><input type="radio" name="mode" value="find"> <span><b>ابحث عن الحد تلقائياً</b><br><span class="sub">يضاعف العدد حتى يتوقف الموقع، ثم يحدد الرقم بدقة.</span></span></label>
+      <label><input type="radio" name="mode" value="levels" checked> <span><b data-i="levels.t">Numbers I choose</b><br><span class="sub" data-i="levels.d">For example 10, then 50, then 100. Safe for real sites.</span></span></label>
+      <label><input type="radio" name="mode" value="find"> <span><b data-i="find.t">Find the limit automatically</b><br><span class="sub" data-i="find.d">Doubles the number until the site stops, then pins down the exact number.</span></span></label>
     </div>
     <div class="row mt">
       <div class="field mode-levels">
-        <label for="levels">الأعداد</label>
+        <label for="levels" data-i="levels.label">Numbers</label>
         <input type="text" id="levels" name="levels" value="10,50,100" class="ltr">
-        <small>أرقام مفصولة بفواصل.</small>
+        <small data-i="levels.help">Numbers separated by commas.</small>
       </div>
       <div class="field mode-find hidden">
-        <label for="start_users">ابدأ من</label>
+        <label for="start_users" data-i="startUsers">Start from</label>
         <input type="number" id="start_users" name="start_users" value="10" min="1">
       </div>
       <div class="field mode-find hidden">
-        <label for="max_users">ولا تتجاوز</label>
+        <label for="max_users" data-i="maxUsers">And never above</label>
         <input type="number" id="max_users" name="max_users" value="2000" min="1">
       </div>
       <div class="field">
-        <label for="ramp">وزّع دخولهم على (ثانية)</label>
-        <input type="number" id="ramp" name="ramp" min="0" placeholder="0 = كلهم في نفس اللحظة">
+        <label for="ramp" data-i="ramp">Spread their arrival over (seconds)</label>
+        <input type="number" id="ramp" name="ramp" min="0" data-ip="ramp.ph" placeholder="0 = all at the same moment">
       </div>
     </div>
   </div>
 
   <div id="danger" class="danger hidden">
-    <b>هذا السيرفر ليس على جهازك.</b> الفحص يرسل عدداً كبيراً من الطلبات وقد يُبطئ الموقع أو يوقفه عند المستخدمين الحقيقيين.
-    فحص موقع لا تملكه أو بدون إذن أصحابه ممنوع.
-    <label class="check"><input type="checkbox" name="confirm_owner"> أملك هذا الموقع ولدي إذن بفحصه</label>
-    <label class="check"><input type="checkbox" name="confirm_break"> أقبل أن يتوقف الموقع أثناء الفحص (مطلوب لـ«البحث عن الحد» أو أكثر من 1000 مستخدم)</label>
+    <span data-ih="danger"><b>This server is not on your computer.</b> The test sends many requests and may slow the site down or stop it for real users. Testing a site you don't own, or without its owners' permission, is not allowed.</span>
+    <label class="check"><input type="checkbox" name="confirm_owner"> <span data-i="confirmOwner">I own this site and have permission to test it</span></label>
+    <label class="check"><input type="checkbox" name="confirm_break"> <span data-i="confirmBreak">I accept that the site may stop during the test (required for “Find the limit” or more than 1,000 users)</span></label>
   </div>
 
-  <div class="actions">
-    <button type="submit" class="primary" id="go">ابدأ الفحص</button>
-    <span id="form-error" class="error"></span>
+  <div class="dock">
+    <div class="actions">
+      <button type="submit" class="btn btn-lens btn-xl" id="go" data-i="go">Start the test</button>
+      <span id="form-error" class="error" role="alert"></span>
+    </div>
   </div>
 </form>
 </section>
 
-<!-- ═════ current job ═════ -->
+<!-- ═════ current test ═════ -->
 <section id="view-job" class="view">
-  <div id="no-job" class="card empty">لا يوجد فحص الآن. ابدأ واحداً من «فحص جديد».</div>
+  <div id="no-job" class="card empty" data-i="noJob">No test right now. Start one from “New test”.</div>
   <div id="job" class="hidden">
     <div class="card">
       <div class="status">
@@ -355,29 +426,29 @@ pre.log{direction:ltr;text-align:left;background:var(--soft);border-radius:var(-
       <p id="job-target" class="sub target"></p>
       <p id="job-now" class="now"></p>
       <div class="actions mt">
-        <button class="secondary stop" id="stop">أوقف الفحص</button>
-        <a id="open-report" class="primary hidden" target="_blank" rel="noopener">افتح التقرير</a>
+        <button class="btn btn-stop" id="stop" data-i="stop">Stop the test</button>
+        <a id="open-report" class="btn btn-lens hidden" target="_blank" rel="noopener" data-i="openReport">Open the report</a>
       </div>
     </div>
 
     <div class="card" id="summary-card">
-      <h2>النتيجة حتى الآن</h2>
+      <h2 data-i="summary.title">Result so far</h2>
       <div class="tiles" id="tiles"></div>
-      <p id="verdict-text" style="margin:0"></p>
+      <p id="verdict-text" class="verdict"></p>
     </div>
 
     <div class="card">
-      <h2>كل مستوى</h2>
-      <p class="hint">«الزمن» هو الوقت الذي أخذه 95% من المستخدمين لإكمال كل شيء. أقل من ثانيتين ممتاز، وأكثر من 5 ثوانٍ يعني أن الموقع بطيء جداً.</p>
+      <h2 data-i="levelsTable.title">Every level</h2>
+      <p class="hint" data-i="levelsTable.hint">“Time” is how long 95% of users took to finish everything. Under two seconds is excellent; over five seconds means the site is very slow.</p>
       <div class="scroll"><table>
-        <thead><tr><th>المرحلة</th><th class="num">المستخدمون</th><th class="num">نجح</th><th class="num">الزمن</th><th class="num">طلب/ث</th><th>الحكم</th><th>ملاحظات</th></tr></thead>
+        <thead><tr><th data-i="th.phase">Phase</th><th class="num" data-i="th.users">Users</th><th class="num" data-i="th.ok">Succeeded</th><th class="num" data-i="th.time">Time</th><th class="num" data-i="th.rps">Req/s</th><th data-i="th.verdict">Verdict</th><th data-i="th.notes">Notes</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
     </div>
 
     <div class="card">
       <details>
-        <summary>السجل التقني (للمطوّرين)</summary>
+        <summary data-i="log">Technical log (for developers)</summary>
         <code class="cmd" id="job-cmd"></code>
         <pre class="log" id="log"></pre>
       </details>
@@ -394,23 +465,281 @@ pre.log{direction:ltr;text-align:left;background:var(--soft);border-radius:var(-
 
 <script>
 const TOKEN = "__TOKEN__";
+
+// ── language and theme: CleanLens passes VS Code's (?lang=ar&theme=dark); a browser uses its own.
+const I18N = {
+  en: {
+    "eyebrow": "Stress test", "loading": "Loading…", "title": "How many users can your site take?",
+    "subtitle": "Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.",
+    "srv.none": "No test server running", "srv.on": "Test server running: {project} · {cpus} cores · {memory}",
+    "nav.new": "New test", "nav.job": "Current test", "nav.reports": "Reports",
+    "s1.title": "What do you want to test?", "s1.hint": "Pick the closest match. You can change it any time.",
+    "kind.url.t": "A website or link", "kind.url.d": "A public page or an API link. The fastest: write the link and start.",
+    "kind.page.t": "A page after login", "kind.page.d": "Like a dashboard. Opens the page like a browser and repeats everything it requests.",
+    "kind.flow.t": "A user journey from a file", "kind.flow.d": "Steps written in advance: log in, browse, submit… for any project.",
+    "s2.title": "Details", "s2.hint": "Only what the test needs. Everything else has a sensible default.",
+    "url.label": "Link", "url.help": "One link, or several, one per line. Every virtual user opens all the links.",
+    "more": "More options (optional)", "method.label": "Request type", "method.help": "Leave it on GET if you open a page or read data.",
+    "token.label": "Login token", "token.ph": "If the link needs a login", "json.label": "Data to send (JSON)",
+    "parallel": "Open all links together (like loading one page)",
+    "visitorIp": "A different address for every user (for sites that limit requests per visitor)",
+    "page.label": "Page link", "login.label": "Login method", "login.none": "Public page, no login needed",
+    "login.token": "Token (Bearer)", "login.cookie": "Session cookie", "pageToken.label": "Token",
+    "login.password": "Username and password", "loginUrl.label": "Login page link", "loginUser.label": "Username or e-mail", "loginPassword.label": "Password",
+    "loginPassword.help": "A hidden browser opens the login page, fills in the form and signs in, then opens the page to test. Every virtual user then uses that session. Use a test account. Works with ordinary login forms, not with 2-step verification, CAPTCHA or Google / Microsoft sign-in. The password is never saved or written to the log.",
+    "pageToken.help": "Open the site while logged in → press F12 → Application → Local Storage → copy the accessToken value without the quotes.",
+    "cookie.label": "Cookie", "api.label": "API address", "api.help": "If the data comes from a different domain than the page.",
+    "assets": "Also test images, scripts and fonts (the full page weight)",
+    "flow.label": "Journey file", "pickFlow": "Choose a file from the project", "uploadFlow": "Or upload a file from your computer",
+    "baseUrl.label": "Site address", "baseUrl.ph": "Taken from the journey file if left empty",
+    "sync.label": "Everyone sends one step at the same moment", "sync.no": "No",
+    "maxUpload.label": "Upload limit (GB)", "maxUpload.ph": "No limit",
+    "flows.mine": "From your project", "flows.examples": "Ready-made examples",
+    "flows.hintMine": "Journey files found in the open project (any .yaml or .json file with a steps list).",
+    "flows.hintNone": "No journey file in your project yet. Choose a file, or copy one of the examples into your project and edit it.",
+    "flows.hintNoWorkspace": "Open your project folder in VS Code to see its journey files here.",
+    "s3.title": "Server specs", "s3.hint": "Which server takes the load? With specs you choose, you learn what a server the size of your real one handles, not the size of your computer.",
+    "mode.asis.t": "The server as it is", "mode.asis.d": "Tests the link you wrote directly, on the server it runs on now.",
+    "mode.spec.t": "Run my project with specs I choose", "mode.spec.d": "Runs the project in Docker limited to the CPU, memory and workers you choose, tests it, then deletes it with its data.",
+    "docker.warn": "Docker is not running on your computer. Start Docker Desktop, then press “Refresh the list”.",
+    "project.label": "Project", "addProject": "Add a project", "reload": "Refresh the list", "specs.label": "Specs",
+    "cpus": "CPU cores", "memory": "Memory (GB)", "workers": "Workers", "workers.help": "Number of app server processes (like --workers in gunicorn).",
+    "threads": "Threads per worker", "db.label": "Database", "db.default": "As in the specs",
+    "db.sqlite": "SQLite (a copy of your local database)", "db.postgres": "PostgreSQL (empty)",
+    "db.copy": "PostgreSQL (a copy of my local database)", "pgSource.label": "Local database address",
+    "pgSource.help": "Your database as it is on this computer, copied read only (the original is never changed) and deleted with the test server.",
+    "pgSource.helpProject": "Leave it empty to use postgres.source from the project's server.yaml.",
+    "pgSource.helpNoProject": "Or set postgres.source once in the project's server.yaml.",
+    "spec.note": "With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class=\"ltr\">/api/items/</span>. A user journey goes to the project's API automatically. The first run builds the project's image and takes a few minutes.",
+    "project.mine": "Your project", "project.bundled": "Bundled",
+    "project.hint": "A project is described once in server.yaml: how it is built and run, and where its database is.",
+    "project.noneEmbedded": "No project yet. Press “Add a project”: a server.yaml is created from a template and opens in the editor.",
+    "project.noneBrowser": "No project yet. Copy servers/projects/example to <span class=\"ltr\">{dir}/&lt;name&gt;</span>, edit server.yaml, then press “Refresh the list”.",
+    "spec.line": "{cpus} cores · {memory} · {workers} workers · {db}",
+    "spec.custom.t": "Specs I choose", "spec.custom.d": "CPU, memory and workers in the numbers you want",
+    "specName.small": "Small server", "specName.medium": "Medium server", "specName.large": "Large server", "specName.production": "Production server",
+    "s4.title": "How many users?", "s4.hint": "Each “user” is a virtual person doing what a real person does, all at the same time.",
+    "levels.t": "Numbers I choose", "levels.d": "For example 10, then 50, then 100. Safe for real sites.",
+    "find.t": "Find the limit automatically", "find.d": "Doubles the number until the site stops, then pins down the exact number.",
+    "levels.label": "Numbers", "levels.help": "Numbers separated by commas.", "startUsers": "Start from", "maxUsers": "And never above",
+    "ramp": "Spread their arrival over (seconds)", "ramp.ph": "0 = all at the same moment",
+    "danger": "<b>This server is not on your computer.</b> The test sends many requests and may slow the site down or stop it for real users. Testing a site you don't own, or without its owners' permission, is not allowed.",
+    "confirmOwner": "I own this site and have permission to test it",
+    "confirmBreak": "I accept that the site may stop during the test (required for “Find the limit” or more than 1,000 users)",
+    "go": "Start the test", "noJob": "No test right now. Start one from “New test”.",
+    "stop": "Stop the test", "openReport": "Open the report", "summary.title": "Result so far", "levelsTable.title": "Every level",
+    "levelsTable.hint": "“Time” is how long 95% of users took to finish everything. Under two seconds is excellent; over five seconds means the site is very slow.",
+    "th.phase": "Phase", "th.users": "Users", "th.ok": "Succeeded", "th.time": "Time", "th.rps": "Req/s", "th.verdict": "Verdict", "th.notes": "Notes",
+    "log": "Technical log (for developers)", "error": "Error",
+    "verdict.PASS": "Healthy", "verdict.WARN": "Slow", "verdict.FAIL": "Failed",
+    "cause.conn_error": "The server refused new connections (full)", "cause.timeout": "Timed out (server very busy)",
+    "cause.500": "Error inside the server", "cause.502": "The server is not answering", "cause.503": "The server is overloaded",
+    "cause.504": "The server took too long", "cause.429": "A rate limit refused requests",
+    "time.s": "{s} s", "time.ms": "{m} min {s} s",
+    "status.running": "Test running…", "status.done": "Test finished", "status.failed": "Test stopped with an error", "status.stopped": "You stopped the test",
+    "now.burst": "Now: {n} users pressing “send” at the same moment", "now.ramp": "Now: {n} users together", "sep": ", ",
+    "row.broke": "Stopped after {at} s: {cause}", "phase.burst": "Simultaneous send", "phase.ramp": "Arrive and complete",
+    "unit.ms": "{v} ms", "unit.s": "{v} s", "rows.empty": "Results show here after the first level.",
+    "tile.pass": "Healthy and fast up to", "tile.works": "Works (even if slowly) up to", "tile.broke": "Stopped at", "tile.notBroke": "Didn't stop",
+    "tile.burst": "Simultaneous send fully succeeded", "tile.peak": "Peak requests / second",
+    "verdict.ok": "The site handles up to <b>{n} users at the same moment</b>", "verdict.none": "The site didn't handle even the smallest number tried",
+    "verdict.breaks": ", and becomes very slow or stops at <b>{n}</b>.", "verdict.never": ", and didn't stop at any number tried.",
+    "confirm.stop": "Stop the test? What was created for it will be deleted.",
+    "rep.stable": "healthy up to {n}", "rep.degraded": "acceptable up to {n}", "rep.broke": "stopped at {n}", "rep.notBroke": "didn't stop",
+    "rep.specs": "Specs: {s}", "rep.open": "Open", "rep.none": "No reports yet. Your finished tests appear here."
+  },
+  ar: {
+    "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "title": "كم مستخدماً يتحمّل موقعك؟",
+    "subtitle": "افحص ضغط أي موقع أو صفحة أو API: كم مستخدماً يتحمّل في نفس اللحظة، ومتى يتوقف، ولماذا.",
+    "srv.none": "لا يوجد سيرفر فحص يعمل", "srv.on": "سيرفر فحص يعمل: {project} · {cpus} نواة · {memory}",
+    "nav.new": "فحص جديد", "nav.job": "الفحص الحالي", "nav.reports": "التقارير",
+    "s1.title": "ماذا تريد أن تفحص؟", "s1.hint": "اختر الأقرب لما تريد. يمكنك تغيير اختيارك في أي وقت.",
+    "kind.url.t": "موقع أو رابط", "kind.url.d": "صفحة عامة أو رابط API. الأسرع: تكتب الرابط وتبدأ.",
+    "kind.page.t": "صفحة بعد تسجيل الدخول", "kind.page.d": "مثل لوحة التحكم. يفتح الصفحة كأنه متصفح ويكرر كل ما تطلبه.",
+    "kind.flow.t": "رحلة مستخدم من ملف", "kind.flow.d": "خطوات مكتوبة مسبقاً: دخول، تصفح، إرسال… لأي مشروع.",
+    "s2.title": "التفاصيل", "s2.hint": "فقط ما يحتاجه الفحص. كل شيء آخر له قيمة افتراضية مناسبة.",
+    "url.label": "الرابط", "url.help": "رابط واحد، أو أكثر كل واحد في سطر. كل مستخدم وهمي يفتح كل الروابط.",
+    "more": "خيارات إضافية (اختياري)", "method.label": "نوع الطلب", "method.help": "اتركه GET إذا كنت تفتح صفحة أو تقرأ بيانات.",
+    "token.label": "توكن الدخول", "token.ph": "إن كان الرابط يحتاج تسجيل دخول", "json.label": "بيانات تُرسل (JSON)",
+    "parallel": "افتح كل الروابط معاً (مثل تحميل صفحة واحدة)",
+    "visitorIp": "كل مستخدم بعنوان مختلف (للمواقع التي تحدّ الطلبات لكل زائر)",
+    "page.label": "رابط الصفحة", "login.label": "طريقة تسجيل الدخول", "login.none": "صفحة عامة، لا تحتاج دخول",
+    "login.token": "توكن (Bearer)", "login.cookie": "كوكي الجلسة", "pageToken.label": "التوكن",
+    "login.password": "اسم المستخدم وكلمة المرور", "loginUrl.label": "رابط صفحة تسجيل الدخول", "loginUser.label": "اسم المستخدم أو البريد", "loginPassword.label": "كلمة المرور",
+    "loginPassword.help": "يفتح متصفح مخفي صفحة تسجيل الدخول، ويملأ النموذج ويدخل، ثم يفتح الصفحة المطلوب فحصها، وكل المستخدمين الوهميين يستعملون نفس الجلسة. استعمل حساباً للاختبار. يعمل مع نماذج الدخول العادية، لا مع التحقق بخطوتين أو CAPTCHA أو الدخول عبر Google / Microsoft. كلمة المرور لا تُحفظ ولا تُكتب في السجل.",
+    "pageToken.help": "افتح الموقع وأنت مسجّل الدخول ← اضغط F12 ← Application ← Local Storage ← انسخ قيمة accessToken بدون علامات التنصيص.",
+    "cookie.label": "الكوكي", "api.label": "عنوان الواجهة البرمجية", "api.help": "إذا كانت البيانات تأتي من نطاق مختلف عن الصفحة.",
+    "assets": "افحص أيضاً الصور والسكربتات والخطوط (وزن الصفحة كاملاً)",
+    "flow.label": "ملف الرحلة", "pickFlow": "اختر ملفاً من المشروع", "uploadFlow": "أو ارفع ملفاً من جهازك",
+    "baseUrl.label": "عنوان الموقع", "baseUrl.ph": "يُؤخذ من ملف الرحلة إذا تركته فارغاً",
+    "sync.label": "الجميع يرسل خطوة معيّنة في نفس اللحظة", "sync.no": "لا",
+    "maxUpload.label": "حد الرفع (غيغا)", "maxUpload.ph": "بدون حد",
+    "flows.mine": "من مشروعك", "flows.examples": "أمثلة جاهزة",
+    "flows.hintMine": "ملفات الرحلات التي وُجدت في المشروع المفتوح (أي ملف .yaml أو .json فيه قائمة steps).",
+    "flows.hintNone": "لا يوجد ملف رحلة في مشروعك بعد. اختر ملفاً، أو انسخ أحد الأمثلة إلى مشروعك وعدّله.",
+    "flows.hintNoWorkspace": "افتح مجلد مشروعك في VS Code لتظهر ملفات الرحلات التي فيه هنا.",
+    "s3.title": "مواصفات السيرفر", "s3.hint": "على أي سيرفر يجري الفحص؟ بمواصفات تحددها تعرف كم مستخدماً يتحمّله سيرفر بحجم سيرفرك الحقيقي، لا بحجم جهازك.",
+    "mode.asis.t": "السيرفر كما هو", "mode.asis.d": "يفحص الرابط الذي كتبته مباشرة، على السيرفر الذي يعمل عليه الآن.",
+    "mode.spec.t": "شغّل مشروعي بمواصفات أحددها", "mode.spec.d": "يشغّل المشروع في Docker محدوداً بالمعالج والذاكرة والعمّال التي تختارها، يفحصه، ثم يحذفه مع بياناته.",
+    "docker.warn": "Docker غير شغّال على جهازك. شغّل Docker Desktop ثم اضغط «تحديث القائمة».",
+    "project.label": "المشروع", "addProject": "أضف مشروعاً", "reload": "تحديث القائمة", "specs.label": "المواصفات",
+    "cpus": "أنوية المعالج", "memory": "الذاكرة (غيغا)", "workers": "العمّال", "workers.help": "عدد عمليات سيرفر التطبيق (مثل --workers في gunicorn).",
+    "threads": "الخيوط لكل عامل", "db.label": "قاعدة البيانات", "db.default": "كما في المواصفات",
+    "db.sqlite": "SQLite (نسخة من قاعدتك المحلية)", "db.postgres": "PostgreSQL (فارغة)",
+    "db.copy": "PostgreSQL (نسخة من قاعدتك المحلية)", "pgSource.label": "عنوان قاعدة البيانات المحلية",
+    "pgSource.help": "قاعدتك كما هي على هذا الجهاز، تُنسخ للقراءة فقط (الأصل لا يتغير أبداً)، وتُحذف النسخة مع سيرفر الفحص.",
+    "pgSource.helpProject": "اتركه فارغاً لاستعمال postgres.source من ملف server.yaml للمشروع.",
+    "pgSource.helpNoProject": "أو اكتبه مرة واحدة في postgres.source في ملف server.yaml للمشروع.",
+    "spec.note": "مع هذا الخيار يُفحص السيرفر الذي يُشغَّل على جهازك: في «موقع أو رابط» اكتب المسار فقط، مثل <span class=\"ltr\">/api/items/</span>. ورحلة المستخدم تُرسل إلى الـ API الخاص بالمشروع تلقائياً. أول تشغيل يبني صورة المشروع، ويأخذ دقائق.",
+    "project.mine": "مشروعك", "project.bundled": "مع الأداة",
+    "project.hint": "المشروع يُوصَف مرة واحدة في ملف server.yaml: كيف يُبنى ويُشغَّل وأين قاعدة بياناته.",
+    "project.noneEmbedded": "لا يوجد مشروع بعد. اضغط «أضف مشروعاً»: يُنشأ ملف server.yaml من قالب ويفتح في المحرر.",
+    "project.noneBrowser": "لا يوجد مشروع بعد. انسخ servers/projects/example إلى <span class=\"ltr\">{dir}/&lt;name&gt;</span> وعدّل server.yaml، ثم اضغط «تحديث القائمة».",
+    "spec.line": "{cpus} نواة · {memory} · {workers} عمّال · {db}",
+    "spec.custom.t": "مواصفات أحددها", "spec.custom.d": "المعالج والذاكرة والعمّال بالأرقام التي تريدها",
+    "specName.small": "سيرفر صغير", "specName.medium": "سيرفر متوسط", "specName.large": "سيرفر كبير", "specName.production": "سيرفر الإنتاج",
+    "s4.title": "كم مستخدماً؟", "s4.hint": "كل «مستخدم» شخص وهمي يفعل ما يفعله الإنسان الحقيقي، وكلهم في نفس الوقت.",
+    "levels.t": "أعداد أختارها", "levels.d": "مثلاً 10 ثم 50 ثم 100. آمن للمواقع الحقيقية.",
+    "find.t": "ابحث عن الحد تلقائياً", "find.d": "يضاعف العدد حتى يتوقف الموقع، ثم يحدد الرقم بدقة.",
+    "levels.label": "الأعداد", "levels.help": "أرقام مفصولة بفواصل.", "startUsers": "ابدأ من", "maxUsers": "ولا تتجاوز",
+    "ramp": "وزّع دخولهم على (ثانية)", "ramp.ph": "0 = كلهم في نفس اللحظة",
+    "danger": "<b>هذا السيرفر ليس على جهازك.</b> الفحص يرسل عدداً كبيراً من الطلبات وقد يُبطئ الموقع أو يوقفه عند المستخدمين الحقيقيين. فحص موقع لا تملكه أو بدون إذن أصحابه ممنوع.",
+    "confirmOwner": "أملك هذا الموقع ولدي إذن بفحصه",
+    "confirmBreak": "أقبل أن يتوقف الموقع أثناء الفحص (مطلوب لـ«البحث عن الحد» أو أكثر من 1000 مستخدم)",
+    "go": "ابدأ الفحص", "noJob": "لا يوجد فحص الآن. ابدأ واحداً من «فحص جديد».",
+    "stop": "أوقف الفحص", "openReport": "افتح التقرير", "summary.title": "النتيجة حتى الآن", "levelsTable.title": "كل مستوى",
+    "levelsTable.hint": "«الزمن» هو الوقت الذي أخذه 95% من المستخدمين لإكمال كل شيء. أقل من ثانيتين ممتاز، وأكثر من 5 ثوانٍ يعني أن الموقع بطيء جداً.",
+    "th.phase": "المرحلة", "th.users": "المستخدمون", "th.ok": "نجح", "th.time": "الزمن", "th.rps": "طلب/ث", "th.verdict": "الحكم", "th.notes": "ملاحظات",
+    "log": "السجل التقني (للمطوّرين)", "error": "خطأ",
+    "verdict.PASS": "سليم", "verdict.WARN": "يعمل ببطء", "verdict.FAIL": "فشل",
+    "cause.conn_error": "السيرفر رفض اتصالات جديدة (امتلأ)", "cause.timeout": "انتهت المهلة (السيرفر مشغول جداً)",
+    "cause.500": "خطأ داخل السيرفر", "cause.502": "السيرفر لا يرد", "cause.503": "السيرفر محمّل فوق طاقته",
+    "cause.504": "السيرفر تأخر كثيراً", "cause.429": "حد الطلبات رفض الطلبات",
+    "time.s": "{s} ثانية", "time.ms": "{m} دقيقة {s} ثانية",
+    "status.running": "الفحص يعمل…", "status.done": "انتهى الفحص", "status.failed": "توقف الفحص بخطأ", "status.stopped": "أوقفتَ الفحص",
+    "now.burst": "الآن: {n} مستخدم يضغطون «إرسال» في نفس اللحظة", "now.ramp": "الآن: {n} مستخدم معاً", "sep": "، ",
+    "row.broke": "توقف بعد {at} ث: {cause}", "phase.burst": "إرسال متزامن", "phase.ramp": "دخول وإكمال",
+    "unit.ms": "{v} مللي ث", "unit.s": "{v} ث", "rows.empty": "تظهر النتائج هنا بعد أول مستوى.",
+    "tile.pass": "سليم وسريع حتى", "tile.works": "يعمل (ولو ببطء) حتى", "tile.broke": "توقف عند", "tile.notBroke": "لم يتوقف",
+    "tile.burst": "إرسال متزامن نجح كله", "tile.peak": "أعلى طلبات / ثانية",
+    "verdict.ok": "الموقع يتحمل حتى <b>{n} مستخدم في نفس اللحظة</b>", "verdict.none": "لم يتحمل الموقع حتى أقل عدد جُرّب",
+    "verdict.breaks": "، ويصبح بطيئاً جداً أو يتوقف عند <b>{n}</b>.", "verdict.never": "، ولم يتوقف في أي عدد جُرّب.",
+    "confirm.stop": "إيقاف الفحص؟ سيُحذف ما أُنشئ له.",
+    "rep.stable": "سليم حتى {n}", "rep.degraded": "مقبول حتى {n}", "rep.broke": "توقف عند {n}", "rep.notBroke": "لم يتوقف",
+    "rep.specs": "المواصفات: {s}", "rep.open": "افتح", "rep.none": "لا توجد تقارير بعد. تظهر الفحوص المنتهية هنا."
+  },
+  tr: {
+    "eyebrow": "Yük testi", "loading": "Yükleniyor…", "title": "Siteniz kaç kullanıcıyı kaldırır?",
+    "subtitle": "Herhangi bir siteye, sayfaya veya API'ye yük testi yapın: aynı anda kaç kullanıcıyı kaldırdığını, ne zaman durduğunu ve nedenini görün.",
+    "srv.none": "Çalışan test sunucusu yok", "srv.on": "Test sunucusu çalışıyor: {project} · {cpus} çekirdek · {memory}",
+    "nav.new": "Yeni test", "nav.job": "Geçerli test", "nav.reports": "Raporlar",
+    "s1.title": "Neyi test etmek istiyorsunuz?", "s1.hint": "Size en yakın olanı seçin. İstediğiniz zaman değiştirebilirsiniz.",
+    "kind.url.t": "Bir web sitesi veya bağlantı", "kind.url.d": "Herkese açık bir sayfa veya API bağlantısı. En hızlısı: bağlantıyı yazın ve başlayın.",
+    "kind.page.t": "Giriş sonrası bir sayfa", "kind.page.d": "Bir panel gibi. Sayfayı tarayıcı gibi açar ve istediği her şeyi tekrarlar.",
+    "kind.flow.t": "Dosyadan kullanıcı yolculuğu", "kind.flow.d": "Önceden yazılmış adımlar: giriş, gezinme, gönderme… her proje için.",
+    "s2.title": "Ayrıntılar", "s2.hint": "Yalnızca testin ihtiyacı olanlar. Geri kalanın makul bir varsayılanı var.",
+    "url.label": "Bağlantı", "url.help": "Bir bağlantı ya da her satıra bir tane olmak üzere birkaç tane. Her sanal kullanıcı tüm bağlantıları açar.",
+    "more": "Ek seçenekler (isteğe bağlı)", "method.label": "İstek türü", "method.help": "Bir sayfa açıyor veya veri okuyorsanız GET olarak bırakın.",
+    "token.label": "Giriş token'ı", "token.ph": "Bağlantı giriş gerektiriyorsa", "json.label": "Gönderilecek veri (JSON)",
+    "parallel": "Tüm bağlantıları birlikte aç (tek bir sayfa yükler gibi)",
+    "visitorIp": "Her kullanıcıya farklı bir adres (ziyaretçi başına istek sınırı olan siteler için)",
+    "page.label": "Sayfa bağlantısı", "login.label": "Giriş yöntemi", "login.none": "Herkese açık sayfa, giriş gerekmez",
+    "login.token": "Token (Bearer)", "login.cookie": "Oturum çerezi", "pageToken.label": "Token",
+    "login.password": "Kullanıcı adı ve parola", "loginUrl.label": "Giriş sayfası bağlantısı", "loginUser.label": "Kullanıcı adı veya e-posta", "loginPassword.label": "Parola",
+    "loginPassword.help": "Gizli bir tarayıcı giriş sayfasını açar, formu doldurup giriş yapar, ardından test edilecek sayfayı açar; tüm sanal kullanıcılar bu oturumu kullanır. Bir test hesabı kullanın. Sıradan giriş formlarıyla çalışır; iki adımlı doğrulama, CAPTCHA veya Google / Microsoft girişiyle çalışmaz. Parola asla kaydedilmez ve günlüğe yazılmaz.",
+    "pageToken.help": "Giriş yapmışken siteyi açın → F12'ye basın → Application → Local Storage → accessToken değerini tırnaklar olmadan kopyalayın.",
+    "cookie.label": "Çerez", "api.label": "API adresi", "api.help": "Veriler sayfadan farklı bir alan adından geliyorsa.",
+    "assets": "Görselleri, betikleri ve yazı tiplerini de test et (sayfanın tüm ağırlığı)",
+    "flow.label": "Yolculuk dosyası", "pickFlow": "Projeden dosya seç", "uploadFlow": "Ya da bilgisayarınızdan bir dosya yükleyin",
+    "baseUrl.label": "Site adresi", "baseUrl.ph": "Boş bırakılırsa yolculuk dosyasından alınır",
+    "sync.label": "Herkes bir adımı aynı anda gönderir", "sync.no": "Hayır",
+    "maxUpload.label": "Yükleme sınırı (GB)", "maxUpload.ph": "Sınır yok",
+    "flows.mine": "Projenizden", "flows.examples": "Hazır örnekler",
+    "flows.hintMine": "Açık projede bulunan yolculuk dosyaları (steps listesi içeren her .yaml veya .json dosyası).",
+    "flows.hintNone": "Projenizde henüz yolculuk dosyası yok. Bir dosya seçin veya örneklerden birini projenize kopyalayıp düzenleyin.",
+    "flows.hintNoWorkspace": "Yolculuk dosyalarını burada görmek için proje klasörünüzü VS Code'da açın.",
+    "s3.title": "Sunucu özellikleri", "s3.hint": "Yükü hangi sunucu alacak? Seçtiğiniz özelliklerle, bilgisayarınızın değil gerçek sunucunuz boyutundaki bir sunucunun neyi kaldırdığını öğrenirsiniz.",
+    "mode.asis.t": "Sunucu olduğu gibi", "mode.asis.d": "Yazdığınız bağlantıyı, şu an çalıştığı sunucuda doğrudan test eder.",
+    "mode.spec.t": "Projemi seçtiğim özelliklerle çalıştır", "mode.spec.d": "Projeyi Docker'da seçtiğiniz CPU, bellek ve worker sınırlarıyla çalıştırır, test eder, sonra verileriyle birlikte siler.",
+    "docker.warn": "Docker bilgisayarınızda çalışmıyor. Docker Desktop'ı başlatın, ardından “Listeyi yenile” düğmesine basın.",
+    "project.label": "Proje", "addProject": "Proje ekle", "reload": "Listeyi yenile", "specs.label": "Özellikler",
+    "cpus": "CPU çekirdekleri", "memory": "Bellek (GB)", "workers": "Worker'lar", "workers.help": "Uygulama sunucusu süreç sayısı (gunicorn'daki --workers gibi).",
+    "threads": "Worker başına thread", "db.label": "Veritabanı", "db.default": "Özelliklerdeki gibi",
+    "db.sqlite": "SQLite (yerel veritabanınızın kopyası)", "db.postgres": "PostgreSQL (boş)",
+    "db.copy": "PostgreSQL (yerel veritabanımın kopyası)", "pgSource.label": "Yerel veritabanı adresi",
+    "pgSource.help": "Bu bilgisayardaki veritabanınız olduğu gibi, yalnızca okunarak kopyalanır (asıl veri hiç değişmez) ve test sunucusuyla birlikte silinir.",
+    "pgSource.helpProject": "Projenin server.yaml dosyasındaki postgres.source değerini kullanmak için boş bırakın.",
+    "pgSource.helpNoProject": "Ya da bunu projenin server.yaml dosyasında postgres.source olarak bir kez ayarlayın.",
+    "spec.note": "Bu seçenekle bilgisayarınızda başlatılan sunucu test edilir: “Bir web sitesi veya bağlantı” seçeneğinde yalnızca yolu yazın, örneğin <span class=\"ltr\">/api/items/</span>. Kullanıcı yolculuğu otomatik olarak projenin API'sine gider. İlk çalıştırma projenin imajını derler ve birkaç dakika sürer.",
+    "project.mine": "Projeniz", "project.bundled": "Araçla gelen",
+    "project.hint": "Bir proje server.yaml içinde bir kez tanımlanır: nasıl derlenip çalıştırıldığı ve veritabanının nerede olduğu.",
+    "project.noneEmbedded": "Henüz proje yok. “Proje ekle” düğmesine basın: bir şablondan server.yaml oluşturulur ve düzenleyicide açılır.",
+    "project.noneBrowser": "Henüz proje yok. servers/projects/example klasörünü <span class=\"ltr\">{dir}/&lt;name&gt;</span> konumuna kopyalayın, server.yaml dosyasını düzenleyin ve “Listeyi yenile” düğmesine basın.",
+    "spec.line": "{cpus} çekirdek · {memory} · {workers} worker · {db}",
+    "spec.custom.t": "Kendi özelliklerim", "spec.custom.d": "İstediğiniz CPU, bellek ve worker sayıları",
+    "specName.small": "Küçük sunucu", "specName.medium": "Orta sunucu", "specName.large": "Büyük sunucu", "specName.production": "Canlı sunucu",
+    "s4.title": "Kaç kullanıcı?", "s4.hint": "Her “kullanıcı”, gerçek bir kişinin yaptığını yapan sanal bir kişidir; hepsi aynı anda.",
+    "levels.t": "Seçtiğim sayılar", "levels.d": "Örneğin 10, sonra 50, sonra 100. Gerçek siteler için güvenli.",
+    "find.t": "Sınırı otomatik bul", "find.d": "Site durana kadar sayıyı ikiye katlar, sonra kesin sayıyı belirler.",
+    "levels.label": "Sayılar", "levels.help": "Virgülle ayrılmış sayılar.", "startUsers": "Şuradan başla", "maxUsers": "Ve şunu aşma",
+    "ramp": "Gelişlerini şu süreye yay (saniye)", "ramp.ph": "0 = hepsi aynı anda",
+    "danger": "<b>Bu sunucu bilgisayarınızda değil.</b> Test çok sayıda istek gönderir ve siteyi gerçek kullanıcılar için yavaşlatabilir veya durdurabilir. Sahibi olmadığınız ya da sahiplerinin izni olmayan bir siteyi test etmek yasaktır.",
+    "confirmOwner": "Bu sitenin sahibiyim ve test etme iznim var",
+    "confirmBreak": "Test sırasında sitenin durabileceğini kabul ediyorum (“Sınırı otomatik bul” veya 1.000'den fazla kullanıcı için gerekli)",
+    "go": "Testi başlat", "noJob": "Şu anda test yok. “Yeni test” sekmesinden bir tane başlatın.",
+    "stop": "Testi durdur", "openReport": "Raporu aç", "summary.title": "Şu ana kadarki sonuç", "levelsTable.title": "Her seviye",
+    "levelsTable.hint": "“Süre”, kullanıcıların %95'inin her şeyi bitirdiği süredir. İki saniyenin altı mükemmeldir; beş saniyenin üstü sitenin çok yavaş olduğu anlamına gelir.",
+    "th.phase": "Aşama", "th.users": "Kullanıcılar", "th.ok": "Başarılı", "th.time": "Süre", "th.rps": "İstek/sn", "th.verdict": "Karar", "th.notes": "Notlar",
+    "log": "Teknik günlük (geliştiriciler için)", "error": "Hata",
+    "verdict.PASS": "Sağlıklı", "verdict.WARN": "Yavaş", "verdict.FAIL": "Başarısız",
+    "cause.conn_error": "Sunucu yeni bağlantıları reddetti (dolu)", "cause.timeout": "Zaman aşımı (sunucu çok meşgul)",
+    "cause.500": "Sunucu içinde hata", "cause.502": "Sunucu yanıt vermiyor", "cause.503": "Sunucu aşırı yüklü",
+    "cause.504": "Sunucu çok geç kaldı", "cause.429": "Hız sınırı istekleri reddetti",
+    "time.s": "{s} sn", "time.ms": "{m} dk {s} sn",
+    "status.running": "Test çalışıyor…", "status.done": "Test bitti", "status.failed": "Test bir hatayla durdu", "status.stopped": "Testi durdurdunuz",
+    "now.burst": "Şimdi: {n} kullanıcı aynı anda “gönder”e basıyor", "now.ramp": "Şimdi: {n} kullanıcı birlikte", "sep": ", ",
+    "row.broke": "{at} sn sonra durdu: {cause}", "phase.burst": "Eşzamanlı gönderim", "phase.ramp": "Gelip tamamlama",
+    "unit.ms": "{v} ms", "unit.s": "{v} sn", "rows.empty": "Sonuçlar ilk seviyeden sonra burada görünür.",
+    "tile.pass": "Şuna kadar sağlıklı ve hızlı", "tile.works": "Şuna kadar (yavaş da olsa) çalışıyor", "tile.broke": "Şurada durdu", "tile.notBroke": "Durmadı",
+    "tile.burst": "Eşzamanlı gönderim tamamen başarılı", "tile.peak": "En yüksek istek / saniye",
+    "verdict.ok": "Site aynı anda <b>{n} kullanıcıya</b> kadar dayanıyor", "verdict.none": "Site denenen en küçük sayıya bile dayanamadı",
+    "verdict.breaks": " ve <b>{n}</b> kullanıcıda çok yavaşlıyor veya duruyor.", "verdict.never": " ve denenen hiçbir sayıda durmadı.",
+    "confirm.stop": "Test durdurulsun mu? Onun için oluşturulanlar silinecek.",
+    "rep.stable": "{n} kullanıcıya kadar sağlıklı", "rep.degraded": "{n} kullanıcıya kadar kabul edilebilir", "rep.broke": "{n} kullanıcıda durdu", "rep.notBroke": "durmadı",
+    "rep.specs": "Özellikler: {s}", "rep.open": "Aç", "rep.none": "Henüz rapor yok. Biten testleriniz burada görünür."
+  }
+};
+const params = new URLSearchParams(location.search);
+const pickLang = l => { l = (l || "").toLowerCase().split("-")[0]; return I18N[l] ? l : "en"; };
+const LANG = pickLang(params.get("lang") || navigator.language);
+const THEME = ["dark", "light"].includes(params.get("theme")) ? params.get("theme")
+  : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+document.documentElement.lang = LANG;
+document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+document.documentElement.dataset.theme = THEME;
+const t = (key, vars = {}) => String((I18N[LANG][key] ?? I18N.en[key] ?? key)).replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+document.title = "CleanLens · " + t("eyebrow");
+for (const el of document.querySelectorAll("[data-i]")) el.textContent = t(el.dataset.i);
+for (const el of document.querySelectorAll("[data-ih]")) el.innerHTML = t(el.dataset.ih);
+for (const el of document.querySelectorAll("[data-ip]")) el.placeholder = t(el.dataset.ip);
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const api = (path, opts = {}) => fetch(path, {...opts, headers: {"X-Token": TOKEN, ...(opts.headers || {})}})
-  .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "خطأ"); return d; });
+const api = (path, opts = {}) => fetch(path, {...opts, headers: {"X-Token": TOKEN, "X-Lang": LANG, ...(opts.headers || {})}})
+  .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || t("error")); return d; });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-const VERDICT = {PASS: "سليم", WARN: "يعمل ببطء", FAIL: "فشل"};
-const CAUSE = {conn_error: "السيرفر رفض اتصالات جديدة (امتلأ)", timeout: "انتهت المهلة (السيرفر مشغول جداً)",
-  "500": "خطأ داخل السيرفر", "502": "السيرفر لا يرد", "503": "السيرفر محمّل فوق طاقته", "504": "السيرفر تأخر كثيراً", "429": "حد الطلبات رفض"};
-let kind = "url", options = {specs: [], flows: []}, polling = null, from = 0;
+const num = n => typeof n === "number" ? n.toLocaleString(LANG) : n;
+// Reports are written in English and Arabic: open the Arabic one for an Arabic page, the English one otherwise.
+const reportHref = file => "/reports/" + encodeURIComponent(LANG === "ar" ? file : file.replace(/_ar\.html$/, ".html"));
+let kind = "url", options = {specs: [], flows: [], projects: []}, polling = null, from = 0;
 
 // ── tabs
 function show(view) {
-  $$("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  $$(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
   if (view === "reports") loadReports();
 }
-$$("nav button").forEach(b => b.onclick = () => show(b.dataset.view));
+$$(".tabs button").forEach(b => b.onclick = () => show(b.dataset.view));
 
 // ── form
 function setKind(k) {
@@ -424,6 +753,7 @@ $$("input[name=login]").forEach(r => r.onchange = () => {
   const v = $("input[name=login]:checked").value;
   $(".login-token").classList.toggle("hidden", v !== "token");
   $(".login-cookie").classList.toggle("hidden", v !== "cookie");
+  $(".login-password").classList.toggle("hidden", v !== "password");
 });
 $$("input[name=mode]").forEach(r => r.onchange = () => {
   const find = $("input[name=mode]:checked").value === "find";
@@ -446,17 +776,17 @@ function targets() {
   }
   return [];
 }
+const EMBEDDED = window.top !== window;
 function renderFlows(select) {
   const chosen = select || ($("input[name=flow]:checked") || {}).value;
   const first = (options.flows.find(f => f.source === "project") || options.flows[0] || {}).path;
-  const item = f => `<label><input type="radio" name="flow" value="${esc(f.path)}" ${f.path === (chosen && options.flows.some(x => x.path === chosen) ? chosen : first) ? "checked" : ""}> <span><b>${esc(f.name)}</b><br><span class="sub" dir="ltr">${esc(f.label || f.path)}</span></span></label>`;
+  const want = chosen && options.flows.some(x => x.path === chosen) ? chosen : first;
+  const item = f => `<label><input type="radio" name="flow" value="${esc(f.path)}" ${f.path === want ? "checked" : ""}> <span><b>${esc(f.name)}</b><br><span class="sub ltr">${esc(f.label || f.path)}</span></span></label>`;
   const mine = options.flows.filter(f => f.source === "project"), examples = options.flows.filter(f => f.source !== "project");
-  $("#flow").innerHTML = (mine.length ? `<span class="group-label">من مشروعك</span>` + mine.map(item).join("") : "")
-    + (examples.length ? `<span class="group-label">أمثلة جاهزة</span>` + examples.map(item).join("") : "");
+  $("#flow").innerHTML = (mine.length ? `<span class="group-label">${t("flows.mine")}</span>` + mine.map(item).join("") : "")
+    + (examples.length ? `<span class="group-label">${t("flows.examples")}</span>` + examples.map(item).join("") : "");
   const open = (options.workspace || []).length;
-  $("#flow-hint").textContent = mine.length ? "ملفات الرحلات التي وُجدت في المشروع المفتوح (أي ملف .yaml أو .json فيه قائمة steps)."
-    : open ? "لم أجد ملف رحلة في مشروعك بعد. اختر ملفاً، أو انسخ أحد الأمثلة إلى مشروعك وعدّله."
-    : "افتح مجلد مشروعك في VS Code لتظهر ملفات الرحلات التي فيه هنا.";
+  $("#flow-hint").textContent = t(mine.length ? "flows.hintMine" : open ? "flows.hintNone" : "flows.hintNoWorkspace");
   $("#pick-flow").classList.toggle("hidden", !(EMBEDDED && open));
   $("#flow").dispatchEvent(new Event("change"));
 }
@@ -474,11 +804,11 @@ function currentFlow() {
   return r ? options.flows.find(f => f.path === r.value) : null;
 }
 function isLocal(u) { try { return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(u).hostname); } catch { return true; } }
-function checkDanger() { $("#danger").classList.toggle("hidden", !targets().some(t => !isLocal(t))); }
+function checkDanger() { $("#danger").classList.toggle("hidden", !targets().some(u => !isLocal(u))); }
 ["#urls", "#page", "#api", "#base_url"].forEach(s => $(s).addEventListener("input", checkDanger));
 $("#flow").addEventListener("change", () => {
   const f = currentFlow();
-  $("#sync_step").innerHTML = '<label><input type="radio" name="sync_step" value="" checked> لا</label>' +
+  $("#sync_step").innerHTML = `<label><input type="radio" name="sync_step" value="" checked> ${t("sync.no")}</label>` +
     (f ? f.steps.map(s => `<label><input type="radio" name="sync_step" value="${esc(s)}"> ${esc(s)}</label>`).join("") : "");
   checkDanger();
 });
@@ -486,74 +816,74 @@ $("#flow").addEventListener("change", () => {
 $("#form").onsubmit = async e => {
   e.preventDefault();
   $("#form-error").textContent = "";
-  const fd = new FormData($("#form"));
   // only the fields of the chosen kind (the hidden ones share names like "token")
   $$("[data-for]").forEach(d => { if (d.dataset.for !== kind) $$("[name]", d).forEach(i => i.disabled = true); });
   const clean = new FormData($("#form"));
   $$("[data-for] [name]").forEach(i => i.disabled = false);
   clean.set("kind", kind);
+  clean.set("lang", LANG);
   for (const k of ["flow_file"]) { const f = clean.get(k); if (f && !f.size) clean.delete(k); }
   $("#go").disabled = true;
   try {
     await api("/api/start", {method: "POST", body: clean});
     from = 0; $("#log").textContent = ""; show("job"); poll();
+    window.scrollTo({top: 0});
   } catch (err) { $("#form-error").textContent = err.message; }
   finally { $("#go").disabled = false; }
 };
 
-// ── current job
-function fmtTime(s) { s = Math.round(s); return s < 60 ? `${s} ثانية` : `${Math.floor(s / 60)} دقيقة ${s % 60} ثانية`; }
+// ── current test
+function fmtTime(s) { s = Math.round(s); return s < 60 ? t("time.s", {s}) : t("time.ms", {m: Math.floor(s / 60), s: s % 60}); }
 function render(j) {
   if (j.status === "idle") return;
   $("#no-job").classList.add("hidden"); $("#job").classList.remove("hidden");
-  const S = {running: "الفحص يعمل…", done: "انتهى الفحص", failed: "توقف الفحص بخطأ", stopped: "أوقفتَ الفحص"};
   $("#job-dot").className = "dot " + j.status;
-  $("#job-status").textContent = S[j.status] || j.status;
+  $("#job-status").textContent = t("status." + j.status);
   $("#job-time").textContent = fmtTime(((j.ended || Date.now() / 1000) - j.started));
   $("#job-target").textContent = j.title;
   let now = "";
   if (j.status === "running") {
     if (j.step) now = j.step;
-    if (j.level) now += (now ? "، " : "") + (j.phase === "burst"
-      ? `الآن: ${j.level} مستخدم يضغطون «إرسال» في نفس اللحظة` : `الآن: ${j.level} مستخدم معاً`);
+    if (j.level) now += (now ? t("sep") : "") + t(j.phase === "burst" ? "now.burst" : "now.ramp", {n: num(j.level)});
   }
   $("#job-now").textContent = now;
   $("#stop").classList.toggle("hidden", j.status !== "running");
   const rep = $("#open-report");
   rep.classList.toggle("hidden", !j.report);
-  if (j.report) rep.href = "/reports/" + encodeURIComponent(j.report);
+  if (j.report) rep.href = reportHref(j.report);
   $("#job-cmd").textContent = j.command;
   if (j.lines.length) { const log = $("#log"); log.textContent += j.lines.join("\n") + "\n"; log.scrollTop = log.scrollHeight; }
   from = j.next;
 
   $("#rows").innerHTML = j.rows.map(r => {
-    const notes = [...(r.broke ? [`توقف بعد ${r.broke.at} ث: ${CAUSE[r.broke.cause] || r.broke.cause}`] : []),
+    const notes = [...(r.broke ? [t("row.broke", {at: r.broke.at, cause: t("cause." + r.broke.cause) === "cause." + r.broke.cause ? r.broke.cause : t("cause." + r.broke.cause)})] : []),
       ...r.errors.slice(0, 2).map(e => `${e.count} × ${e.reason}`)].join(" · ");
-    return `<tr><td>${r.phase === "burst" ? "إرسال متزامن" : "دخول وإكمال"}</td><td class="num">${r.users}</td>
-      <td class="num">${r.rate}%</td><td class="num">${r.p95 < 1 ? Math.round(r.p95 * 1000) + " مللي ث" : r.p95.toFixed(1) + " ث"}</td><td class="num">${r.rps}</td>
-      <td><span class="pill ${r.verdict}">${VERDICT[r.verdict] || r.verdict}</span></td><td style="white-space:normal">${esc(notes)}</td></tr>`;
-  }).join("") || `<tr><td colspan="7" class="empty">تظهر النتائج هنا بعد أول مستوى.</td></tr>`;
+    const time = r.p95 < 1 ? t("unit.ms", {v: Math.round(r.p95 * 1000)}) : t("unit.s", {v: r.p95.toFixed(1)});
+    return `<tr><td>${t(r.phase === "burst" ? "phase.burst" : "phase.ramp")}</td><td class="num">${num(r.users)}</td>
+      <td class="num">${r.rate}%</td><td class="num">${time}</td><td class="num">${num(r.rps)}</td>
+      <td><span class="pill ${r.verdict}">${t("verdict." + r.verdict)}</span></td><td class="wrap-cell">${esc(notes)}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="empty">${t("rows.empty")}</td></tr>`;
 
   const ramp = j.rows.filter(r => r.phase === "ramp"), burst = j.rows.filter(r => r.phase === "burst");
   const best = (rows, v) => rows.filter(r => v.includes(r.verdict)).reduce((m, r) => Math.max(m, r.users), 0);
   const firstFail = rows => rows.filter(r => r.verdict === "FAIL").reduce((m, r) => (m === null || r.users < m) ? r.users : m, null);
   const tiles = [];
   if (ramp.length) {
-    tiles.push(["سليم وسريع حتى", best(ramp, ["PASS"]) || "-", "ok"]);
-    tiles.push(["يعمل (ولو ببطء) حتى", best(ramp, ["PASS", "WARN"]) || "-", ""]);
-    const f = firstFail(ramp); tiles.push(["توقف عند", f ?? "لم يتوقف", f ? "bad" : "ok"]);
+    tiles.push([t("tile.pass"), num(best(ramp, ["PASS"])) || "-", "ok"]);
+    tiles.push([t("tile.works"), num(best(ramp, ["PASS", "WARN"])) || "-", ""]);
+    const f = firstFail(ramp); tiles.push([t("tile.broke"), f ? num(f) : t("tile.notBroke"), f ? "bad" : "ok"]);
   }
   if (burst.length) {
     const okAll = burst.filter(r => r.rate >= 99).reduce((m, r) => Math.max(m, r.users), 0);
-    tiles.push(["إرسال متزامن نجح كله", okAll || "-", ""]);
+    tiles.push([t("tile.burst"), num(okAll) || "-", ""]);
   }
-  tiles.push(["أعلى طلبات/ثانية", Math.max(0, ...j.rows.map(r => r.rps)) || "-", ""]);
+  tiles.push([t("tile.peak"), num(Math.max(0, ...j.rows.map(r => r.rps))) || "-", ""]);
   $("#tiles").innerHTML = tiles.map(([l, v, c]) => `<div class="tile ${c}"><div class="l">${l}</div><div class="v">${esc(v)}</div></div>`).join("");
   let text = "";
   if (ramp.length) {
     const ok = best(ramp, ["PASS", "WARN"]), f = firstFail(ramp);
-    text = ok ? `الموقع يتحمل حتى <b>${ok} مستخدم في نفس اللحظة</b>` : "لم يتحمل الموقع حتى أقل عدد جُرّب";
-    if (f) text += `، ويصبح بطيئاً جداً أو يتوقف عند <b>${f}</b>.`; else if (ok) text += "، ولم يتوقف في أي عدد جُرّب.";
+    text = ok ? t("verdict.ok", {n: num(ok)}) : t("verdict.none");
+    if (f) text += t("verdict.breaks", {n: num(f)}); else if (ok) text += t("verdict.never");
   }
   $("#verdict-text").innerHTML = text;
   if (j.status !== "running" && polling) { clearInterval(polling); polling = null; checkServer(); }
@@ -564,7 +894,7 @@ function poll() {
   tick(); polling = setInterval(tick, 1500);
 }
 $("#stop").onclick = async () => {
-  if (!confirm("إيقاف الفحص؟ سيُحذف ما أُنشئ له.")) return;
+  if (!confirm(t("confirm.stop"))) return;
   await api("/api/stop", {method: "POST"});
 };
 
@@ -572,65 +902,71 @@ $("#stop").onclick = async () => {
 async function loadReports() {
   const list = await api("/api/reports");
   $("#reports").innerHTML = list.map(r => {
-    const d = new Date(r.time * 1000).toLocaleString("ar");
+    const d = new Date(r.time * 1000).toLocaleString(LANG);
     const sum = r.summary.map(s => {
-      const parts = [s.stable ? `سليم حتى ${s.stable}` : "", s.degraded ? `مقبول حتى ${s.degraded}` : "",
-        s.broke ? `توقف عند ${s.broke}` : "لم يتوقف"].filter(Boolean).join(" · ");
-      return `<div class="sub">${esc(s.name)}: ${parts}</div>`;
+      const parts = [s.stable ? t("rep.stable", {n: num(s.stable)}) : "", s.degraded ? t("rep.degraded", {n: num(s.degraded)}) : "",
+        s.broke ? t("rep.broke", {n: num(s.broke)}) : t("rep.notBroke")].filter(Boolean).join(" · ");
+      return `<div class="sub"><span class="ltr">${esc(s.name)}</span>: ${parts}</div>`;
     }).join("");
     return `<div class="card"><div class="rep"><div><b>${esc(r.title || r.file)}</b><div class="sub">${d}</div>
-      ${r.target ? `<div class="meta">${esc(r.target)}</div>` : ""}${r.server ? `<div class="sub">المواصفات: ${esc(r.server)}</div>` : ""}
-      <div style="margin-top:6px">${sum}</div></div>
-      <a class="primary" href="/reports/${encodeURIComponent(r.file)}" target="_blank" rel="noopener">افتح</a></div></div>`;
-  }).join("") || `<div class="card empty">لا توجد تقارير بعد.</div>`;
+      ${r.target ? `<div class="meta">${esc(r.target)}</div>` : ""}${r.server ? `<div class="sub">${t("rep.specs", {s: esc(r.server)})}</div>` : ""}
+      <div class="mt-s">${sum}</div></div>
+      <a class="btn btn-lens" href="${reportHref(r.file)}" target="_blank" rel="noopener">${t("rep.open")}</a></div></div>`;
+  }).join("") || `<div class="card empty">${t("rep.none")}</div>`;
 }
 
 // ── server badge and options
 async function checkServer() {
   const s = await api("/api/server").catch(() => []);
-  const b = $("#srv");
-  if (s.length) { const x = s[0]; b.textContent = `سيرفر فحص يعمل: ${x.project}، ${x.spec.cpus} نواة · ${x.spec.memory}`; b.classList.add("on"); }
-  else { b.textContent = "لا يوجد سيرفر فحص يعمل"; b.classList.remove("on"); }
+  const b = $("#srv"), label = $("span", b);
+  if (s.length) { const x = s[0]; label.textContent = t("srv.on", {project: x.project, cpus: x.spec.cpus, memory: x.spec.memory}); b.classList.add("on"); }
+  else { label.textContent = t("srv.none"); b.classList.remove("on"); }
 }
 function loadOptions() {
   return api("/api/options").then(o => {
-  options = o;
-  renderFlows();
-  renderServerOptions(o);
+    options = o;
+    renderFlows();
+    renderServerOptions(o);
   });
 }
-const EMBEDDED = window.top !== window;
+function specName(s) {
+  const key = "specName." + s.name;
+  return t(key) !== key ? t(key) : (s.label || s.name).split(/[(.،\u2014]/)[0].trim();
+}
 function renderServerOptions(o) {
   const chosen = ($("input[name=project]:checked") || {}).value;
-  $("#project").innerHTML = o.projects.map((p, i) => `<label><input type="radio" name="project" value="${esc(p.name)}" ${(chosen ? p.name === chosen : !i) ? "checked" : ""}> <span><b>${esc(p.name)}</b><br><span class="sub">${p.mine ? "مشروعك" : "مع الأداة"}${p.api_path ? ` · <span dir="ltr">${esc(p.api_path)}</span>` : ""}</span></span></label>`).join("");
-  $("#project-hint").innerHTML = o.projects.length
-    ? "المشروع يُوصَف مرة واحدة في ملف server.yaml: كيف يُبنى ويُشغَّل وأين قاعدة بياناته."
-    : (EMBEDDED ? "لا يوجد مشروع بعد. اضغط «أضف مشروعاً»: يُنشأ ملف server.yaml من قالب ويفتح في المحرر لتعدّله."
-      : `لا يوجد مشروع بعد. انسخ المجلد servers/projects/example إلى <span dir="ltr">${esc(o.projects_dir)}/&lt;اسم المشروع&gt;</span> وعدّل server.yaml، ثم اضغط «تحديث القائمة».`);
-  $("#add-project").classList.toggle("hidden", !EMBEDDED);
+  $("#project").innerHTML = o.projects.map((p, i) => `<label><input type="radio" name="project" value="${esc(p.name)}" ${(chosen ? p.name === chosen : !i) ? "checked" : ""}> <span><b>${esc(p.name)}</b><br><span class="sub">${t(p.mine ? "project.mine" : "project.bundled")}${p.api_path ? ` · <span class="ltr">${esc(p.api_path)}</span>` : ""}</span></span></label>`).join("");
+  $("#project-hint").innerHTML = o.projects.length ? t("project.hint")
+    : EMBEDDED ? t("project.noneEmbedded") : t("project.noneBrowser", {dir: esc(o.projects_dir)});
+  $("#add-project").classList.toggle("hidden", !EMBEDDED);  // ds-allow-hardcode: #add-project is an element id, not a colour
   const spec = ($("input[name=spec]:checked") || {}).value || (o.specs.find(s => s.name === "medium") || o.specs[0] || {}).name;
-  $("#spec").innerHTML = o.specs.map(s => `<label><input type="radio" name="spec" value="${esc(s.name)}" ${s.name === spec ? "checked" : ""}> <span><b>${esc((s.label || s.name).split(/[(.،\u2014]/)[0].trim())}</b><br><span class="sub">${s.cpus} نواة · ${esc(s.memory)} · ${s.workers} عمّال · ${esc(s.db)}</span></span></label>`).join("")
-    + `<label><input type="radio" name="spec" value="custom" ${spec === "custom" ? "checked" : ""}> <span><b>مواصفات أحددها</b><br><span class="sub">المعالج والذاكرة والعمّال بالأرقام التي تريدها</span></span></label>`;
+  $("#spec").innerHTML = o.specs.map(s => `<label><input type="radio" name="spec" value="${esc(s.name)}" ${s.name === spec ? "checked" : ""}> <span><b>${esc(specName(s))}</b><br><span class="sub">${t("spec.line", {cpus: s.cpus, memory: esc(s.memory), workers: s.workers, db: esc(s.db)})}</span></span></label>`).join("")
+    + `<label><input type="radio" name="spec" value="custom" ${spec === "custom" ? "checked" : ""}> <span><b>${t("spec.custom.t")}</b><br><span class="sub">${t("spec.custom.d")}</span></span></label>`;
   $$("input[name=spec]").forEach(r => r.onchange = toggleCustom);
+  $$("input[name=project]").forEach(r => r.onchange = togglePgSource);
   toggleCustom();
+  togglePgSource();
   $("#docker-warn").classList.toggle("hidden", !!o.docker);
 }
+function currentProject() {
+  const r = $("input[name=project]:checked");
+  return r ? (options.projects || []).find(p => p.name === r.value) : null;
+}
+function togglePgSource() {
+  const copy = ($("input[name=db]:checked") || {}).value === "postgres-copy";
+  $(".pg-source").classList.toggle("hidden", !copy);
+  const p = currentProject();
+  $("#pg-source-help").textContent = t("pgSource.help") + " " + t(p && p.pg_source ? "pgSource.helpProject" : "pgSource.helpNoProject");
+}
+$$("input[name=db]").forEach(r => r.onchange = togglePgSource);
 function toggleCustom() { $(".spec-custom").classList.toggle("hidden", ($("input[name=spec]:checked") || {}).value !== "custom"); }
 $("#reload-options").onclick = () => loadOptions();
 // In the CleanLens panel: the extension creates the project's server.yaml from the template and opens it.
-$("#add-project").onclick = () => window.parent.postMessage({type: "cleanlens-add-project"}, "*");
-window.addEventListener("message", e => {
-  if (e.source !== window.parent || !e.data) return;
-  if (e.data.type === "cleanlens-projects-changed") loadOptions();
-  if (e.data.type === "cleanlens-flow-picked" && typeof e.data.path === "string") flowPicked(e.data.path);
-});
-loadOptions();
-checkServer();
-api("/api/job").then(j => { if (j.status === "running") { show("job"); poll(); } else if (j.status !== "idle") render(j); });
+$("#add-project").onclick = () => window.parent.postMessage({type: "cleanlens-add-project"}, "*");  // ds-allow-hardcode: #add-project is an element id, not a colour
 
 // Embedded in the CleanLens VS Code panel: new tabs cannot open from inside the panel's frame,
 // so report links are handed to the extension, which opens them in the browser.
-if (window.top !== window) {
+if (EMBEDDED) {
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest('a[target="_blank"]');
     if (!a || !a.href) return;
@@ -638,6 +974,15 @@ if (window.top !== window) {
     window.parent.postMessage({type: "cleanlens-open", url: a.href}, "*");
   });
 }
+window.addEventListener("message", e => {
+  if (e.source !== window.parent || !e.data) return;
+  if (e.data.type === "cleanlens-projects-changed") loadOptions();
+  if (e.data.type === "cleanlens-theme" && ["dark", "light"].includes(e.data.theme)) document.documentElement.dataset.theme = e.data.theme;
+  if (e.data.type === "cleanlens-flow-picked" && typeof e.data.path === "string") flowPicked(e.data.path);
+});
+loadOptions();
+checkServer();
+api("/api/job").then(j => { if (j.status === "running") { show("job"); poll(); } else if (j.status !== "idle") render(j); });
 </script>
 </body>
 </html>

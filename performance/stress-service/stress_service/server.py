@@ -222,6 +222,11 @@ def cmd_up(args):
         print(f"\n● Image {image} exists (--rebuild after code changes)")
 
     # 2. network, volumes, database
+    # Record what will be created before creating it, so "down" (also after a failed start)
+    # always finds and deletes every container, volume and network of this server.
+    state_path(name).write_text(json.dumps({"project": name, "spec": spec, "app": app,
+                                            "db": db if spec["db"] == "postgres" else None, "network": net,
+                                            "volumes": [media_vol], "starting": True}, indent=1))
     docker("network", "create", "--label", LABEL, net, check=False, capture=True, quiet=True)
     docker("volume", "create", "--label", LABEL, media_vol, capture=True, quiet=True)
     env = dict(prof.get("env") or {})
@@ -244,6 +249,12 @@ def cmd_up(args):
             time.sleep(1)
         if args.db_dump:
             restore_dump(db, penv, Path(args.db_dump).expanduser())
+        elif args.db_copy_from:
+            dump = copy_local_postgres(postgres_source(prof, args.db_copy_from), pg.get("image", "postgres:16"), run)
+            try:
+                restore_dump(db, penv, dump)
+            finally:
+                dump.unlink(missing_ok=True)  # the copy lives only inside the test database
 
     # 3. the app container (created, then the sqlite copy put in, then started)
     command = fill(re.sub(r"\s+", " ", prof["command"]).strip(), values)
@@ -290,6 +301,69 @@ def cmd_up(args):
           f"{spec['workers']}×{spec['threads']} · {spec['db']}]")
     print(f"  files for the project's commands: {io_dir}  (inside: /stress-io)")
     print(f"  stop and delete: ./stress server down {name}")
+
+
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "[::1]")
+
+
+def _redact(text, url):
+    """Never show the connection string (it holds the password) in logs or errors."""
+    from urllib.parse import urlsplit
+
+    out = text.replace(url, "<local database>")
+    pw = urlsplit(url).password
+    return out.replace(pw, "***") if pw else out
+
+
+def postgres_source(prof, arg):
+    """The local database to copy: --db-copy-from URL, 'env' ($STRESS_PG_SOURCE), or 'project' (server.yaml)."""
+    if arg == "env":
+        url = os.environ.get("STRESS_PG_SOURCE", "")
+    elif arg == "project":
+        url = os.path.expandvars(str((prof.get("postgres") or {}).get("source") or ""))
+    else:
+        url = arg
+    if not url.startswith(("postgres://", "postgresql://")):
+        sys.exit("No local PostgreSQL to copy: give its URL (postgresql://user:password@localhost:5432/db) "
+                 "or set postgres.source in the project's server.yaml.")
+    return url
+
+
+def copy_local_postgres(url, image, run_dir):
+    """pg_dump the local database (read only: the original is never changed) into a file in run_dir.
+
+    pg_dump runs in the same PostgreSQL image as the test database, so the dump always restores;
+    localhost in the URL is the host machine, seen from the container as host.docker.internal.
+    """
+    from urllib.parse import urlsplit, urlunsplit
+
+    parts = urlsplit(url)
+    inside = url
+    if (parts.hostname or "") in LOCAL_HOSTS:
+        netloc = parts.netloc.rsplit("@", 1)
+        host_port = netloc[-1].replace("localhost", "host.docker.internal").replace("127.0.0.1", "host.docker.internal")
+        inside = urlunsplit(parts._replace(netloc=(netloc[0] + "@" if len(netloc) == 2 else "") + host_port))
+    env_file = run_dir / "pg_source.env"
+    env_file.write_text(f"PGURL={inside}\n", encoding="utf-8")
+    env_file.chmod(0o600)
+    dump = run_dir / "local.dump"
+    print(f"  copying your local PostgreSQL database {parts.path.lstrip('/') or ''} "
+          "(read only: the original is not changed) ...", flush=True)
+    try:
+        with open(dump, "wb") as out:
+            res = subprocess.run(["docker", "run", "--rm", "--add-host=host.docker.internal:host-gateway",
+                                  "--env-file", str(env_file), image, "sh", "-c",
+                                  'pg_dump -Fc --no-owner --no-acl "$PGURL"'],
+                                 stdout=out, stderr=subprocess.PIPE, text=False)
+    finally:
+        env_file.unlink(missing_ok=True)
+    if res.returncode != 0:
+        dump.unlink(missing_ok=True)
+        err = _redact(res.stderr.decode("utf-8", "replace").strip(), inside)
+        hint = (" If your PostgreSQL is newer than the test one, set postgres.image in server.yaml "
+                "to the same major version (e.g. postgres:17).") if "version mismatch" in err else ""
+        sys.exit(f"Could not copy the local PostgreSQL database: {err[-400:]}{hint}")
+    return dump
 
 
 def restore_dump(db, penv, dump):
@@ -378,6 +452,9 @@ def main():
     up.add_argument("--db-cpus", dest="db_cpus", type=float, help="CPU cores for PostgreSQL.")
     up.add_argument("--db-memory", dest="db_memory", help="Memory for PostgreSQL.")
     up.add_argument("--db-dump", help="PostgreSQL: restore this dump (pg_dump .sql or -Fc) before starting.")
+    up.add_argument("--db-copy-from", dest="db_copy_from",
+                    help="PostgreSQL: start from a copy of your local database: a postgresql:// URL, 'env' "
+                         "($STRESS_PG_SOURCE) or 'project' (postgres.source in server.yaml). Read only.")
     up.add_argument("--port", type=int, default=8010, help="Port on this machine (default 8010).")
     up.add_argument("--rebuild", action="store_true", help="Rebuild the image (after code changes).")
     up.add_argument("--wait", type=int, default=600, help="Seconds to wait for the server to answer.")

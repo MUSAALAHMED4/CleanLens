@@ -11,6 +11,12 @@
     ./stress page --page https://app.example.com/ --cookie "sessionid=..." --api https://app.example.com/api
     ./stress page --page http://localhost:3000/app --local-storage accessToken=$STRESS_TOKEN
 
+Or let it log in with a username and password first (the password is read from
+$STRESS_LOGIN_PASSWORD, never from the command line):
+
+    STRESS_LOGIN_PASSWORD=... ./stress page --page https://app.example.com/dashboard \
+        --login-url https://app.example.com/login --login-user me@example.com
+
 Only read requests (GET/HEAD) are replayed unless --include-writes is given,
 so testing a page never creates or changes data by accident.
 
@@ -71,14 +77,69 @@ def local_storage_script(items):
 
 ASSET_TYPES = ("document", "script", "stylesheet", "image", "font", "media")
 
+# The username field: an e-mail / text / tel input that comes before the password field.
+USER_FIELD = ('input[type="email"], input[type="text"], input[type="tel"], input:not([type]), '
+              'input[autocomplete="username"]')
 
-async def record(page_url, api, settle_s, show, headers, cookies, storage_script, include_assets):
+
+async def log_in(page, login):
+    """Fill the site's login form like a person would, submit it, and check that it worked.
+
+    ``login``: {"url", "user", "password", optional "user_field", "password_field", "submit"} (CSS selectors).
+    """
+    await page.goto(login["url"], wait_until="networkidle", timeout=60000)
+    pw_sel = login.get("password_field") or 'input[type="password"]'
+    password = page.locator(pw_sel).first
+    try:
+        await password.wait_for(state="visible", timeout=15000)
+    except Exception:
+        sys.exit(f"Login: no password field on {login['url']} (is it the login page?)")
+    if login.get("user_field"):
+        user = page.locator(login["user_field"]).first
+    else:
+        # the last visible username-like field placed before the password field
+        user = None
+        fields = page.locator(USER_FIELD)
+        pw_box = await password.bounding_box()
+        for i in range(await fields.count()):
+            f = fields.nth(i)
+            if not await f.is_visible():
+                continue
+            box = await f.bounding_box()
+            if box and pw_box and box["y"] <= pw_box["y"] + 1:
+                user = f
+        if user is None:
+            sys.exit(f"Login: no username / e-mail field found on {login['url']} (set it with --login-user-field)")
+    await user.fill(login["user"])
+    await password.fill(login["password"])
+    before = page.url
+    submit = page.locator(login["submit"]).first if login.get("submit") else None
+    if submit is None:
+        form_submit = password.locator("xpath=ancestor::form[1]").locator('button[type="submit"], input[type="submit"], button:not([type])')
+        submit = form_submit.first if await form_submit.count() else None
+    if submit is not None:
+        await submit.click()
+    else:
+        await password.press("Enter")
+    try:
+        await page.wait_for_load_state("networkidle", timeout=30000)
+    except Exception:
+        pass
+    await page.wait_for_timeout(1000)
+    still_there = page.url == before and await page.locator(pw_sel).first.is_visible()
+    if still_there:
+        sys.exit("Login failed: the login form is still showing (check the username and password, "
+                 "or the site needs 2-step verification / CAPTCHA, which cannot be automated).")
+    print(f"  ✓ logged in ({urlparse(page.url).netloc})")
+
+
+async def record(page_url, api, settle_s, show, headers, cookies, storage_script, include_assets, login=None):
     try:
         from playwright.async_api import async_playwright
     except ImportError:
         sys.exit("Recording needs playwright: pip install playwright (or pass --scenario).")
 
-    captured = []
+    captured, auth_seen = [], {}
     async with async_playwright() as pw:
         browser = await _launch(pw)
         context = await browser.new_context(extra_http_headers=headers or None)
@@ -88,6 +149,8 @@ async def record(page_url, api, settle_s, show, headers, cookies, storage_script
         if storage_script:
             await context.add_init_script(storage_script)
         page = await context.new_page()
+        if login:
+            await log_in(page, login)
         kinds = ("xhr", "fetch") + (ASSET_TYPES if include_assets else ())
 
         def on_request(req):
@@ -99,6 +162,8 @@ async def record(page_url, api, settle_s, show, headers, cookies, storage_script
                     "body": req.post_data,
                     "content_type": req.headers.get("content-type"),
                 })
+                if login and req.headers.get("authorization"):  # a token the site's own JS adds after login
+                    auth_seen[req.headers["authorization"]] = auth_seen.get(req.headers["authorization"], 0) + 1
 
         page.on("request", on_request)
         try:
@@ -107,6 +172,14 @@ async def record(page_url, api, settle_s, show, headers, cookies, storage_script
             print(f"  ! page did not go idle ({type(exc).__name__}); using what was captured")
         await page.wait_for_timeout(settle_s * 1000)
         final_url = page.url
+        session = None
+        if login:
+            # The session the login created, for the virtual users: cookies of the hosts the page talks to,
+            # and the Authorization header its requests carried.
+            hosts = {urlparse(page_url).hostname} | {urlparse(r["url"]).hostname for r in captured}
+            jar = {c["name"]: c["value"] for c in await context.cookies()
+                   if any(h and (h == c["domain"].lstrip(".") or h.endswith(c["domain"])) for h in hosts)}
+            session = {"cookies": jar, "authorization": max(auth_seen, key=auth_seen.get) if auth_seen else None}
         if show:
             shot = f"recorded_{urlparse(page_url).path.strip('/').replace('/', '_') or 'home'}.png"
             await page.screenshot(path=shot, full_page=True)
@@ -123,7 +196,10 @@ async def record(page_url, api, settle_s, show, headers, cookies, storage_script
         if key not in seen:
             seen.add(key)
             unique.append(r)
-    return {"page": page_url, "recorded_at": datetime.now().isoformat(timespec="seconds"), "requests": unique}
+    out = {"page": page_url, "recorded_at": datetime.now().isoformat(timespec="seconds"), "requests": unique}
+    if session:
+        out["_session"] = session  # kept in memory only, never written to a scenario file or report
+    return out
 
 
 # ── 2. replay ─────────────────────────────────────────────────────────────────
@@ -194,6 +270,12 @@ def main():
     ap.add_argument("--local-storage", action="append", default=[], help="key=value put in localStorage before the page opens.")
     ap.add_argument("--token", default=os.environ.get("STRESS_TOKEN"),
                     help="Bearer token: sent as 'Authorization: Bearer ...' (default: $STRESS_TOKEN).")
+    ap.add_argument("--login-url", help="Log in first on this login page, with --login-user and $STRESS_LOGIN_PASSWORD.")
+    ap.add_argument("--login-user", default=os.environ.get("STRESS_LOGIN_USER"),
+                    help="Username or e-mail for --login-url (default: $STRESS_LOGIN_USER).")
+    ap.add_argument("--login-user-field", help="CSS selector of the username field (default: found automatically).")
+    ap.add_argument("--login-password-field", help="CSS selector of the password field (default: input[type=password]).")
+    ap.add_argument("--login-submit", help="CSS selector of the login button (default: the form's submit button).")
     ap.add_argument("--replay-api", help="Send the load to this base instead of --api (e.g. record locally, load staging).")
     ap.add_argument("--replay-token", default=os.environ.get("STRESS_REPLAY_TOKEN"),
                     help="Bearer token for the replay (default: $STRESS_REPLAY_TOKEN, else --token).")
@@ -233,15 +315,25 @@ def main():
     if args.token:
         headers.setdefault("Authorization", f"Bearer {args.token}")
     storage_script = local_storage_script(storage) if storage else None
+    login = None
+    if args.login_url:
+        password = os.environ.get("STRESS_LOGIN_PASSWORD", "")
+        if not args.login_user or not password:
+            sys.exit("--login-url needs --login-user (or $STRESS_LOGIN_USER) and $STRESS_LOGIN_PASSWORD")
+        login = {"url": args.login_url, "user": args.login_user, "password": password,
+                 "user_field": args.login_user_field, "password_field": args.login_password_field,
+                 "submit": args.login_submit}
+        print(f"● Logging in at {args.login_url}")
 
     for page_url in args.page:
         print(f"● Recording {page_url}")
         sc = asyncio.run(record(page_url, api, args.settle, args.screenshot, headers, cookies, storage_script,
-                                args.include_assets))
+                                args.include_assets, login))
         print(f"  {len(sc['requests'])} requests recorded")
         scenarios.append(sc)
     if args.save_scenario and scenarios:
-        Path(args.save_scenario).write_text(json.dumps(scenarios[-1], indent=2, ensure_ascii=False), encoding="utf-8")
+        saved = {k: v for k, v in scenarios[-1].items() if k != "_session"}  # never save the login session
+        Path(args.save_scenario).write_text(json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"  scenario saved to {args.save_scenario}")
 
     for sc in scenarios:
@@ -260,6 +352,17 @@ def main():
         replay_headers["Authorization"] = f"Bearer {args.replay_token}"
     if cookies:
         replay_headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    for sc in scenarios:  # the session a --login-url login created
+        session = sc.pop("_session", None)
+        if session:
+            jar = {**dict(c.split("=", 1) for c in replay_headers.get("Cookie", "").split("; ") if "=" in c),
+                   **session["cookies"]}
+            if jar:
+                replay_headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
+            if session["authorization"] and not args.replay_token:
+                replay_headers.setdefault("Authorization", session["authorization"])
+            print(f"  session for the virtual users: {len(session['cookies'])} cookie(s)"
+                  + (", Authorization header" if session["authorization"] else ""))
     if args.replay_api:
         if not api:
             sys.exit("--replay-api needs --api (the part of the links to replace)")

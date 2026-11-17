@@ -29,14 +29,13 @@ project.
 2. Click **Run a stress test**. The first time, a notification shows while the
    Python packages install.
 3. The test page opens inside VS Code. Pick **what to test**, fill in the
-   details, choose **how many users**, and press **Start the test**
-   (ابدأ الفحص).
+   details, choose **how many users**, and press **Start the test**.
 4. Follow the progress live: every load level, its success rate, its response
-   time and a verdict. When it finishes, press **Open the report**
-   (افتح التقرير).
+   time and a verdict. When it finishes, press **Open the report**.
 
-> The test page itself is in Arabic. This guide gives each button's English
-> meaning followed by its label on the page.
+> The test page follows VS Code's display language (English by default, Arabic
+> or Turkish) and its light or dark theme. The Performance view in the sidebar
+> is in English, like the other CleanLens views.
 
 The same page also runs in your browser: the **Open in browser** button at the
 top of the Performance view.
@@ -46,8 +45,8 @@ top of the Performance view.
 | Choice | When to use it |
 |---|---|
 | **A website or link** | A public page or an API endpoint. The fastest: paste one or more links and start. Supports GET, POST and a JSON body, and a Bearer token. |
-| **A page after login** | A dashboard or any page that needs a session. It opens the page in a hidden browser, records every request the page makes, then replays them as if many users opened it together. Log in with a token or a session cookie. |
-| **A user journey from a file** | Steps written in a `.yaml` or `.json` file (log in → browse → submit a form with files…), each step using what the previous one returned. The page lists the flow files it finds **in the project open in VS Code**; **Choose a file from the project** (اختر ملفاً من المشروع) opens VS Code's file dialog there. Bundled examples are listed too. |
+| **A page after login** | A dashboard or any page that needs a session. It opens the page in a hidden browser, records every request the page makes, then replays them as if many users opened it together. Log in with a token, a session cookie, or a **username and password**: a hidden browser fills in the site's login form, then every virtual user reuses that session (use a test account; ordinary login forms only, not 2-step verification, CAPTCHA or Google / Microsoft sign-in; the password is never saved or logged). |
+| **A user journey from a file** | Steps written in a `.yaml` or `.json` file (log in → browse → submit a form with files…), each step using what the previous one returned. The page lists the flow files it finds **in the project open in VS Code**; **Choose a file from the project** opens VS Code's file dialog there. Bundled examples are listed too. |
 
 ### How many users
 
@@ -59,24 +58,28 @@ top of the Performance view.
 
 ### Server specs
 
-Card 3 of the test page (مواصفات السيرفر) decides which server takes the load:
+Card 3 of the test page (**Server specs**) decides which server takes the load:
 
 | Choice | What happens |
 |---|---|
-| **The server as it is** (السيرفر كما هو) | The links you wrote are tested directly, on whatever machine runs them now. |
-| **Run my project with specs I choose** (شغّل مشروعي بمواصفات أحددها) | Your project starts in Docker, limited to the CPU, memory and workers you pick. The test runs against it, and the server and its data are deleted at the end, even when you stop the test. |
+| **The server as it is** | The links you wrote are tested directly, on whatever machine runs them now. |
+| **Run my project with specs I choose** | Your project starts in Docker, limited to the CPU, memory and workers you pick. The test runs against it, and the server and its data are deleted at the end, even when you stop the test. |
 
 With chosen specs the numbers match **a server the size of your real one**, not
 the size of your laptop, so you can answer "is the small plan enough, or do we
 need the medium one?" by running the same test on both.
 
 - **Specs:** a ready size (small, medium, large, production) or
-  **custom specs** (مواصفات أحددها): CPU cores, memory in GB, workers and
-  threads per worker. The database can be SQLite (a copy of your local one) or
-  an empty PostgreSQL.
+  **Specs I choose**: CPU cores, memory in GB, workers and
+  threads per worker. The database can be SQLite (a copy of your local one), an
+  empty PostgreSQL, or **PostgreSQL (a copy of my local database)**: your local
+  database as it is, copied read only (the original never changes) and deleted
+  with the test server. Enter its address on the page
+  (`postgresql://user:password@localhost:5432/mydb`), or set `postgres.source`
+  once in the project's `server.yaml`. The address is never written to the log.
 - **Project:** described once in a `server.yaml` (how to build it, the command
   that starts it, its port, its database). Press **Add a project**
-  (أضف مشروعاً) on the page, or run **CleanLens: Add Stress Test Project**:
+  on the page, or run **CleanLens: Add Stress Test Project**:
   CleanLens creates the file from a template and opens it. Set `context` to
   your project's folder and adjust the start command. Your projects live in the
   extension's storage and survive updates.
@@ -109,7 +112,8 @@ site breaks, the report names the cause in plain words, for example
 
 The **Reports** list in the Performance view shows every past test, newest
 first, with its safe limit, the level it broke at and its peak req/s. Click one
-to open the full report in your browser. **Open Reports Folder** in the view's
+to open the full report in your browser (in Arabic when VS Code is in Arabic,
+otherwise in English). **Open Reports Folder** in the view's
 `…` menu shows the files: each test writes an HTML report, the same report in
 Arabic, and the raw `.json`.
 
@@ -126,7 +130,7 @@ Arabic, and the raw `.json`.
   may go down.
 - Prefer staging over production. On production, start with small levels and
   run outside peak hours.
-- One test runs at a time. **Stop the test** (أوقف الفحص) stops it safely.
+- One test runs at a time. **Stop the test** stops it safely.
 
 ## Commands
 
@@ -148,7 +152,7 @@ Arabic, and the raw `.json`.
 | "stress-service exited" right after starting | `python3` is missing or too old. Install Python 3.9+ and try again. **Show Stress Test Log** has the details. |
 | The first start takes long | It is installing the Python packages. Later starts take a second. |
 | "No Chromium found" (page after login) | Install Google Chrome. |
-| "Docker is not running" under server specs | Start Docker Desktop, then press **Refresh the list** (تحديث القائمة). |
+| "Docker is not running" under server specs | Start Docker Desktop, then press **Refresh the list**. |
 | "The server did not come up" | The project's container stopped while starting: the log in the page shows why (often the start command or `context` in `server.yaml`). |
 | Every level fails at once with connection errors | The address is wrong or the server is down: open the link in your browser first. |
 | A remote site fails at low levels with `429` | Its rate limit blocks repeated requests from one address. Test a staging copy with higher limits. |

@@ -17,6 +17,7 @@ import { StressService } from "./performance/stressService";
 import { PerformancePanel } from "./performance/performancePanel";
 import { PerformanceProvider } from "./performance/performanceTree";
 import { addStressProject } from "./performance/stressProjects";
+import { uiLang, withUiParams } from "./performance/l10n";
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -66,7 +67,8 @@ function setUpPerformance(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("cleanlens.openPerformanceInBrowser", async () => {
       try {
         const url = await service.ensureStarted();
-        await vscode.env.openExternal(await vscode.env.asExternalUri(vscode.Uri.parse(url)));
+        const external = (await vscode.env.asExternalUri(vscode.Uri.parse(url))).toString(true);
+        await vscode.env.openExternal(vscode.Uri.parse(withUiParams(external)));
       } catch (err) {
         vscode.window.showErrorMessage(`CleanLens Performance: ${(err as Error).message}`);
       }
@@ -84,13 +86,25 @@ function setUpPerformance(context: vscode.ExtensionContext): void {
     }),
     vscode.commands.registerCommand("cleanlens.showPerformanceLog", () => service.showOutput()),
     vscode.commands.registerCommand("cleanlens.refreshPerformance", () => tree.refresh()),
-    vscode.commands.registerCommand("cleanlens.openPerformanceReport", (file: string) =>
-      vscode.env.openExternal(vscode.Uri.file(file))
-    ),
+    vscode.commands.registerCommand("cleanlens.openPerformanceReport", async (file: string) => {
+      // Each test writes an Arabic and an English report: open the one for VS Code's language.
+      const english = file.replace(/_ar\.html$/, ".html");
+      const target = uiLang() !== "ar" && english !== file && (await exists(english)) ? english : file;
+      await vscode.env.openExternal(vscode.Uri.file(target));
+    }),
     vscode.commands.registerCommand("cleanlens.openPerformanceReportsFolder", () =>
       vscode.env.openExternal(vscode.Uri.file(service.reportsDir))
     )
   );
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await fs.access(file);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Wires editor events to the file-scoped diagnostics feed. */

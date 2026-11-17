@@ -4,6 +4,32 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-11-17
+
+### Added
+
+- **Stress test page in three languages.** It follows VS Code's display language
+  (English by default, Arabic or Turkish, right-to-left for Arabic) and its light
+  or dark theme, live. Server messages and step labels are translated too.
+- **Log in with a username and password** on the "page after login" test: a hidden
+  browser fills in the site's login form and every virtual user reuses that session
+  (cookie or Authorization header). The password is passed in the environment and
+  is never logged or saved. Token and cookie logins are unchanged.
+- **PostgreSQL (a copy of my local database)** under server specs: your local
+  database is copied read only into the test server and deleted with it. Its address
+  comes from the page or `postgres.source` in `server.yaml`, and is never logged.
+
+### Changed
+
+- The stress test page now shares the landing page's visual identity (logo, colours,
+  pill buttons and tabs, rounded cards) with a simpler flow and a sticky start button.
+- The **Performance** view sits right below **Dashboard**, in English like the other views.
+
+### Fixed
+
+- A test server that failed while starting (for example a wrong database password)
+  left its database container, network and volume behind; they are now always deleted.
+
 ## [0.3.0] — 2026-11-17
 
 ### Added

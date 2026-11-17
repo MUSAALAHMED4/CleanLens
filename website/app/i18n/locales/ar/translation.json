@@ -241,7 +241,7 @@
       "stepsTitle": "افحص تحمّل موقعك في أربع خطوات",
       "s1": {
         "t": "افتح قسم Performance",
-        "d": "في شريط CleanLens الجانبي، تحت <b>Dashboard</b> و<b>Developers</b> و<b>Violations</b>."
+        "d": "في شريط CleanLens الجانبي، تحت <b>Dashboard</b> مباشرة."
       },
       "s2": {
         "d": "تُفتح صفحة الفحص داخل VS Code. أول تشغيل يثبّت حزم Python، ويأخذ دقيقة تقريباً."

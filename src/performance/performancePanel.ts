@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
 import { nonce } from "../views/dashboardHtml";
 import { workspaceFolders, type StressService } from "./stressService";
+import { s as str, uiLang, uiTheme, withUiParams } from "./l10n";
 
-/** Webview panel that embeds the stress-service UI («الأداء» / Performance). */
+/** Webview panel that embeds the stress-service UI, in VS Code's language and theme. */
 export class PerformancePanel {
   private static current: PerformancePanel | undefined;
   private readonly disposables: vscode.Disposable[] = [];
@@ -12,7 +13,7 @@ export class PerformancePanel {
     const local = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: "CleanLens: starting the stress test service (first run installs Python packages)…",
+        title: "CleanLens: starting the stress test service (the first run installs Python packages)…",
       },
       () => service.ensureStarted()
     );
@@ -23,7 +24,7 @@ export class PerformancePanel {
     }
     const panel = vscode.window.createWebviewPanel(
       "cleanlens.performance",
-      "CleanLens: Performance",
+      "CleanLens: Stress test",
       vscode.ViewColumn.One,
       { enableScripts: true, retainContextWhenHidden: true }
     );
@@ -53,13 +54,20 @@ export class PerformancePanel {
       null,
       this.disposables
     );
+    // Follow VS Code's theme live, without reloading the page (and losing the form).
+    vscode.window.onDidChangeActiveColorTheme(
+      () => void panel.webview.postMessage({ type: "theme", theme: uiTheme() }),
+      null,
+      this.disposables
+    );
   }
 
   private async load(localUrl: string): Promise<void> {
     // Works in remote / Codespaces windows too: maps the local port to one the webview can reach.
     const external = (await vscode.env.asExternalUri(vscode.Uri.parse(localUrl))).toString(true);
     this.origins = new Set([new URL(localUrl).origin, new URL(external).origin]);
-    this.panel.webview.html = frameHtml(external, [...this.origins]);
+    // The page speaks VS Code's language (English, Arabic or Turkish) and uses its light / dark theme.
+    this.panel.webview.html = frameHtml(withUiParams(external), [...this.origins]);
   }
 
   /** Only links served by our own stress-service UI are opened (e.g. the Arabic report). */
@@ -74,13 +82,13 @@ export class PerformancePanel {
     await vscode.env.openExternal(vscode.Uri.parse(target.toString()));
   }
 
-  /** «أضف مشروعاً» on the test page: create the project, then tell the page to reload its list. */
+  /** "Add a project" on the test page: create the project, then tell the page to reload its list. */
   private async addProject(): Promise<void> {
     const name = await vscode.commands.executeCommand<string | undefined>("cleanlens.addStressProject");
     if (name) await this.panel.webview.postMessage({ type: "projectsChanged" });
   }
 
-  /** «اختر ملفاً من المشروع»: VS Code's file dialog in the open project, then hand the path to the page. */
+  /** "Choose a file from the project": VS Code's file dialog in the open project, then hand the path to the page. */
   private async pickFlow(): Promise<void> {
     const folder = workspaceFolders()[0];
     const picked = await vscode.window.showOpenDialog({
@@ -113,7 +121,7 @@ function frameHtml(src: string, origins: string[]): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${frames}; style-src 'unsafe-inline'; script-src 'nonce-${n}';">
 <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--vscode-editor-background)}
 iframe{border:0;width:100%;height:100vh;display:block}</style></head>
-<body><iframe src="${src}" title="Stress test" allow="clipboard-read; clipboard-write"></iframe>
+<body><iframe src="${src}" title="CleanLens: Stress test" allow="clipboard-read; clipboard-write"></iframe>
 <script nonce="${n}">
 const vscode = acquireVsCodeApi();
 const allowed = ${JSON.stringify(origins)};
@@ -126,6 +134,7 @@ window.addEventListener("message", (e) => {
     const target = new URL(frame.src).origin;
     if (d.type === "projectsChanged") frame.contentWindow.postMessage({ type: "cleanlens-projects-changed" }, target);
     if (d.type === "flowPicked") frame.contentWindow.postMessage({ type: "cleanlens-flow-picked", path: d.path }, target);
+    if (d.type === "theme") frame.contentWindow.postMessage({ type: "cleanlens-theme", theme: d.theme }, target);
     return;
   }
   // From the test page (our own stress-service origin only).
@@ -140,12 +149,12 @@ window.addEventListener("message", (e) => {
 function stoppedHtml(): string {
   const n = nonce();
   return `<!doctype html>
-<html><head><meta charset="utf-8">
+<html lang="${uiLang()}" dir="${uiLang() === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${n}';">
 <style>body{font-family:var(--vscode-font-family);color:var(--vscode-foreground);padding:24px}
-button{background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:6px 14px;cursor:pointer}</style></head>
-<body><p>The stress test service is stopped. خدمة فحص الضغط متوقفة.</p>
-<button id="r">Start again / شغّل من جديد</button>
+button{background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;border-radius:999px;padding:8px 18px;cursor:pointer}</style></head>
+<body><p>${str("serviceStopped")}</p>
+<button id="r">${str("startAgain")}</button>
 <script nonce="${n}">
 const vscode = acquireVsCodeApi();
 document.getElementById("r").addEventListener("click", () => vscode.postMessage({ type: "reload" }));
