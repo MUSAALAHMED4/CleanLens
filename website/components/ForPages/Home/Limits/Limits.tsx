@@ -10,7 +10,7 @@ export default function Limits({ tr }: { tr: Translator }) {
         <p className="lead">{t("limits.lead")}</p>
       </div>
       <div className="limits reveal">
-        {["l1", "l2", "l3", "l4"].map((l) => (
+        {["l1", "l2", "l3", "l4", "l5"].map((l) => (
           <div key={l}>
             <h3>{t(`limits.${l}.t`)}</h3>
             <p><RichText tr={tr} k={`limits.${l}.d`} /></p>

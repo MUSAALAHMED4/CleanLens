@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "CleanLens: sorunu gerçekten kim ekledi?",
-    "description": "Git depoları için yerel ve adil Clean Code analizi. Her ihlali onu gerçekten ekleyen geliştiriciye yazar ve her geliştiriciye adil bir kalite puanı verir."
+    "description": "Git depoları için yerel ve adil Clean Code analizi. Her ihlali onu gerçekten ekleyen geliştiriciye yazar ve her geliştiriciye adil bir kalite puanı verir. Ayrıca sitenizin kaç kullanıcıyı kaldırdığını görmek için yük testi yapar."
   },
   "nav": {
     "problem": "Sorun",
@@ -19,7 +19,7 @@
     "docs": "Dokümantasyon"
   },
   "eyebrow": {
-    "hero": "Git geçmişi · adil atama · temiz kod",
+    "hero": "Git geçmişi · adil atama · temiz kod · yük testi",
     "vibe": "vibe coding sorunu",
     "problem": "sorun",
     "pipeline": "işlem hattı",
@@ -38,10 +38,12 @@
     "title3": "<hl>Anahtarların</hl> ve hassas verilerin<br/>Git'e sızmasını önleyin",
     "title4": "Sorunu <hl>kim ekledi</hl>,<br/><strike>en son kim dokundu</strike> değil",
     "title5": "Her geliştiriciye <hl>kalite</hl> puanı,<br/>satır sayısına bakmadan",
-    "slide": "Başlık {{n}} / 5",
-    "lead": "CleanLens Git geçmişinizi yeniden oynatır ve her dosyayı her commit'ten önce ve sonra karşılaştırır. Böylece her Clean Code ihlali, onu gerçekten ekleyen geliştiriciye yazılır. Ardından her geliştirici, yazdığı kod miktarından bağımsız, adil bir kalite puanı alır.",
+    "title6": "Siteniz kaç kullanıcıyı <hl>kaldırır</hl>?<br/>Ziyaretçilerinizden önce öğrenin",
+    "slide": "Başlık {{n}} / 6",
+    "lead": "CleanLens Git geçmişinizi yeniden oynatır ve her dosyayı her commit'ten önce ve sonra karşılaştırır. Böylece her Clean Code ihlali, onu gerçekten ekleyen geliştiriciye yazılır. Ardından her geliştirici, yazdığı kod miktarından bağımsız, adil bir kalite puanı alır. Performance görünümünden sitenize veya API'nize yük testi yaparak kaç kullanıcıyı kaldırdığını, nerede ve neden çöktüğünü görün.",
     "local": "Tamamen sizin makinenizde çalışır",
-    "noLogin": "Giriş gerekmez"
+    "noLogin": "Giriş gerekmez",
+    "stress": "Yerleşik yük testi"
   },
   "vibe": {
     "title": "Vibe coding hızlı yazar…<br/>ve arkasında <hl>felaketler</hl> bırakır",
@@ -273,7 +275,7 @@
     "title": "CleanLens kimler için",
     "leads": {
       "t": "Ekip liderleri ve mühendislik yöneticileri",
-      "d": "Veriye dayalı, adil bir tablo: kod kalitesini kim yükseltiyor, kim yeni sorun ekliyor, kim eskileri düzeltiyor."
+      "d": "Veriye dayalı, adil bir tablo: kod kalitesini kim yükseltiyor, kim yeni sorun ekliyor, kim eskileri düzeltiyor. Ve yayından önce: sistemin gerçekte kaç kullanıcıyı kaldırdığı."
     },
     "teams": {
       "t": "JS/TS ve Python ekipleri",
@@ -281,7 +283,7 @@
     },
     "ci": {
       "t": "DevOps ve CI",
-      "d": "Pipeline'da ya da commit öncesinde, JSON çıktısı ve net çıkış kodlarıyla bir kalite kapısı."
+      "d": "Pipeline'da ya da commit öncesinde, JSON çıktısı ve net çıkış kodlarıyla bir kalite kapısı. Ayrıca her sürümden önce canlı sunucu özellikleriyle bir yük testi."
     },
     "solo": {
       "t": "Bireysel geliştiriciler",
@@ -294,7 +296,7 @@
   },
   "privacy": {
     "title": "Kodunuz makinenizden asla çıkmaz",
-    "lead": "Tüm analiz yerel olarak çalışır. Hiçbir kaynak kod ya da geliştirici verisi bir yere gönderilmez; hesap ya da giriş gerekmez.",
+    "lead": "Tüm analiz yerel olarak çalışır. Hiçbir kaynak kod ya da geliştirici verisi bir yere gönderilmez; hesap ya da giriş gerekmez. Yük testleri de makinenizden çalışır ve istekleri yalnızca sizin seçtiğiniz siteye gönderir.",
     "c1": "Bulut yok",
     "c2": "Giriş yok",
     "c3": "Commit başına yerel önbellek",
@@ -318,6 +320,10 @@
     "l4": {
       "t": "Dosyalar arası tekrar",
       "d": "Yalnızca en son sürümde (HEAD) tespit edilir. Her commit içinde tekrar, dosya içinde ölçülür."
+    },
+    "l5": {
+      "t": "Yük testi bir sorumluluktur",
+      "d": "Yalnızca sahibi olduğunuz veya test izniniz olan sunucuları test edin. macOS veya Linux ve Python 3.9 gerekir; Docker yalnızca sunucu özellikleri için."
     }
   },
   "roadmap": {
@@ -365,7 +371,7 @@
   },
   "final": {
     "title": "Ekibinize adil kalite raporları verin",
-    "lead": "CleanLens'i yükleyin, analizi çalıştırın ve her sorunu gerçekte kimin eklediğini öğrenin.",
+    "lead": "CleanLens'i yükleyin, analizi çalıştırın ve her sorunu gerçekte kimin eklediğini öğrenin. Ardından yayından önce sitenizin kaç kullanıcıyı kaldırdığını öğrenin.",
     "button": "VS Code Marketplace'ten yükle"
   },
   "footer": {

@@ -6,7 +6,7 @@ import TypingCommand from "./TypingCommand";
 import TiltCard from "./TiltCard";
 import HeroTitles from "./HeroTitles";
 
-const TITLES = [1, 2, 3, 4, 5] as const;
+const TITLES = [1, 2, 3, 4, 5, 6] as const;
 
 export default function Hero({ tr }: { tr: Translator }) {
   const { t } = tr;
@@ -25,6 +25,7 @@ export default function Hero({ tr }: { tr: Translator }) {
         <div className="hero-meta">
           <span><i className="dot" />{t("hero.local")}</span>
           <span><i className="dot" />{t("hero.noLogin")}</span>
+          <span><i className="dot" />{t("hero.stress")}</span>
           <span><i className="dot" />JS · TS · React · Python</span>
         </div>
       </div>

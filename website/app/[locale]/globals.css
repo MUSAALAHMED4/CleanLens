@@ -165,7 +165,7 @@ section{padding-block:clamp(72px,12vw,150px)}
 .hero-side{grid-area:side;display:grid;gap:18px;align-self:end;margin-bottom:-56px;min-width:0}
 @media (max-width:920px){.hero-side{margin-bottom:0}}
 .hero-side .lead{max-width:none;text-align:justify;text-align-last:start;hyphens:auto}
-@media (min-width:921px){.hero-side .hero-meta{flex-wrap:nowrap;white-space:nowrap;gap:10px 16px;font-size:.86rem}}
+@media (min-width:921px){.hero-side .hero-meta{gap:10px 16px;font-size:.86rem}.hero-side .hero-meta span{white-space:nowrap}}
 .hero .install{grid-area:install}
 /* the struck phrase stays on one line; the size tracks the column width so that line always fits */
 .hero h1 .strike{white-space:nowrap}

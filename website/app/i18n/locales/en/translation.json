@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "CleanLens: who actually introduced the problem?",
-    "description": "Fair, local Clean Code analysis for Git repositories. Charges every violation to the developer who actually introduced it and gives each developer a fair quality score."
+    "description": "Fair, local Clean Code analysis for Git repositories. Charges every violation to the developer who actually introduced it and gives each developer a fair quality score. Also load-tests your site to show how many users it can handle."
   },
   "nav": {
     "problem": "The problem",
@@ -19,7 +19,7 @@
     "docs": "Documentation"
   },
   "eyebrow": {
-    "hero": "git history · fair attribution · clean code",
+    "hero": "git history · fair attribution · clean code · stress testing",
     "vibe": "the vibe coding problem",
     "problem": "the problem",
     "pipeline": "the pipeline",
@@ -38,10 +38,12 @@
     "title3": "Stop <hl>keys</hl> and sensitive data<br/>from leaking into Git",
     "title4": "Who <hl>introduced</hl> the problem,<br/>not <strike>who touched the file last</strike>",
     "title5": "A <hl>quality</hl> score per developer,<br/>not a line count",
-    "slide": "Headline {{n}} of 5",
-    "lead": "CleanLens replays your Git history and compares every file before and after each commit, so every Clean Code violation is charged to the developer who actually introduced it. Each developer then gets a fair quality score that doesn't depend on how much code they wrote.",
+    "title6": "How many users can your site <hl>take</hl>?<br/>Find out before your visitors do",
+    "slide": "Headline {{n}} of 6",
+    "lead": "CleanLens replays your Git history and compares every file before and after each commit, so every Clean Code violation is charged to the developer who actually introduced it. Each developer then gets a fair quality score that doesn't depend on how much code they wrote. And from the Performance view, load-test your site or API to see how many users it handles, and where and why it breaks.",
     "local": "Runs entirely on your machine",
-    "noLogin": "No sign-in"
+    "noLogin": "No sign-in",
+    "stress": "Built-in stress testing"
   },
   "vibe": {
     "title": "Vibe coding ships fast…<br/>and leaves <hl>disasters</hl> behind",
@@ -273,7 +275,7 @@
     "title": "Who CleanLens is for",
     "leads": {
       "t": "Team leads and engineering managers",
-      "d": "A fair, data-based picture: who raises code quality, who adds new problems, and who fixes old ones."
+      "d": "A fair, data-based picture: who raises code quality, who adds new problems, and who fixes old ones. And before launch: how many users the system really handles."
     },
     "teams": {
       "t": "JS/TS and Python teams",
@@ -281,7 +283,7 @@
     },
     "ci": {
       "t": "DevOps and CI",
-      "d": "A quality gate in the pipeline or before commit, with JSON output and clear exit codes."
+      "d": "A quality gate in the pipeline or before commit, with JSON output and clear exit codes. Plus a stress test at your production server's specs before each release."
     },
     "solo": {
       "t": "Individual developers",
@@ -294,7 +296,7 @@
   },
   "privacy": {
     "title": "Your code never leaves your machine",
-    "lead": "All analysis runs locally. No source code or developer data is sent anywhere, and there is no account or sign-in.",
+    "lead": "All analysis runs locally. No source code or developer data is sent anywhere, and there is no account or sign-in. Stress tests run from your machine too, and send requests only to the site you choose.",
     "c1": "No cloud",
     "c2": "No sign-in",
     "c3": "Local per-commit cache",
@@ -318,6 +320,10 @@
     "l4": {
       "t": "Cross-file duplication",
       "d": "Detected on the latest snapshot (HEAD) only. Within each commit, duplication is measured inside the file."
+    },
+    "l5": {
+      "t": "Stress testing is a responsibility",
+      "d": "Only test servers you own or have permission to test. Needs macOS or Linux and Python 3.9; Docker only for server specs."
     }
   },
   "roadmap": {
@@ -365,7 +371,7 @@
   },
   "final": {
     "title": "Give your team fair quality reports",
-    "lead": "Install CleanLens, run the analysis, and find out who actually introduced each problem.",
+    "lead": "Install CleanLens, run the analysis, and find out who actually introduced each problem. Then find out how many users your site can take before launch.",
     "button": "Install from VS Code Marketplace"
   },
   "footer": {
