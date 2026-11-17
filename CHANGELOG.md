@@ -4,6 +4,20 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-11-17
+
+### Changed
+
+- The stress test's "user journey" option is now a **scenario: several steps in a
+  row**, with a short explanation and a small example of the file on the page,
+  clear buttons, and a styled upload button (EN / AR / TR).
+
+### Added
+
+- **Create an example in my project**: writes a commented
+  `stress-tests/example-scenario.yaml` into the open project (never over an
+  existing file), opens it in the editor and selects it on the test page.
+
 ## [0.3.1] — 2026-11-17
 
 ### Added

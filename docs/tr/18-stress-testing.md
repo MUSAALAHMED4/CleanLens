@@ -47,7 +47,7 @@ Aynı sayfa tarayıcınızda da çalışır: Performance görünümünün üstü
 |---|---|
 | **Bir web sitesi veya bağlantı** | Herkese açık bir sayfa veya bir API uç noktası. En hızlısı: bir veya daha fazla bağlantı yapıştırıp başlayın. GET, POST, JSON gövdesi ve Bearer token desteklenir. |
 | **Giriş sonrası bir sayfa** | Bir panel veya oturum gerektiren herhangi bir sayfa. Sayfayı gizli bir tarayıcıda açar, sayfanın yaptığı her isteği kaydeder ve sonra birçok kullanıcı birlikte açmış gibi tekrarlar. Token, oturum çerezi veya **kullanıcı adı ve parola** ile giriş yapılır: gizli bir tarayıcı sitenin giriş formunu doldurur, ardından tüm sanal kullanıcılar bu oturumu kullanır (bir test hesabı kullanın; yalnızca sıradan giriş formları, iki adımlı doğrulama, CAPTCHA veya Google / Microsoft girişi değil; parola asla kaydedilmez ve günlüğe yazılmaz). |
-| **Dosyadan bir kullanıcı yolculuğu** | `.yaml` veya `.json` dosyasına yazılmış adımlar (giriş → gezinme → dosyalarla form gönderme…); her adım bir öncekinin döndürdüğünü kullanır. Sayfa **VS Code'da açık projede** bulduğu akış dosyalarını listeler; **Projeden dosya seç** VS Code'un dosya penceresini orada açar. Hazır örnekler de listelenir. |
+| **Senaryo: art arda birkaç adım** | Bir ziyaretçinin yaptıkları, gerçek bir ziyaret gibi: `.yaml` veya `.json` dosyasına yazılmış adımlar (giriş → gezinme → dosyalarla form gönderme…); her adım bir öncekinin döndürdüğünü kullanır. Sayfa **VS Code'da açık projede** bulduğu akış dosyalarını listeler; **Projeden dosya seç** VS Code'un dosya penceresini orada açar. Hazır örnekler de listelenir; **Projemde örnek oluştur** düğmesi projeye açıklamalı bir `stress-tests/example-scenario.yaml` yazar ve açar. |
 
 ### Kaç kullanıcı
 

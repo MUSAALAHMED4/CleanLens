@@ -43,6 +43,7 @@ export class PerformancePanel {
         if (msg.type === "reload") void PerformancePanel.show(service);
         if (msg.type === "addProject") void this.addProject();
         if (msg.type === "pickFlow") void this.pickFlow();
+        if (msg.type === "newFlow") void this.newFlow();
       },
       null,
       this.disposables
@@ -102,6 +103,19 @@ export class PerformancePanel {
     if (picked?.[0]) await this.panel.webview.postMessage({ type: "flowPicked", path: picked[0].fsPath });
   }
 
+  /** "Create an example in my project": writes a commented example scenario, opens it, and selects it on the page. */
+  private async newFlow(): Promise<void> {
+    const folder = workspaceFolders()[0];
+    if (!folder) return;
+    const dir = vscode.Uri.joinPath(vscode.Uri.file(folder), "stress-tests");
+    let file = vscode.Uri.joinPath(dir, "example-scenario.yaml");
+    for (let n = 2; await exists(file); n++) file = vscode.Uri.joinPath(dir, `example-scenario-${n}.yaml`);
+    await vscode.workspace.fs.createDirectory(dir);
+    await vscode.workspace.fs.writeFile(file, Buffer.from(EXAMPLE_SCENARIO, "utf8"));
+    await vscode.window.showTextDocument(file, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    await this.panel.webview.postMessage({ type: "flowPicked", path: file.fsPath });
+  }
+
   /** Lets the sidebar command refresh an open panel's project list too. */
   static projectsChanged(): void {
     void PerformancePanel.current?.panel.webview.postMessage({ type: "projectsChanged" });
@@ -112,6 +126,49 @@ export class PerformancePanel {
     while (this.disposables.length) this.disposables.pop()?.dispose();
   }
 }
+
+async function exists(uri: vscode.Uri): Promise<boolean> {
+  try {
+    await vscode.workspace.fs.stat(uri);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The file "Create an example in my project" writes: every key a first scenario needs, explained. */
+const EXAMPLE_SCENARIO = `# A stress-test scenario: what ONE visitor does, step by step.
+# Every virtual user runs these steps in order. Edit them to match your site,
+# then choose this file on the CleanLens stress test page.
+
+name: Visit, log in and search
+base_url: http://localhost:8000      # your site (or set "Site address" on the page)
+think_time: 0.5                      # seconds a visitor waits between steps
+
+# Optional: one row per virtual user (columns are used below as \${email}, \${password})
+# data:
+#   file: users.csv
+
+steps:
+  - name: Home page
+    url: /
+
+  # A login that returns a token, kept for the next steps
+  # - name: Log in
+  #   method: POST
+  #   url: /api/login
+  #   json: {email: "\${email}", password: "\${password}"}
+  #   extract: {token: access}          # read "access" from the answer
+  # then, in the next steps:  headers: {Authorization: "Bearer \${token}"}
+
+  - name: Search
+    url: /api/search
+    params: {q: phone}
+
+  - name: Product page
+    url: /products/\${rand:1:50}         # a random product per user
+    expect: [200, 404]                  # a missing product is fine, not a failure
+`;
 
 function frameHtml(src: string, origins: string[]): string {
   const n = nonce();
@@ -142,6 +199,7 @@ window.addEventListener("message", (e) => {
   if (d.type === "cleanlens-open" && typeof d.url === "string") vscode.postMessage({ type: "openExternal", url: d.url });
   if (d.type === "cleanlens-add-project") vscode.postMessage({ type: "addProject" });
   if (d.type === "cleanlens-pick-flow") vscode.postMessage({ type: "pickFlow" });
+  if (d.type === "cleanlens-new-flow") vscode.postMessage({ type: "newFlow" });
 });
 </script></body></html>`;
 }

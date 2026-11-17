@@ -46,7 +46,7 @@ top of the Performance view.
 |---|---|
 | **A website or link** | A public page or an API endpoint. The fastest: paste one or more links and start. Supports GET, POST and a JSON body, and a Bearer token. |
 | **A page after login** | A dashboard or any page that needs a session. It opens the page in a hidden browser, records every request the page makes, then replays them as if many users opened it together. Log in with a token, a session cookie, or a **username and password**: a hidden browser fills in the site's login form, then every virtual user reuses that session (use a test account; ordinary login forms only, not 2-step verification, CAPTCHA or Google / Microsoft sign-in; the password is never saved or logged). |
-| **A user journey from a file** | Steps written in a `.yaml` or `.json` file (log in → browse → submit a form with files…), each step using what the previous one returned. The page lists the flow files it finds **in the project open in VS Code**; **Choose a file from the project** opens VS Code's file dialog there. Bundled examples are listed too. |
+| **A scenario: several steps in a row** | What one visitor does, like a real visit: steps written in a `.yaml` or `.json` file (log in → browse → submit a form with files…), each step using what the previous one returned. The page lists the flow files it finds **in the project open in VS Code**; **Choose a file from the project** opens VS Code's file dialog there. Bundled examples are listed too, and **Create an example in my project** writes a commented `stress-tests/example-scenario.yaml` into the project and opens it. |
 
 ### How many users
 

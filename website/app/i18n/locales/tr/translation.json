@@ -248,7 +248,7 @@
       },
       "s3": {
         "t": "Neyi test edeceğinizi seçin",
-        "d": "Bir web sitesi veya API bağlantısı, giriş sonrası bir sayfa ya da dosyadan bir kullanıcı yolculuğu. <code>10,50,100</code> gibi sabit seviyeler seçin veya <b>sınırı bulmasına</b> izin verin; isterseniz projenizi Docker'da seçtiğiniz <b>sunucu özellikleriyle</b> çalıştırın: CPU, bellek ve worker."
+        "d": "Bir web sitesi veya API bağlantısı, giriş sonrası bir sayfa ya da birkaç adımlık bir senaryo. <code>10,50,100</code> gibi sabit seviyeler seçin veya <b>sınırı bulmasına</b> izin verin; isterseniz projenizi Docker'da seçtiğiniz <b>sunucu özellikleriyle</b> çalıştırın: CPU, bellek ve worker."
       },
       "s4": {
         "t": "Raporu okuyun",

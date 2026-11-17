@@ -140,6 +140,12 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) 
 .verdict{margin:0} .wrap-cell{white-space:normal}
 /* Arabic letters must stay joined: no letter spacing, uppercase or monospace on Arabic labels */
 :root[lang="ar"] .eyebrow,:root[lang="ar"] .group-label,:root[lang="ar"] th{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:.82rem}
+.explain{margin:0 0 var(--px-16)}
+.explain p{margin:var(--px-4) 0 0}
+.example{margin:var(--px-10) 0 0;padding:var(--px-12) var(--px-14);background:var(--panel);border:var(--px-1) solid var(--line);border-radius:var(--px-10);font:.8rem/1.6 var(--f-mono);color:var(--fg);direction:ltr;text-align:left;white-space:pre;overflow-x:auto}
+.file-btn{position:relative}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.file-btn:focus-within{outline:var(--px-2) solid var(--lens);outline-offset:var(--px-2)}
 .hidden{display:none !important}
 .mt{margin-top:var(--px-12)} .mt-s{margin-top:var(--px-6)}
 @media (max-width:600px){.choice label{min-width:100%}.card{padding:var(--px-16)}}
@@ -182,7 +188,7 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) 
         <b data-i="kind.page.t">A page after login</b><span data-i="kind.page.d">Like a dashboard. Opens the page like a browser and repeats everything it requests.</span></button>
       <button type="button" class="kind" data-kind="flow">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4M17 14a4 4 0 0 1-4 4H7"/></svg>
-        <b data-i="kind.flow.t">A user journey from a file</b><span data-i="kind.flow.d">Steps written in advance: log in, browse, submit… for any project.</span></button>
+        <b data-i="kind.flow.t">A scenario: several steps in a row</b><span data-i="kind.flow.d">Like a real visitor: open the home page, log in, search, submit a form… written as steps in a small file.</span></button>
     </div>
   </div>
 
@@ -278,22 +284,33 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) 
 
     <!-- flow -->
     <div data-for="flow" class="hidden">
+      <div class="note explain">
+        <b data-i="flow.what.t">What is a scenario?</b>
+        <p data-i="flow.what.d">A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:</p>
+        <pre class="example">name: Visit and search
+base_url: https://example.com
+steps:
+  - name: Home page
+    url: /
+  - name: Search
+    url: /api/search
+    params: {q: phone}</pre>
+      </div>
       <div class="field">
-        <span class="label" data-i="flow.label">Journey file</span>
+        <span class="label" data-i="flow.label">Scenario file</span>
         <div class="choice" id="flow"><span class="sub" data-i="loading">Loading…</span></div>
         <small id="flow-hint"></small>
-        <div class="actions mt-s">
+        <div class="actions mt">
+          <button type="button" class="btn btn-ghost hidden" id="new-flow" data-i="newFlow">Create an example in my project</button>
           <button type="button" class="btn btn-ghost hidden" id="pick-flow" data-i="pickFlow">Choose a file from the project</button>
+          <label class="btn btn-ghost file-btn"><input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json"><span data-i="uploadFlow">Upload a file from your computer</span></label>
+          <span id="flow-file-name" class="sub"></span>
           <span id="pick-error" class="error"></span>
         </div>
-        <details class="mt-s">
-          <summary data-i="uploadFlow">Or upload a file from your computer</summary>
-          <input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json" class="mt-s">
-        </details>
       </div>
       <div class="field">
         <label for="base_url" data-i="baseUrl.label">Site address</label>
-        <input type="url" id="base_url" name="base_url" data-ip="baseUrl.ph" placeholder="Taken from the journey file if left empty">
+        <input type="url" id="base_url" name="base_url" data-ip="baseUrl.ph" placeholder="Empty = the base_url written in the file">
       </div>
       <details>
         <summary data-i="more">More options (optional)</summary>
@@ -366,7 +383,7 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) 
         <input type="password" id="pg_source" name="pg_source" class="ltr" autocomplete="off" placeholder="postgresql://user:password@localhost:5432/mydb">
         <small id="pg-source-help"></small>
       </div>
-      <div class="note" data-ih="spec.note">With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class="ltr">/api/items/</span>. A user journey goes to the project's API automatically. The first run builds the project's image and takes a few minutes.</div>
+      <div class="note" data-ih="spec.note">With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class="ltr">/api/items/</span>. A scenario goes to the project's API automatically. The first run builds the project's image and takes a few minutes.</div>
     </div>
   </div>
 
@@ -469,14 +486,14 @@ const TOKEN = "__TOKEN__";
 // ── language and theme: CleanLens passes VS Code's (?lang=ar&theme=dark); a browser uses its own.
 const I18N = {
   en: {
-    "eyebrow": "Stress test", "loading": "Loading…", "title": "How many users can your site take?",
+    "flow.what.t": "What is a scenario?", "flow.what.d": "A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:", "newFlow": "Create an example in my project", "eyebrow": "Stress test", "loading": "Loading…", "title": "How many users can your site take?",
     "subtitle": "Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.",
     "srv.none": "No test server running", "srv.on": "Test server running: {project} · {cpus} cores · {memory}",
     "nav.new": "New test", "nav.job": "Current test", "nav.reports": "Reports",
     "s1.title": "What do you want to test?", "s1.hint": "Pick the closest match. You can change it any time.",
     "kind.url.t": "A website or link", "kind.url.d": "A public page or an API link. The fastest: write the link and start.",
     "kind.page.t": "A page after login", "kind.page.d": "Like a dashboard. Opens the page like a browser and repeats everything it requests.",
-    "kind.flow.t": "A user journey from a file", "kind.flow.d": "Steps written in advance: log in, browse, submit… for any project.",
+    "kind.flow.t": "A scenario: several steps in a row", "kind.flow.d": "Like a real visitor: open the home page, log in, search, submit a form… written as steps in a small file.",
     "s2.title": "Details", "s2.hint": "Only what the test needs. Everything else has a sensible default.",
     "url.label": "Link", "url.help": "One link, or several, one per line. Every virtual user opens all the links.",
     "more": "More options (optional)", "method.label": "Request type", "method.help": "Leave it on GET if you open a page or read data.",
@@ -490,14 +507,14 @@ const I18N = {
     "pageToken.help": "Open the site while logged in → press F12 → Application → Local Storage → copy the accessToken value without the quotes.",
     "cookie.label": "Cookie", "api.label": "API address", "api.help": "If the data comes from a different domain than the page.",
     "assets": "Also test images, scripts and fonts (the full page weight)",
-    "flow.label": "Journey file", "pickFlow": "Choose a file from the project", "uploadFlow": "Or upload a file from your computer",
-    "baseUrl.label": "Site address", "baseUrl.ph": "Taken from the journey file if left empty",
+    "flow.label": "Scenario file", "pickFlow": "Choose a file from the project", "uploadFlow": "Upload a file from your computer",
+    "baseUrl.label": "Site address", "baseUrl.ph": "Empty = the base_url written in the file",
     "sync.label": "Everyone sends one step at the same moment", "sync.no": "No",
     "maxUpload.label": "Upload limit (GB)", "maxUpload.ph": "No limit",
     "flows.mine": "From your project", "flows.examples": "Ready-made examples",
-    "flows.hintMine": "Journey files found in the open project (any .yaml or .json file with a steps list).",
-    "flows.hintNone": "No journey file in your project yet. Choose a file, or copy one of the examples into your project and edit it.",
-    "flows.hintNoWorkspace": "Open your project folder in VS Code to see its journey files here.",
+    "flows.hintMine": "Scenario files found in the open project.",
+    "flows.hintNone": "No scenario file in your project yet. Press “Create an example in my project”, or pick a ready-made example above.",
+    "flows.hintNoWorkspace": "Open your project folder in VS Code to see its scenario files here, or pick a ready-made example above.",
     "s3.title": "Server specs", "s3.hint": "Which server takes the load? With specs you choose, you learn what a server the size of your real one handles, not the size of your computer.",
     "mode.asis.t": "The server as it is", "mode.asis.d": "Tests the link you wrote directly, on the server it runs on now.",
     "mode.spec.t": "Run my project with specs I choose", "mode.spec.d": "Runs the project in Docker limited to the CPU, memory and workers you choose, tests it, then deletes it with its data.",
@@ -510,7 +527,7 @@ const I18N = {
     "pgSource.help": "Your database as it is on this computer, copied read only (the original is never changed) and deleted with the test server.",
     "pgSource.helpProject": "Leave it empty to use postgres.source from the project's server.yaml.",
     "pgSource.helpNoProject": "Or set postgres.source once in the project's server.yaml.",
-    "spec.note": "With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class=\"ltr\">/api/items/</span>. A user journey goes to the project's API automatically. The first run builds the project's image and takes a few minutes.",
+    "spec.note": "With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class=\"ltr\">/api/items/</span>. A scenario goes to the project's API automatically. The first run builds the project's image and takes a few minutes.",
     "project.mine": "Your project", "project.bundled": "Bundled",
     "project.hint": "A project is described once in server.yaml: how it is built and run, and where its database is.",
     "project.noneEmbedded": "No project yet. Press “Add a project”: a server.yaml is created from a template and opens in the editor.",
@@ -549,14 +566,14 @@ const I18N = {
     "rep.specs": "Specs: {s}", "rep.open": "Open", "rep.none": "No reports yet. Your finished tests appear here."
   },
   ar: {
-    "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "title": "كم مستخدماً يتحمّل موقعك؟",
+    "flow.what.t": "ما هو السيناريو؟", "flow.what.d": "ملف صغير بصيغة YAML يكتب ما يفعله زائر واحد خطوة بخطوة. كل مستخدم وهمي ينفّذ نفس الخطوات بالترتيب، فتفحص زيارة كاملة لا رابطاً واحداً فقط. مثلاً:", "newFlow": "أنشئ مثالاً في مشروعي", "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "title": "كم مستخدماً يتحمّل موقعك؟",
     "subtitle": "افحص ضغط أي موقع أو صفحة أو API: كم مستخدماً يتحمّل في نفس اللحظة، ومتى يتوقف، ولماذا.",
     "srv.none": "لا يوجد سيرفر فحص يعمل", "srv.on": "سيرفر فحص يعمل: {project} · {cpus} نواة · {memory}",
     "nav.new": "فحص جديد", "nav.job": "الفحص الحالي", "nav.reports": "التقارير",
     "s1.title": "ماذا تريد أن تفحص؟", "s1.hint": "اختر الأقرب لما تريد. يمكنك تغيير اختيارك في أي وقت.",
     "kind.url.t": "موقع أو رابط", "kind.url.d": "صفحة عامة أو رابط API. الأسرع: تكتب الرابط وتبدأ.",
     "kind.page.t": "صفحة بعد تسجيل الدخول", "kind.page.d": "مثل لوحة التحكم. يفتح الصفحة كأنه متصفح ويكرر كل ما تطلبه.",
-    "kind.flow.t": "رحلة مستخدم من ملف", "kind.flow.d": "خطوات مكتوبة مسبقاً: دخول، تصفح، إرسال… لأي مشروع.",
+    "kind.flow.t": "سيناريو: عدة خطوات متتالية", "kind.flow.d": "مثل زائر حقيقي: يفتح الصفحة الرئيسية، يسجّل الدخول، يبحث، يرسل نموذجاً… مكتوبة كخطوات في ملف صغير.",
     "s2.title": "التفاصيل", "s2.hint": "فقط ما يحتاجه الفحص. كل شيء آخر له قيمة افتراضية مناسبة.",
     "url.label": "الرابط", "url.help": "رابط واحد، أو أكثر كل واحد في سطر. كل مستخدم وهمي يفتح كل الروابط.",
     "more": "خيارات إضافية (اختياري)", "method.label": "نوع الطلب", "method.help": "اتركه GET إذا كنت تفتح صفحة أو تقرأ بيانات.",
@@ -570,14 +587,14 @@ const I18N = {
     "pageToken.help": "افتح الموقع وأنت مسجّل الدخول ← اضغط F12 ← Application ← Local Storage ← انسخ قيمة accessToken بدون علامات التنصيص.",
     "cookie.label": "الكوكي", "api.label": "عنوان الواجهة البرمجية", "api.help": "إذا كانت البيانات تأتي من نطاق مختلف عن الصفحة.",
     "assets": "افحص أيضاً الصور والسكربتات والخطوط (وزن الصفحة كاملاً)",
-    "flow.label": "ملف الرحلة", "pickFlow": "اختر ملفاً من المشروع", "uploadFlow": "أو ارفع ملفاً من جهازك",
-    "baseUrl.label": "عنوان الموقع", "baseUrl.ph": "يُؤخذ من ملف الرحلة إذا تركته فارغاً",
+    "flow.label": "ملف السيناريو", "pickFlow": "اختر ملفاً من المشروع", "uploadFlow": "ارفع ملفاً من جهازك",
+    "baseUrl.label": "عنوان الموقع", "baseUrl.ph": "فارغ = عنوان base_url المكتوب في الملف",
     "sync.label": "الجميع يرسل خطوة معيّنة في نفس اللحظة", "sync.no": "لا",
     "maxUpload.label": "حد الرفع (غيغا)", "maxUpload.ph": "بدون حد",
     "flows.mine": "من مشروعك", "flows.examples": "أمثلة جاهزة",
-    "flows.hintMine": "ملفات الرحلات التي وُجدت في المشروع المفتوح (أي ملف .yaml أو .json فيه قائمة steps).",
-    "flows.hintNone": "لا يوجد ملف رحلة في مشروعك بعد. اختر ملفاً، أو انسخ أحد الأمثلة إلى مشروعك وعدّله.",
-    "flows.hintNoWorkspace": "افتح مجلد مشروعك في VS Code لتظهر ملفات الرحلات التي فيه هنا.",
+    "flows.hintMine": "ملفات السيناريو التي وُجدت في المشروع المفتوح.",
+    "flows.hintNone": "لا يوجد ملف سيناريو في مشروعك بعد. اضغط «أنشئ مثالاً في مشروعي»، أو اختر أحد الأمثلة الجاهزة أعلاه.",
+    "flows.hintNoWorkspace": "افتح مجلد مشروعك في VS Code لتظهر ملفات السيناريو التي فيه هنا، أو اختر مثالاً جاهزاً أعلاه.",
     "s3.title": "مواصفات السيرفر", "s3.hint": "على أي سيرفر يجري الفحص؟ بمواصفات تحددها تعرف كم مستخدماً يتحمّله سيرفر بحجم سيرفرك الحقيقي، لا بحجم جهازك.",
     "mode.asis.t": "السيرفر كما هو", "mode.asis.d": "يفحص الرابط الذي كتبته مباشرة، على السيرفر الذي يعمل عليه الآن.",
     "mode.spec.t": "شغّل مشروعي بمواصفات أحددها", "mode.spec.d": "يشغّل المشروع في Docker محدوداً بالمعالج والذاكرة والعمّال التي تختارها، يفحصه، ثم يحذفه مع بياناته.",
@@ -590,7 +607,7 @@ const I18N = {
     "pgSource.help": "قاعدتك كما هي على هذا الجهاز، تُنسخ للقراءة فقط (الأصل لا يتغير أبداً)، وتُحذف النسخة مع سيرفر الفحص.",
     "pgSource.helpProject": "اتركه فارغاً لاستعمال postgres.source من ملف server.yaml للمشروع.",
     "pgSource.helpNoProject": "أو اكتبه مرة واحدة في postgres.source في ملف server.yaml للمشروع.",
-    "spec.note": "مع هذا الخيار يُفحص السيرفر الذي يُشغَّل على جهازك: في «موقع أو رابط» اكتب المسار فقط، مثل <span class=\"ltr\">/api/items/</span>. ورحلة المستخدم تُرسل إلى الـ API الخاص بالمشروع تلقائياً. أول تشغيل يبني صورة المشروع، ويأخذ دقائق.",
+    "spec.note": "مع هذا الخيار يُفحص السيرفر الذي يُشغَّل على جهازك: في «موقع أو رابط» اكتب المسار فقط، مثل <span class=\"ltr\">/api/items/</span>. والسيناريو يُرسل إلى الـ API الخاص بالمشروع تلقائياً. أول تشغيل يبني صورة المشروع، ويأخذ دقائق.",
     "project.mine": "مشروعك", "project.bundled": "مع الأداة",
     "project.hint": "المشروع يُوصَف مرة واحدة في ملف server.yaml: كيف يُبنى ويُشغَّل وأين قاعدة بياناته.",
     "project.noneEmbedded": "لا يوجد مشروع بعد. اضغط «أضف مشروعاً»: يُنشأ ملف server.yaml من قالب ويفتح في المحرر.",
@@ -629,14 +646,14 @@ const I18N = {
     "rep.specs": "المواصفات: {s}", "rep.open": "افتح", "rep.none": "لا توجد تقارير بعد. تظهر الفحوص المنتهية هنا."
   },
   tr: {
-    "eyebrow": "Yük testi", "loading": "Yükleniyor…", "title": "Siteniz kaç kullanıcıyı kaldırır?",
+    "flow.what.t": "Senaryo nedir?", "flow.what.d": "Bir ziyaretçinin adım adım ne yaptığını listeleyen küçük bir .yaml dosyası. Her sanal kullanıcı aynı adımları sırayla izler; böylece tek bir bağlantıyı değil, bütün bir ziyareti test edersiniz. Örneğin:", "newFlow": "Projemde örnek oluştur", "eyebrow": "Yük testi", "loading": "Yükleniyor…", "title": "Siteniz kaç kullanıcıyı kaldırır?",
     "subtitle": "Herhangi bir siteye, sayfaya veya API'ye yük testi yapın: aynı anda kaç kullanıcıyı kaldırdığını, ne zaman durduğunu ve nedenini görün.",
     "srv.none": "Çalışan test sunucusu yok", "srv.on": "Test sunucusu çalışıyor: {project} · {cpus} çekirdek · {memory}",
     "nav.new": "Yeni test", "nav.job": "Geçerli test", "nav.reports": "Raporlar",
     "s1.title": "Neyi test etmek istiyorsunuz?", "s1.hint": "Size en yakın olanı seçin. İstediğiniz zaman değiştirebilirsiniz.",
     "kind.url.t": "Bir web sitesi veya bağlantı", "kind.url.d": "Herkese açık bir sayfa veya API bağlantısı. En hızlısı: bağlantıyı yazın ve başlayın.",
     "kind.page.t": "Giriş sonrası bir sayfa", "kind.page.d": "Bir panel gibi. Sayfayı tarayıcı gibi açar ve istediği her şeyi tekrarlar.",
-    "kind.flow.t": "Dosyadan kullanıcı yolculuğu", "kind.flow.d": "Önceden yazılmış adımlar: giriş, gezinme, gönderme… her proje için.",
+    "kind.flow.t": "Senaryo: art arda birkaç adım", "kind.flow.d": "Gerçek bir ziyaretçi gibi: ana sayfayı açar, giriş yapar, arar, form gönderir… küçük bir dosyada adım adım yazılır.",
     "s2.title": "Ayrıntılar", "s2.hint": "Yalnızca testin ihtiyacı olanlar. Geri kalanın makul bir varsayılanı var.",
     "url.label": "Bağlantı", "url.help": "Bir bağlantı ya da her satıra bir tane olmak üzere birkaç tane. Her sanal kullanıcı tüm bağlantıları açar.",
     "more": "Ek seçenekler (isteğe bağlı)", "method.label": "İstek türü", "method.help": "Bir sayfa açıyor veya veri okuyorsanız GET olarak bırakın.",
@@ -650,14 +667,14 @@ const I18N = {
     "pageToken.help": "Giriş yapmışken siteyi açın → F12'ye basın → Application → Local Storage → accessToken değerini tırnaklar olmadan kopyalayın.",
     "cookie.label": "Çerez", "api.label": "API adresi", "api.help": "Veriler sayfadan farklı bir alan adından geliyorsa.",
     "assets": "Görselleri, betikleri ve yazı tiplerini de test et (sayfanın tüm ağırlığı)",
-    "flow.label": "Yolculuk dosyası", "pickFlow": "Projeden dosya seç", "uploadFlow": "Ya da bilgisayarınızdan bir dosya yükleyin",
-    "baseUrl.label": "Site adresi", "baseUrl.ph": "Boş bırakılırsa yolculuk dosyasından alınır",
+    "flow.label": "Senaryo dosyası", "pickFlow": "Projeden dosya seç", "uploadFlow": "Bilgisayarınızdan dosya yükleyin",
+    "baseUrl.label": "Site adresi", "baseUrl.ph": "Boş = dosyadaki base_url",
     "sync.label": "Herkes bir adımı aynı anda gönderir", "sync.no": "Hayır",
     "maxUpload.label": "Yükleme sınırı (GB)", "maxUpload.ph": "Sınır yok",
     "flows.mine": "Projenizden", "flows.examples": "Hazır örnekler",
-    "flows.hintMine": "Açık projede bulunan yolculuk dosyaları (steps listesi içeren her .yaml veya .json dosyası).",
-    "flows.hintNone": "Projenizde henüz yolculuk dosyası yok. Bir dosya seçin veya örneklerden birini projenize kopyalayıp düzenleyin.",
-    "flows.hintNoWorkspace": "Yolculuk dosyalarını burada görmek için proje klasörünüzü VS Code'da açın.",
+    "flows.hintMine": "Açık projede bulunan senaryo dosyaları.",
+    "flows.hintNone": "Projenizde henüz senaryo dosyası yok. “Projemde örnek oluştur” düğmesine basın veya yukarıdaki hazır örneklerden birini seçin.",
+    "flows.hintNoWorkspace": "Senaryo dosyalarını burada görmek için proje klasörünüzü VS Code'da açın veya yukarıdan hazır bir örnek seçin.",
     "s3.title": "Sunucu özellikleri", "s3.hint": "Yükü hangi sunucu alacak? Seçtiğiniz özelliklerle, bilgisayarınızın değil gerçek sunucunuz boyutundaki bir sunucunun neyi kaldırdığını öğrenirsiniz.",
     "mode.asis.t": "Sunucu olduğu gibi", "mode.asis.d": "Yazdığınız bağlantıyı, şu an çalıştığı sunucuda doğrudan test eder.",
     "mode.spec.t": "Projemi seçtiğim özelliklerle çalıştır", "mode.spec.d": "Projeyi Docker'da seçtiğiniz CPU, bellek ve worker sınırlarıyla çalıştırır, test eder, sonra verileriyle birlikte siler.",
@@ -670,7 +687,7 @@ const I18N = {
     "pgSource.help": "Bu bilgisayardaki veritabanınız olduğu gibi, yalnızca okunarak kopyalanır (asıl veri hiç değişmez) ve test sunucusuyla birlikte silinir.",
     "pgSource.helpProject": "Projenin server.yaml dosyasındaki postgres.source değerini kullanmak için boş bırakın.",
     "pgSource.helpNoProject": "Ya da bunu projenin server.yaml dosyasında postgres.source olarak bir kez ayarlayın.",
-    "spec.note": "Bu seçenekle bilgisayarınızda başlatılan sunucu test edilir: “Bir web sitesi veya bağlantı” seçeneğinde yalnızca yolu yazın, örneğin <span class=\"ltr\">/api/items/</span>. Kullanıcı yolculuğu otomatik olarak projenin API'sine gider. İlk çalıştırma projenin imajını derler ve birkaç dakika sürer.",
+    "spec.note": "Bu seçenekle bilgisayarınızda başlatılan sunucu test edilir: “Bir web sitesi veya bağlantı” seçeneğinde yalnızca yolu yazın, örneğin <span class=\"ltr\">/api/items/</span>. Senaryo otomatik olarak projenin API'sine gider. İlk çalıştırma projenin imajını derler ve birkaç dakika sürer.",
     "project.mine": "Projeniz", "project.bundled": "Araçla gelen",
     "project.hint": "Bir proje server.yaml içinde bir kez tanımlanır: nasıl derlenip çalıştırıldığı ve veritabanının nerede olduğu.",
     "project.noneEmbedded": "Henüz proje yok. “Proje ekle” düğmesine basın: bir şablondan server.yaml oluşturulur ve düzenleyicide açılır.",
@@ -788,10 +805,17 @@ function renderFlows(select) {
   const open = (options.workspace || []).length;
   $("#flow-hint").textContent = t(mine.length ? "flows.hintMine" : open ? "flows.hintNone" : "flows.hintNoWorkspace");
   $("#pick-flow").classList.toggle("hidden", !(EMBEDDED && open));
+  $("#new-flow").classList.toggle("hidden", !(EMBEDDED && open));
   $("#flow").dispatchEvent(new Event("change"));
 }
 // In the CleanLens panel: VS Code's own file dialog, opened in the project's folder.
 $("#pick-flow").onclick = () => { $("#pick-error").textContent = ""; window.parent.postMessage({type: "cleanlens-pick-flow"}, "*"); };
+// In the CleanLens panel: the extension writes an example scenario into the project, opens it, and hands it back.
+$("#new-flow").onclick = () => { $("#pick-error").textContent = ""; window.parent.postMessage({type: "cleanlens-new-flow"}, "*"); };
+$("#flow_file").addEventListener("change", e => {
+  const f = e.target.files[0];
+  $("#flow-file-name").textContent = f ? f.name : "";
+});
 async function flowPicked(path) {
   try {
     const f = await api("/api/flow-file", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path})});

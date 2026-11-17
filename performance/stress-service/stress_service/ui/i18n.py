@@ -75,14 +75,14 @@ MESSAGES = {
         "tr": "Sunucu özellikleriyle: sayfanın çağırdığı “API adresi”ni girin (Ek seçenekler altında)",
     },
     "choose_flow": {
-        "en": "Choose a journey file from your project or from the examples",
-        "ar": "اختر ملف رحلة من مشروعك أو من الأمثلة",
-        "tr": "Projenizden veya örneklerden bir yolculuk dosyası seçin",
+        "en": "Choose a scenario file from your project or from the examples",
+        "ar": "اختر ملف سيناريو من مشروعك أو من الأمثلة",
+        "tr": "Projenizden veya örneklerden bir senaryo dosyası seçin",
     },
     "not_flow": {
-        "en": "{name} is not a journey file: it needs a steps list, with a url in every step",
-        "ar": "{name} ليس ملف رحلة: يحتاج قائمة steps، وفي كل خطوة url",
-        "tr": "{name} bir yolculuk dosyası değil: bir steps listesi ve her adımda bir url gerekir",
+        "en": "{name} is not a scenario file: it needs a steps list, with a url in every step",
+        "ar": "{name} ليس ملف سيناريو: يحتاج قائمة steps، وفي كل خطوة url",
+        "tr": "{name} bir senaryo dosyası değil: bir steps listesi ve her adımda bir url gerekir",
     },
     "bad_pg_url": {
         "en": "The local database address must start with postgresql:// (e.g. postgresql://user:password@localhost:5432/mydb)",

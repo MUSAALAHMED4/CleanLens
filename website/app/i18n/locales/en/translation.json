@@ -248,7 +248,7 @@
       },
       "s3": {
         "t": "Pick what to test",
-        "d": "A website or API link, a page after login, or a user journey from a file. Choose fixed levels such as <code>10,50,100</code> or let it <b>find the limit</b>, and optionally run your project in Docker with <b>server specs</b> you pick: CPU, memory and workers."
+        "d": "A website or API link, a page after login, or a scenario of several steps. Choose fixed levels such as <code>10,50,100</code> or let it <b>find the limit</b>, and optionally run your project in Docker with <b>server specs</b> you pick: CPU, memory and workers."
       },
       "s4": {
         "t": "Read the report",
