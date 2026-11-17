@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-11-17
+
 ### Added
 
 - **Performance view:** a bundled load and stress tester (any site, page, API or
