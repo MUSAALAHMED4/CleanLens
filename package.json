@@ -2,7 +2,7 @@
   "name": "cleanlens",
   "displayName": "CleanLens",
   "description": "Local Git-based Clean Code analysis. Replays each commit to attribute every violation to the developer who actually introduced it (not whoever last touched the file), and gives each developer a fair, shrinkage-adjusted quality score. Dashboard + inline diagnostics + CLI. Docs in English & Arabic.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "publisher": "cleanlens",
   "license": "MIT",
   "engines": {

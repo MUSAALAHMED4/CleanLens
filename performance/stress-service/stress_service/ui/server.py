@@ -409,6 +409,15 @@ async def logo(_request):
     return web.FileResponse(STATIC / "logo.png", headers={"Cache-Control": "max-age=86400"})
 
 
+async def font(request):
+    """The landing page's fonts, bundled so the page works offline and calls no third party."""
+    name = request.match_info["name"]
+    path = (STATIC / "fonts" / name).resolve()
+    if path.parent != (STATIC / "fonts").resolve() or path.suffix != ".woff2" or not path.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Cache-Control": "max-age=604800", "Content-Type": "font/woff2"})
+
+
 async def index(_request):
     html = (STATIC / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
     return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
@@ -578,7 +587,7 @@ def main():
     args = ap.parse_args()
     app = web.Application(middlewares=[guard], client_max_size=200 * 1024 ** 2)
     app.add_routes([
-        web.get("/", index), web.get("/logo.png", logo), web.get("/api/options", options), web.post("/api/start", start), web.post("/api/flow-file", flow_file),
+        web.get("/", index), web.get("/logo.png", logo), web.get("/fonts/{name}", font), web.get("/api/options", options), web.post("/api/start", start), web.post("/api/flow-file", flow_file),
         web.get("/api/job", job_state), web.post("/api/stop", stop), web.get("/api/reports", reports),
         web.get("/reports/{name}", report_file), web.get("/api/server", server_status),
         web.post("/api/server/down", server_down),

@@ -4,6 +4,27 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.3] — 2026-11-17
+
+### Changed
+
+- **Redesigned stress test page** in the CleanLens landing page identity: the same
+  fonts (Alexandria, IBM Plex, JetBrains Mono, bundled locally so nothing is
+  fetched from the internet), colours and pill controls; numbered steps in a side
+  rail instead of boxed cards, one list for the test type, a bottom bar that sums
+  up your choices next to the start button, and a results screen led by one big
+  number.
+- **Light theme by default**, with a theme button and **language buttons**
+  (EN / عربي / TR) on the page. The choice is remembered by the extension.
+
+### Fixed
+
+- The status badge said "No test server running" while a test was running (it only
+  meant the Docker server). It now shows the running test and its user count.
+- While a test runs, "Stopped at" shows "Not yet" instead of a premature verdict.
+- The page can no longer be machine-translated by the browser, which also
+  translated the example scenario's YAML keys and broke it.
+
 ## [0.3.2] — 2026-11-17
 
 ### Changed

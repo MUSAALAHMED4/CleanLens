@@ -68,7 +68,7 @@ function setUpPerformance(context: vscode.ExtensionContext): void {
       try {
         const url = await service.ensureStarted();
         const external = (await vscode.env.asExternalUri(vscode.Uri.parse(url))).toString(true);
-        await vscode.env.openExternal(vscode.Uri.parse(withUiParams(external)));
+        await vscode.env.openExternal(vscode.Uri.parse(withUiParams(external, service.prefs)));
       } catch (err) {
         vscode.window.showErrorMessage(`CleanLens Performance: ${(err as Error).message}`);
       }

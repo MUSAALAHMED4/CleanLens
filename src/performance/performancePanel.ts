@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { nonce } from "../views/dashboardHtml";
 import { workspaceFolders, type StressService } from "./stressService";
-import { s as str, uiLang, uiTheme, withUiParams } from "./l10n";
+import { s as str, pageLang, savePagePrefs, withUiParams } from "./l10n";
 
 /** Webview panel that embeds the stress-service UI, in VS Code's language and theme. */
 export class PerformancePanel {
@@ -34,7 +34,7 @@ export class PerformancePanel {
 
   private constructor(
     private readonly panel: vscode.WebviewPanel,
-    service: StressService
+    private readonly service: StressService
   ) {
     panel.onDidDispose(() => this.dispose(), null, this.disposables);
     panel.webview.onDidReceiveMessage(
@@ -44,20 +44,15 @@ export class PerformancePanel {
         if (msg.type === "addProject") void this.addProject();
         if (msg.type === "pickFlow") void this.pickFlow();
         if (msg.type === "newFlow") void this.newFlow();
+        if (msg.type === "prefs") void savePagePrefs(service.prefs, (msg as { lang?: unknown }).lang, (msg as { theme?: unknown }).theme);
       },
       null,
       this.disposables
     );
     service.onDidChange(
       () => {
-        if (!service.running) panel.webview.html = stoppedHtml();
+        if (!service.running) panel.webview.html = stoppedHtml(service);
       },
-      null,
-      this.disposables
-    );
-    // Follow VS Code's theme live, without reloading the page (and losing the form).
-    vscode.window.onDidChangeActiveColorTheme(
-      () => void panel.webview.postMessage({ type: "theme", theme: uiTheme() }),
       null,
       this.disposables
     );
@@ -67,8 +62,8 @@ export class PerformancePanel {
     // Works in remote / Codespaces windows too: maps the local port to one the webview can reach.
     const external = (await vscode.env.asExternalUri(vscode.Uri.parse(localUrl))).toString(true);
     this.origins = new Set([new URL(localUrl).origin, new URL(external).origin]);
-    // The page speaks VS Code's language (English, Arabic or Turkish) and uses its light / dark theme.
-    this.panel.webview.html = frameHtml(withUiParams(external), [...this.origins]);
+    // The page opens in the language and theme last chosen on it (else VS Code's language, light theme).
+    this.panel.webview.html = frameHtml(withUiParams(external, this.service.prefs), [...this.origins]);
   }
 
   /** Only links served by our own stress-service UI are opened (e.g. the Arabic report). */
@@ -191,7 +186,6 @@ window.addEventListener("message", (e) => {
     const target = new URL(frame.src).origin;
     if (d.type === "projectsChanged") frame.contentWindow.postMessage({ type: "cleanlens-projects-changed" }, target);
     if (d.type === "flowPicked") frame.contentWindow.postMessage({ type: "cleanlens-flow-picked", path: d.path }, target);
-    if (d.type === "theme") frame.contentWindow.postMessage({ type: "cleanlens-theme", theme: d.theme }, target);
     return;
   }
   // From the test page (our own stress-service origin only).
@@ -200,19 +194,21 @@ window.addEventListener("message", (e) => {
   if (d.type === "cleanlens-add-project") vscode.postMessage({ type: "addProject" });
   if (d.type === "cleanlens-pick-flow") vscode.postMessage({ type: "pickFlow" });
   if (d.type === "cleanlens-new-flow") vscode.postMessage({ type: "newFlow" });
+  if (d.type === "cleanlens-prefs") vscode.postMessage({ type: "prefs", lang: d.lang, theme: d.theme });
 });
 </script></body></html>`;
 }
 
-function stoppedHtml(): string {
+function stoppedHtml(service: StressService): string {
   const n = nonce();
+  const lang = pageLang(service.prefs);
   return `<!doctype html>
-<html lang="${uiLang()}" dir="${uiLang() === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8">
+<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${n}';">
 <style>body{font-family:var(--vscode-font-family);color:var(--vscode-foreground);padding:24px}
 button{background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;border-radius:999px;padding:8px 18px;cursor:pointer}</style></head>
-<body><p>${str("serviceStopped")}</p>
-<button id="r">${str("startAgain")}</button>
+<body><p>${str("serviceStopped", {}, lang)}</p>
+<button id="r">${str("startAgain", {}, lang)}</button>
 <script nonce="${n}">
 const vscode = acquireVsCodeApi();
 document.getElementById("r").addEventListener("click", () => vscode.postMessage({ type: "reload" }));

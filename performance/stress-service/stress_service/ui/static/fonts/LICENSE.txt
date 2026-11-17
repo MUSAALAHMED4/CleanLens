@@ -1,0 +1,10 @@
+Fonts used by the CleanLens stress test page (the same families as the CleanLens website).
+
+Alexandria                Copyright 2022 The Alexandria Project Authors
+IBM Plex Sans             Copyright 2017 IBM Corp.
+IBM Plex Sans Arabic      Copyright 2017 IBM Corp.
+JetBrains Mono            Copyright 2020 The JetBrains Mono Project Authors
+
+All are licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org
+Only the Latin, Latin Extended and Arabic subsets are included.

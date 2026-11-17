@@ -9,17 +9,31 @@ export function uiLang(): UiLang {
   return lang === "ar" || lang === "tr" ? lang : "en";
 }
 
-/** The active VS Code theme as the page's light / dark theme. */
-export function uiTheme(): "light" | "dark" {
-  const kind = vscode.window.activeColorTheme.kind;
-  return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight ? "light" : "dark";
+const LANG_KEY = "cleanlens.stress.lang";
+const THEME_KEY = "cleanlens.stress.theme";
+
+/** The language chosen with the page's language buttons, else VS Code's. */
+export function pageLang(prefs: vscode.Memento): UiLang {
+  const saved = prefs.get<string>(LANG_KEY);
+  return saved === "en" || saved === "ar" || saved === "tr" ? saved : uiLang();
+}
+
+/** The theme chosen with the page's theme button; light by default. */
+export function pageTheme(prefs: vscode.Memento): "light" | "dark" {
+  return prefs.get<string>(THEME_KEY) === "dark" ? "dark" : "light";
+}
+
+/** Remembers the page's language / theme buttons across sessions (the page's own port changes every run). */
+export async function savePagePrefs(prefs: vscode.Memento, lang: unknown, theme: unknown): Promise<void> {
+  if (lang === "en" || lang === "ar" || lang === "tr") await prefs.update(LANG_KEY, lang);
+  if (theme === "light" || theme === "dark") await prefs.update(THEME_KEY, theme);
 }
 
 /** Adds the language and theme to a URL of the stress-test page. */
-export function withUiParams(url: string): string {
+export function withUiParams(url: string, prefs: vscode.Memento): string {
   const u = new URL(url);
-  u.searchParams.set("lang", uiLang());
-  u.searchParams.set("theme", uiTheme());
+  u.searchParams.set("lang", pageLang(prefs));
+  u.searchParams.set("theme", pageTheme(prefs));
   return u.toString();
 }
 
@@ -35,7 +49,7 @@ const STRINGS = {
 
 export type StringKey = keyof typeof STRINGS;
 
-export function s(key: StringKey, values: Record<string, string | number> = {}): string {
-  const text: string = STRINGS[key][uiLang()];
+export function s(key: StringKey, values: Record<string, string | number> = {}, lang: UiLang = uiLang()): string {
+  const text: string = STRINGS[key][lang];
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 }

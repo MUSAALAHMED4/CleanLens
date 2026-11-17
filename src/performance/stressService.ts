@@ -29,6 +29,11 @@ export class StressService implements vscode.Disposable {
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
+  /** Where the page's language / theme choice is remembered. */
+  get prefs(): vscode.Memento {
+    return this.context.globalState;
+  }
+
   get serviceDir(): string {
     return this.context.asAbsolutePath(SERVICE_FOLDER);
   }

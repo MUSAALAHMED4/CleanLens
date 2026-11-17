@@ -1,167 +1,280 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>CleanLens · Stress test</title>
 <link rel="icon" href="/logo.png">
 <style>
-/* ds-allow-hardcode: a standalone single-file page served by ./stress ui (inside the CleanLens VS Code panel or a browser). It shares the CleanLens landing page identity: the same colour tokens (light + dark), lens accent, pill buttons and tabs, rounded glass cards and font families. Every colour is a token on :root; the remaining values are this page's own spacing and type scale. */
+/* ds-allow-hardcode: a standalone single-file page served by ./stress ui inside the CleanLens VS Code panel. It is built from the CleanLens landing page identity: the same colour tokens (light by default, dark on request), the lens accent, Alexandria / IBM Plex / JetBrains Mono (bundled under /fonts, Latin, Latin Extended and Arabic subsets), hairline rules and pill controls. Every colour is a token on :root; the remaining values are this page's own spacing and type scale. */
+
+/* fonts: the landing page's families, served locally */
+@font-face{font-family:"Alexandria";font-weight:100 900;font-display:swap;src:url(/fonts/alexandria-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"Alexandria";font-weight:100 900;font-display:swap;src:url(/fonts/alexandria-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"Alexandria";font-weight:100 900;font-display:swap;src:url(/fonts/alexandria-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"IBM Plex Sans";font-weight:100 700;font-display:swap;src:url(/fonts/plex-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"IBM Plex Sans";font-weight:100 700;font-display:swap;src:url(/fonts/plex-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(/fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url(/fonts/plex-arabic-500.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600 700;font-display:swap;src:url(/fonts/plex-arabic-600.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"JetBrains Mono";font-weight:100 800;font-display:swap;src:url(/fonts/jetbrains-mono-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF} /* ds-allow-hardcode: @font-face must name its family */
+@font-face{font-family:"JetBrains Mono";font-weight:100 800;font-display:swap;src:url(/fonts/jetbrains-mono-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD} /* ds-allow-hardcode: @font-face must name its family */
+
+/* tokens: the landing page palette */
 :root{
-  --ink:#F5F7FB; --panel:#FFFFFF; --panel-2:#EEF2F9; --line:#D6DCE8; --fg:#0E1526; --muted:#556081;
-  --lens:#087A70; --lens-dim:#087A701A; --on-lens:#FFFFFF;
-  --ok:#2F7A1F; --ok-dim:#3B8A251A; --warn:#8A5A00; --warn-dim:#A86A001A; --bad:#B42318; --bad-dim:#C8283A14; --on-bad:#FFFFFF;
-  --card:#FFFFFF; --well:#F0F3F9; --tint:#0E152608; --shadow:0 1px 2px #1A234014,0 12px 32px -18px #1A234040;
+  --ink:#F5F7FB; --panel:#FFFFFF; --panel-2:#EEF2F9; --line:#D6DCE8; --line-strong:#B9C2D6; --fg:#0E1526; --muted:#556081;
+  --lens:#087A70; --lens-dim:#087A7014; --lens-soft:#E3F1EF; --lens-ring:#087A7040; --on-lens:#FFFFFF;
+  --ok:#2F7A1F; --ok-dim:#3B8A2514; --warn:#8A5A00; --warn-dim:#A86A0014; --bad:#B42318; --bad-dim:#C8283A12; --on-bad:#FFFFFF;
+  --well:#EEF2F9; --tint:#0E152608; --dock:#F5F7FBEB;
   --f-display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,"Segoe UI",Roboto,Tahoma,sans-serif;
+  --f-body:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,"Segoe UI",Roboto,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --r:14px; --r-lg:24px; --pulse:1.2s;
-  --px-1:1px; --px-2:2px; --px-4:4px; --px-6:6px; --px-8:8px; --px-10:10px; --px-12:12px; --px-14:14px; --px-16:16px; --px-18:18px; --px-20:20px; --px-22:22px; --px-24:24px; --px-28:28px; --px-32:32px; --px-40:40px; --px-80:80px; --px-200:200px; --px-220:220px; --px-320:320px; --px-999:999px; --px-1040:1040px;
+  --r-sm:8px; --r:12px; --r-lg:16px; --pill:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-10:40px; --s-12:48px; --s-16:64px; --s-24:96px;
+  --hair:1px; --ring:2px; --x-2:2px; --x-5:5px; --x-6:6px; --x-10:10px; --fs-body:15px; --ta-h:96px; --min-opt:220px; --min-field:200px; --min-note:200px; --dot:8px; --icon:20px; --ctl:36px; --rail:208px; --measure:1040px; --log-h:320px;
+  --t-fast:.15s; --pulse:1.4s;
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --ink:#090D19; --panel:#111829; --panel-2:#161F36; --line:#26304D; --fg:#E9EDF8; --muted:#939DBE;
-  --lens:#6FE3D6; --lens-dim:#6FE3D622; --on-lens:#052523;
-  --ok:#A6E48F; --ok-dim:#A6E48F1F; --warn:#FFD166; --warn-dim:#FFD1661F; --bad:#FF6B7D; --bad-dim:#FF6B7D1F; --on-bad:#2A0A0F;
-  --card:#0F1628; --well:#070B15; --tint:#FFFFFF08; --shadow:none;
+  --ink:#090D19; --panel:#111829; --panel-2:#161F36; --line:#26304D; --line-strong:#36436A; --fg:#E9EDF8; --muted:#939DBE;
+  --lens:#6FE3D6; --lens-dim:#6FE3D61A; --lens-soft:#12302E; --lens-ring:#6FE3D640; --on-lens:#052523;
+  --ok:#A6E48F; --ok-dim:#A6E48F1A; --warn:#FFD166; --warn-dim:#FFD1661A; --bad:#FF6B7D; --bad-dim:#FF6B7D1A; --on-bad:#2A0A0F;
+  --well:#070B15; --tint:#FFFFFF08; --dock:#090D19EB;
   color-scheme:dark;
 }
-:root[lang="ar"]{--f-body:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--fg);font:var(--px-16)/1.7 var(--f-body)}
-a{color:inherit}
-:focus-visible{outline:var(--px-2) solid var(--lens);outline-offset:var(--px-2);border-radius:var(--px-6)}
-.wrap{max-width:var(--px-1040);margin-inline:auto;padding-inline:var(--px-16)}
-.ltr{direction:ltr;unicode-bidi:isolate}
-code,.mono{font-family:var(--f-mono);font-size:.9em}
+:root[lang="ar"]{--f-body:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,"Segoe UI",Tahoma,sans-serif}
 
-/* header: same brand row and pill tabs as the landing page */
-header{padding-block:var(--px-18) var(--px-8)}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--px-12);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:var(--px-10);font:800 1.1rem var(--f-display);direction:ltr}
-.brand img{width:var(--px-28);height:var(--px-28)}
-.eyebrow{font:500 .74rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lens);direction:ltr;display:inline-block}
-.chip{display:inline-flex;align-items:center;gap:var(--px-8);padding:var(--px-6) var(--px-14);border-radius:var(--px-999);border:var(--px-1) solid var(--line);background:var(--tint);font-size:.82rem;color:var(--muted);white-space:nowrap}
-.chip i{width:var(--px-8);height:var(--px-8);border-radius:50%;background:var(--muted)}
-.chip.on{color:var(--lens);border-color:var(--lens)} .chip.on i{background:var(--lens)}
-.intro{margin-block:var(--px-18) var(--px-14)}
-h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.3;text-wrap:balance}
-h1{font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:800}
-.lead{color:var(--muted);margin:var(--px-6) 0 0;max-width:60ch}
-.tabs{display:inline-flex;padding:var(--px-4);border-radius:var(--px-999);border:var(--px-1) solid var(--line);background:var(--card);gap:var(--px-4);margin-top:var(--px-16)}
-.tabs button{border:0;background:none;color:var(--muted);font:600 .92rem var(--f-body);padding:var(--px-8) var(--px-18);border-radius:var(--px-999);cursor:pointer}
+/* base: the phone layout; wider screens are layered on with min-width */
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--fg);font:400 var(--fs-body)/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:var(--ring) solid var(--lens);outline-offset:var(--ring);border-radius:var(--r-sm)}
+.wrap{max-width:var(--measure);margin-inline:auto;padding-inline:var(--s-4)}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.mono,code{font-family:var(--f-mono);font-size:.88em}
+.hidden{display:none !important}
+.mt{margin-top:var(--s-3)} .mt-s{margin-top:var(--s-2)}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;padding-block:var(--s-4)}
+.brand{display:flex;align-items:center;gap:var(--s-2);font:700 1rem var(--f-display);direction:ltr}
+.brand img{width:var(--s-6);height:var(--s-6)}
+.brand .slash{color:var(--line-strong);font-weight:400}
+.eyebrow{font:500 .72rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lens)}
+.tools{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+.status-chip{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-3);border-radius:var(--pill);border:var(--hair) solid var(--line);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.status-chip i{width:var(--dot);height:var(--dot);border-radius:50%;background:var(--line-strong)}
+.status-chip.on{color:var(--lens);border-color:var(--lens-ring)} .status-chip.on i{background:var(--lens);animation:pulse var(--pulse) infinite}
+.status-chip.server{color:var(--fg)} .status-chip.server i{background:var(--warn)}
+.lang-switch{display:inline-flex;padding:var(--x-2);border-radius:var(--pill);border:var(--hair) solid var(--line)}
+.lang-switch button{border:0;background:none;color:var(--muted);font:600 .78rem var(--f-body);padding:var(--s-1) var(--s-3);border-radius:var(--pill);cursor:pointer;transition:color var(--t-fast),background var(--t-fast)}
+.lang-switch button:hover{color:var(--fg)}
+.lang-switch button:active{background:var(--panel-2)}
+.lang-switch button[aria-pressed="true"]{background:var(--fg);color:var(--ink)}
+.icon-btn{display:inline-grid;place-items:center;width:var(--ctl);height:var(--ctl);border-radius:var(--pill);border:var(--hair) solid var(--line);background:none;color:var(--fg);cursor:pointer;transition:border-color var(--t-fast),color var(--t-fast)}
+.icon-btn:hover{border-color:var(--lens);color:var(--lens)}
+.icon-btn:active{background:var(--panel-2)}
+:root[data-theme="dark"] .icon-btn .moon,:root:not([data-theme="dark"]) .icon-btn .sun{display:none}
+
+/* intro: one display line leads the page */
+.intro{padding-block:var(--s-6) var(--s-8)}
+.intro h1{font-size:clamp(2.1rem,7vw,2.6rem);font-weight:800;line-height:1.12;letter-spacing:-.02em;max-width:18ch}
+.intro .lead{color:var(--muted);margin:var(--s-3) 0 0;max-width:52ch;font-size:1rem}
+.tabs{display:flex;gap:var(--s-6);border-bottom:var(--hair) solid var(--line);margin-top:var(--s-8)}
+.tabs button{position:relative;border:0;background:none;color:var(--muted);font:500 .92rem var(--f-body);padding:var(--s-3) 0;cursor:pointer;transition:color var(--t-fast)}
 .tabs button:hover{color:var(--fg)}
-.tabs button.active{background:var(--lens);color:var(--on-lens)}
-main{padding-block:var(--px-12) var(--px-80)}
+.tabs button.active{color:var(--fg);font-weight:600}
+.tabs button.active::after{content:"";position:absolute;inset-inline:0;bottom:calc(-1 * var(--hair));height:var(--ring);background:var(--lens)}
+main{padding-bottom:var(--s-24)}
 section.view{display:none} section.view.active{display:block}
 
-/* cards and steps */
-.card{background:var(--card);border:var(--px-1) solid var(--line);border-radius:var(--r-lg);padding:var(--px-22);margin-bottom:var(--px-16);box-shadow:var(--shadow)}
-.card h2{font-size:1.08rem;font-weight:700;display:flex;align-items:center;gap:var(--px-10)}
-.card .hint{color:var(--muted);font-size:.9rem;margin:var(--px-4) 0 var(--px-16)}
-.step{display:inline-grid;place-items:center;width:var(--px-28);height:var(--px-28);border-radius:50%;border:var(--px-1) solid var(--lens);color:var(--lens);font:600 .85rem var(--f-mono);flex:none}
-.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-220),1fr));gap:var(--px-12)}
-.kind{display:grid;grid-template-columns:auto 1fr;gap:var(--px-6) var(--px-12);align-items:start;border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-16);cursor:pointer;background:var(--card);text-align:start;font:inherit;color:inherit;transition:border-color .15s,background .15s}
-.kind:hover{border-color:var(--lens)}
-.kind.active{border-color:var(--lens);background:var(--lens-dim)}
-.kind svg{grid-row:span 2;color:var(--lens);margin-top:var(--px-2)}
-.kind b{font-size:1rem}
-.kind span{color:var(--muted);font-size:.86rem;line-height:1.55}
+/* form steps: an index rail, then the content, divided by hairlines (no boxes) */
+.step{display:grid;gap:var(--s-4);padding-block:var(--s-8);border-bottom:var(--hair) solid var(--line)}
+.step-head .num{display:block;font:500 .78rem var(--f-mono);color:var(--lens);letter-spacing:.06em;margin-bottom:var(--s-1)}
+.step-head h2{font-size:1.2rem;font-weight:700;line-height:1.3}
+.step-head p{color:var(--muted);font-size:.88rem;margin:var(--s-1) 0 0;max-width:34ch}
+
+/* what to test: one bordered list, rows divided by hairlines (not equal cards) */
+.kinds{display:grid;border:var(--hair) solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--panel)}
+.kind{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s-1) var(--s-3);align-items:start;padding:var(--s-4);border:0;border-bottom:var(--hair) solid var(--line);background:none;text-align:start;font:inherit;color:inherit;cursor:pointer;transition:background var(--t-fast)}
+.kind:last-child{border-bottom:0}
+.kind:hover{background:var(--panel-2)}
+.kind:active{background:var(--lens-soft)}
+.kind svg.ic{grid-row:span 2;color:var(--muted);margin-top:var(--x-2)}
+.kind b{font-weight:600}
+.kind span{grid-column:2;color:var(--muted);font-size:.86rem;line-height:1.5}
+.kind .mark{grid-row:1/span 2;grid-column:3;width:var(--s-5);height:var(--s-5);border-radius:50%;border:var(--hair) solid var(--line-strong);align-self:center}
+.kind.active{background:var(--lens-soft)}
+.kind.active svg.ic{color:var(--lens)}
+.kind.active .mark{border:var(--x-6) solid var(--lens)}
 
 /* fields */
-.field{margin-bottom:var(--px-16)}
-.field > label,.label{display:block;font-weight:600;margin-bottom:var(--px-6)}
-.field small,.help{display:block;color:var(--muted);font-size:.84rem;margin-top:var(--px-6)}
+.field{margin-bottom:var(--s-5)}
+.field:last-child{margin-bottom:0}
+.field > label,.label{display:block;font-weight:600;font-size:.9rem;margin-bottom:var(--s-2)}
+.field small,.help{display:block;color:var(--muted);font-size:.82rem;margin-top:var(--s-2);max-width:68ch}
 input[type=text],input[type=number],input[type=url],input[type=password],textarea{
-  width:100%;padding:var(--px-10) var(--px-12);border:var(--px-1) solid var(--line);border-radius:var(--px-10);background:var(--panel);color:var(--fg);font:inherit}
-input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
-textarea{min-height:var(--px-80);direction:ltr;text-align:left;font-family:var(--f-mono);font-size:.9rem}
+  width:100%;padding:var(--s-3);border:var(--hair) solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--fg);font:inherit;transition:border-color var(--t-fast)}
+input:hover,textarea:hover{border-color:var(--line-strong)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+textarea{min-height:var(--ta-h);direction:ltr;text-align:left;font-family:var(--f-mono);font-size:.86rem;resize:vertical}
 input[type=url],input.ltr{direction:ltr;text-align:left}
-input:focus,textarea:focus{outline:var(--px-2) solid var(--lens);outline-offset:0;border-color:transparent}
-input[type=radio],input[type=checkbox]{accent-color:var(--lens)}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-200),1fr));gap:var(--px-12)}
-.choice{display:flex;gap:var(--px-10);flex-wrap:wrap}
-.choice label{display:flex;align-items:flex-start;gap:var(--px-8);border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-12) var(--px-14);cursor:pointer;flex:1;min-width:var(--px-220);font-weight:400;background:var(--card)}
-.choice label:hover{border-color:var(--lens)}
-.choice label:has(input:checked){border-color:var(--lens);background:var(--lens-dim)}
-.choice input{margin-top:var(--px-6)}
-.choice.small label{min-width:0;flex:0 1 auto;padding:var(--px-6) var(--px-14);border-radius:var(--px-999)}
-.sub{color:var(--muted);font-size:.86rem}
-.group-label{flex-basis:100%;color:var(--muted);font:600 .74rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;margin-top:var(--px-4)}
-.check{display:flex;gap:var(--px-8);align-items:flex-start;margin:var(--px-8) 0;font-weight:400}
-.check input{margin-top:var(--px-6)}
-details{border-top:var(--px-1) solid var(--line);margin-top:var(--px-8);padding-top:var(--px-12)}
-summary{cursor:pointer;color:var(--lens);font-weight:600;width:fit-content}
-.note{background:var(--well);border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-12) var(--px-16);font-size:.88rem;color:var(--muted);margin-top:var(--px-12)}
-.danger{border:var(--px-1) solid var(--bad);background:var(--bad-dim);border-radius:var(--r);padding:var(--px-14) var(--px-16);margin:var(--px-4) 0 var(--px-16)}
-.danger b{color:var(--bad)}
+input:focus,textarea:focus{outline:var(--ring) solid var(--lens);outline-offset:0;border-color:transparent}
+input:disabled,textarea:disabled{opacity:.5;cursor:not-allowed}
+input[type=radio],input[type=checkbox]{accent-color:var(--lens);margin:0}
+.row{display:grid;gap:var(--s-3)}
+
+/* option groups */
+.choice{display:grid;gap:var(--s-2)}
+.choice label{display:flex;align-items:flex-start;gap:var(--s-3);border:var(--hair) solid var(--line);border-radius:var(--r);padding:var(--s-3) var(--s-4);cursor:pointer;font-weight:400;background:var(--panel);transition:border-color var(--t-fast),background var(--t-fast)}
+.choice label:hover{border-color:var(--line-strong)}
+.choice label:active{background:var(--panel-2)}
+.choice label:has(input:checked){border-color:var(--lens);background:var(--lens-soft)}
+.choice label:has(input:focus-visible){outline:var(--ring) solid var(--lens);outline-offset:var(--ring)}
+.choice input{margin-top:var(--x-5)}
+.choice b{font-weight:600}
+.choice.small{display:flex;flex-wrap:wrap}
+.choice.small label{padding:var(--s-2) var(--s-4);border-radius:var(--pill);align-items:center}
+.choice.small input{margin-top:0}
+.sub{color:var(--muted);font-size:.84rem}
+.group-label{grid-column:1/-1;color:var(--muted);font:500 .7rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;margin-top:var(--s-2)}
+.check{display:flex;gap:var(--s-3);align-items:flex-start;margin:var(--s-3) 0;font-weight:400;cursor:pointer}
+.check input{margin-top:var(--x-5)}
+details{margin-top:var(--s-5)}
+summary{cursor:pointer;color:var(--lens);font-weight:600;font-size:.9rem;width:fit-content;list-style:none;display:inline-flex;align-items:center;gap:var(--s-2)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:500 1rem var(--f-mono);width:var(--s-4);text-align:center}
+details[open] > summary::before{content:"\2212"}
+details > :not(summary){margin-top:var(--s-4)}
+.note{max-width:72ch;border:var(--hair) solid var(--line);border-radius:var(--r);padding:var(--s-3) var(--s-4);font-size:.86rem;color:var(--muted);background:var(--panel)}
+.notice{display:flex;gap:var(--s-3);align-items:flex-start;border:var(--hair) solid var(--bad);background:var(--bad-dim);border-radius:var(--r);padding:var(--s-4);margin-bottom:var(--s-4)}
+.notice svg{flex:none;color:var(--bad);margin-top:var(--x-2)}
+.notice b{color:var(--bad)}
+.explain{margin-bottom:var(--s-5)}
+.explain b{color:var(--fg)}
+.explain p{margin:var(--s-1) 0 0;max-width:68ch}
+.example{margin:var(--s-3) 0 0;padding:var(--s-3) var(--s-4);background:var(--well);border:var(--hair) solid var(--line);border-radius:var(--r-sm);font:.78rem/1.7 var(--f-mono);color:var(--fg);direction:ltr;text-align:left;white-space:pre;overflow-x:auto}
 
 /* buttons: the landing page's pill buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--px-8);border-radius:var(--px-999);padding:var(--px-10) var(--px-22);font:600 .95rem var(--f-body);text-decoration:none;border:var(--px-1) solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:var(--ctl);border-radius:var(--pill);padding:var(--s-2) var(--s-5);font:600 .9rem var(--f-body);text-decoration:none;border:var(--hair) solid transparent;cursor:pointer;transition:transform var(--t-fast),background var(--t-fast),border-color var(--t-fast),color var(--t-fast)}
+.btn:active{transform:translateY(1px)}
 .btn-lens{background:var(--lens);color:var(--on-lens)}
-.btn-lens:hover{transform:translateY(calc(-1 * var(--px-1)));box-shadow:0 var(--px-10) var(--px-28) calc(-1 * var(--px-10)) var(--lens)}
-.btn-ghost{border-color:var(--line);color:var(--fg);background:var(--card)}
+.btn-lens:hover{background:var(--fg);color:var(--ink)}
+.btn-ghost{border-color:var(--line);color:var(--fg);background:var(--panel)}
 .btn-ghost:hover{border-color:var(--lens);color:var(--lens)}
 .btn-stop{background:var(--bad);color:var(--on-bad)}
-.btn-xl{padding:var(--px-12) var(--px-32);font-size:1.02rem}
-.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
-.actions{display:flex;gap:var(--px-10);align-items:center;flex-wrap:wrap}
-.error{color:var(--bad);font-weight:600}
-/* the start button stays reachable at the bottom of the form */
-.dock{position:sticky;bottom:0;z-index:2;padding-block:var(--px-14);background:linear-gradient(to bottom,transparent,var(--ink) 35%)}
+.btn-stop:hover{background:var(--fg);color:var(--ink)}
+.btn-xl{min-height:var(--s-12);padding:var(--s-3) var(--s-8);font-size:1rem}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn[aria-busy="true"]{cursor:progress}
+.actions{display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap}
+.error{color:var(--bad);font-weight:600;font-size:.88rem}
+.file-btn{position:relative}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.file-btn:focus-within{outline:var(--ring) solid var(--lens);outline-offset:var(--ring)}
 
-/* current test */
-.status{display:flex;align-items:center;gap:var(--px-12);flex-wrap:wrap}
-.dot{width:var(--px-12);height:var(--px-12);border-radius:50%;background:var(--muted)}
+/* the dock: what you chose, and the one button that matters */
+.dock{position:sticky;bottom:0;z-index:3;background:var(--dock);backdrop-filter:blur(var(--s-2));-webkit-backdrop-filter:blur(var(--s-2));border-top:var(--hair) solid var(--line);margin-inline:calc(-1 * var(--s-4));padding:var(--s-3) var(--s-4)}
+.dock-in{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;justify-content:space-between}
+.summary{margin:0;max-width:68ch;font:400 .78rem/1.5 var(--f-mono);color:var(--muted);min-width:0;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .actions{flex:1 1 100%}
+.dock #go{flex:1}
+.summary b{color:var(--fg);font-weight:500}
+
+/* current test: one number leads */
+.run-head{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;padding-top:var(--s-8)}
+.dot{width:var(--x-10);height:var(--x-10);border-radius:50%;background:var(--line-strong)}
 .dot.running{background:var(--lens);animation:pulse var(--pulse) infinite}
 .dot.done{background:var(--ok)} .dot.failed,.dot.stopped{background:var(--bad)}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion: reduce){.dot.running{animation:none}.btn{transition:none}}
-.big{font:700 1.2rem var(--f-display)}
-.target{direction:ltr;unicode-bidi:isolate;margin:var(--px-6) 0 0}
-.now{margin:var(--px-10) 0 0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-200),1fr));gap:var(--px-10);margin:var(--px-14) 0}
-.tile{background:var(--well);border:var(--px-1) solid var(--line);border-radius:var(--r);padding:var(--px-14)}
-.tile .l{color:var(--muted);font-size:.84rem}
-.tile .v{font:700 1.6rem var(--f-display)}
+@media (prefers-reduced-motion: reduce){.dot.running,.status-chip.on i{animation:none}.btn,.kind,.choice label{transition:none}}
+.big{font:700 1.15rem var(--f-display)}
+.target{max-width:68ch;overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;margin:var(--s-1) 0 0;font-family:var(--f-mono);font-size:.82rem}
+.now{margin:var(--s-2) 0 0;color:var(--muted);max-width:68ch}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:var(--s-8) 0 var(--s-4);border-top:var(--hair) solid var(--line)}
+.tile{padding:var(--s-4) 0;border-bottom:var(--hair) solid var(--line)}
+.tile:nth-child(n+2){padding-inline-end:var(--s-3)}
+.tile .l{color:var(--muted);font-size:.82rem}
+.tile .v{font:600 1.5rem/1.2 var(--f-mono);margin-top:var(--s-1)}
+.tile:first-child{grid-column:1/-1;padding-block:var(--s-6)}
+.tile:first-child .v{font:800 clamp(3rem,14vw,4.5rem)/1 var(--f-display);color:var(--lens);letter-spacing:-.03em}
 .tile.ok .v{color:var(--ok)} .tile.bad .v{color:var(--bad)}
+.tile:first-child.ok .v{color:var(--lens)}
+.verdict{margin:0 0 var(--s-8);font-size:1rem;max-width:60ch}
+.block-title{font-size:1rem;font-weight:700;margin-bottom:var(--s-1)}
+.hint{color:var(--muted);font-size:.86rem;margin:0 0 var(--s-4);max-width:68ch}
+.scroll{overflow-x:auto;border:var(--hair) solid var(--line);border-radius:var(--r);background:var(--panel)}
 table{width:100%;border-collapse:collapse}
-th,td{padding:var(--px-10) var(--px-12);border-bottom:var(--px-1) solid var(--line);text-align:start;white-space:nowrap}
-th{color:var(--muted);font:600 .74rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
-.num{font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}
-.pill{font-size:.8rem;font-weight:700;padding:var(--px-2) var(--px-10);border-radius:var(--px-999)}
+th,td{padding:var(--s-3) var(--s-4);border-bottom:var(--hair) solid var(--line);text-align:start;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font:500 .68rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;background:var(--well)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.86rem}
+.pill{display:inline-flex;align-items:center;gap:var(--x-6);font-size:.78rem;font-weight:600;padding:var(--x-2) var(--s-2);border-radius:var(--pill)}
+.pill::before{content:"";width:var(--x-6);height:var(--x-6);border-radius:50%;background:currentColor}
 .pill.PASS{background:var(--ok-dim);color:var(--ok)} .pill.WARN{background:var(--warn-dim);color:var(--warn)} .pill.FAIL{background:var(--bad-dim);color:var(--bad)}
-code.cmd{display:block;direction:ltr;text-align:left;background:var(--well);border-radius:var(--px-10);padding:var(--px-12);font-size:.8rem;white-space:pre-wrap;word-break:break-all;margin-top:var(--px-12)}
-pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) solid var(--line);border-radius:var(--px-10);padding:var(--px-12);max-height:var(--px-320);overflow:auto;font:.78rem/1.6 var(--f-mono);white-space:pre-wrap}
-.empty{color:var(--muted);text-align:center;padding:var(--px-32)}
-.rep{display:flex;justify-content:space-between;gap:var(--px-12);align-items:flex-start;flex-wrap:wrap}
-.rep .meta{color:var(--muted);font-size:.86rem;direction:ltr;unicode-bidi:isolate}
-.verdict{margin:0} .wrap-cell{white-space:normal}
+.wrap-cell{white-space:normal;min-width:var(--min-note)}
+.empty{color:var(--muted);text-align:center;padding:var(--s-12) var(--s-4)}
+.log-box{margin-top:var(--s-8)}
+code.cmd{display:block;direction:ltr;text-align:left;background:var(--well);border-radius:var(--r-sm);padding:var(--s-3);font-size:.76rem;white-space:pre-wrap;word-break:break-all}
+pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) solid var(--line);border-radius:var(--r-sm);padding:var(--s-3);max-height:var(--log-h);overflow:auto;font:.74rem/1.6 var(--f-mono);white-space:pre-wrap}
+
+/* reports: rows, not cards */
+#reports{margin-top:var(--s-8);border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden}
+.rep{display:grid;gap:var(--s-2);padding:var(--s-4);border-bottom:var(--hair) solid var(--line)}
+.rep:last-child{border-bottom:0}
+.rep h3{font:600 .98rem var(--f-body)}
+.rep .meta{color:var(--muted);font:400 .78rem var(--f-mono);direction:ltr;unicode-bidi:isolate}
+.rep .when{color:var(--muted);font-size:.8rem}
+
 /* Arabic letters must stay joined: no letter spacing, uppercase or monospace on Arabic labels */
-:root[lang="ar"] .eyebrow,:root[lang="ar"] .group-label,:root[lang="ar"] th{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:.82rem}
-.explain{margin:0 0 var(--px-16)}
-.explain p{margin:var(--px-4) 0 0}
-.example{margin:var(--px-10) 0 0;padding:var(--px-12) var(--px-14);background:var(--panel);border:var(--px-1) solid var(--line);border-radius:var(--px-10);font:.8rem/1.6 var(--f-mono);color:var(--fg);direction:ltr;text-align:left;white-space:pre;overflow-x:auto}
-.file-btn{position:relative}
-.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.file-btn:focus-within{outline:var(--px-2) solid var(--lens);outline-offset:var(--px-2)}
-.hidden{display:none !important}
-.mt{margin-top:var(--px-12)} .mt-s{margin-top:var(--px-6)}
-@media (max-width:600px){.choice label{min-width:100%}.card{padding:var(--px-16)}}
+:root[lang="ar"] .eyebrow,:root[lang="ar"] .group-label,:root[lang="ar"] th{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:.8rem}
+:root[lang="ar"] .step-head .num{letter-spacing:0}
+:root[lang="ar"] .summary{font-family:var(--f-body);font-size:.84rem}
+:root[lang="ar"] .tile .v,:root[lang="ar"] #job-time{font-family:var(--f-display);letter-spacing:0}
+:root[lang="ar"] td.num{font-family:var(--f-body)}
+:root[dir="rtl"] .target,:root[dir="rtl"] .rep .meta{text-align:right}
+
+/* wider screens */
+@media (min-width:640px){
+  .wrap{padding-inline:var(--s-6)}
+  .dock{margin-inline:calc(-1 * var(--s-6));padding-inline:var(--s-6)}
+  .row{grid-template-columns:repeat(auto-fit,minmax(var(--min-field),1fr))}
+  .choice{grid-template-columns:repeat(auto-fit,minmax(var(--min-opt),1fr))}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  .summary{flex:1 1 var(--min-opt);white-space:normal;overflow-wrap:anywhere}
+  .dock .actions{flex:0 0 auto}
+  .dock #go{flex:0 0 auto}
+  .tile:nth-child(n+2){padding-inline-end:var(--s-4)}
+}
+@media (min-width:860px){
+  .step{grid-template-columns:var(--rail) 1fr;gap:var(--s-10)}
+  .step-head{position:sticky;top:var(--s-6);align-self:start}
+  .intro{padding-block:var(--s-10) var(--s-8)}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="bar">
-      <div class="brand"><img src="/logo.png" alt="" width="28" height="28">CleanLens <span class="eyebrow" data-i="eyebrow">Stress test</span></div>
-      <span id="srv" class="chip"><i></i><span data-i="srv.none">No test server running</span></span>
+<header class="wrap">
+  <div class="bar">
+    <div class="brand"><img src="/logo.png" alt="" width="24" height="24">CleanLens <span class="slash">/</span> <span class="eyebrow" data-i="eyebrow">Stress test</span></div>
+    <div class="tools">
+      <span id="srv" class="status-chip" role="status"><i></i><span data-i="srv.none">Ready</span></span>
+      <div class="lang-switch" role="group" data-ia="lang.label" aria-label="Language">
+        <button type="button" data-lang="en" lang="en">EN</button>
+        <button type="button" data-lang="ar" lang="ar">عربي</button>
+        <button type="button" data-lang="tr" lang="tr">TR</button>
+      </div>
+      <button type="button" id="theme-toggle" class="icon-btn" data-ia="theme.label" aria-label="Light or dark theme">
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
     </div>
-    <div class="intro">
-      <h1 data-i="title">How many users can your site take?</h1>
-      <p class="lead" data-i="subtitle">Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.</p>
-    </div>
+  </div>
+  <div class="intro">
+    <h1 data-i="title">How many users can your site take?</h1>
+    <p class="lead" data-i="subtitle">Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.</p>
     <nav class="tabs" role="tablist">
       <button data-view="new" class="active" data-i="nav.new">New test</button>
       <button data-view="job" data-i="nav.job">Current test</button>
@@ -172,122 +285,120 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--px-1) 
 
 <main class="wrap">
 
-<!-- ═════ new test ═════ -->
+<!-- new test -->
 <section id="view-new" class="view active">
 <form id="form" autocomplete="off">
 
-  <div class="card">
-    <h2><span class="step">1</span><span data-i="s1.title">What do you want to test?</span></h2>
-    <p class="hint" data-i="s1.hint">Pick the closest match. You can change it any time.</p>
-    <div class="kinds">
+  <section class="step">
+    <div class="step-head"><span class="num">01</span><h2 data-i="s1.title">What do you want to test?</h2><p data-i="s1.hint">Pick the closest match. You can change it any time.</p></div>
+    <div class="kinds" role="group">
       <button type="button" class="kind active" data-kind="url">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-        <b data-i="kind.url.t">A website or link</b><span data-i="kind.url.d">A public page or an API link. The fastest: write the link and start.</span></button>
+        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        <b data-i="kind.url.t">A website or link</b><i class="mark" aria-hidden="true"></i><span data-i="kind.url.d">A public page or an API link. The fastest: write the link and start.</span></button>
       <button type="button" class="kind" data-kind="page">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg>
-        <b data-i="kind.page.t">A page after login</b><span data-i="kind.page.d">Like a dashboard. Opens the page like a browser and repeats everything it requests.</span></button>
+        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg>
+        <b data-i="kind.page.t">A page after login</b><i class="mark" aria-hidden="true"></i><span data-i="kind.page.d">Like a dashboard. Opens the page like a browser and repeats everything it requests.</span></button>
       <button type="button" class="kind" data-kind="flow">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4M17 14a4 4 0 0 1-4 4H7"/></svg>
-        <b data-i="kind.flow.t">A scenario: several steps in a row</b><span data-i="kind.flow.d">Like a real visitor: open the home page, log in, search, submit a form… written as steps in a small file.</span></button>
+        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4M17 14a4 4 0 0 1-4 4H7"/></svg>
+        <b data-i="kind.flow.t">A scenario: several steps in a row</b><i class="mark" aria-hidden="true"></i><span data-i="kind.flow.d">Like a real visitor: open the home page, log in, search, submit a form… written as steps in a small file.</span></button>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2><span class="step">2</span><span data-i="s2.title">Details</span></h2>
-    <p class="hint" data-i="s2.hint">Only what the test needs. Everything else has a sensible default.</p>
-
-    <!-- url -->
-    <div data-for="url">
-      <div class="field">
-        <label for="urls" data-i="url.label">Link</label>
-        <textarea id="urls" name="urls" placeholder="https://example.com/"></textarea>
-        <small data-i="url.help">One link, or several, one per line. Every virtual user opens all the links.</small>
-      </div>
-      <details>
-        <summary data-i="more">More options (optional)</summary>
-        <div class="row mt">
-          <div class="field">
-            <span class="label" data-i="method.label">Request type</span>
-            <div class="choice small">
-              <label><input type="radio" name="method" value="GET" checked> GET</label>
-              <label><input type="radio" name="method" value="POST"> POST</label>
-              <label><input type="radio" name="method" value="PUT"> PUT</label>
-              <label><input type="radio" name="method" value="DELETE"> DELETE</label>
+  <section class="step">
+    <div class="step-head"><span class="num">02</span><h2 data-i="s2.title">Details</h2><p data-i="s2.hint">Only what the test needs. Everything else has a sensible default.</p></div>
+    <div>
+      <!-- url -->
+      <div data-for="url">
+        <div class="field">
+          <label for="urls" data-i="url.label">Link</label>
+          <textarea id="urls" name="urls" placeholder="https://example.com/"></textarea>
+          <small data-i="url.help">One link, or several, one per line. Every virtual user opens all the links.</small>
+        </div>
+        <details>
+          <summary data-i="more">More options (optional)</summary>
+          <div class="row">
+            <div class="field">
+              <span class="label" data-i="method.label">Request type</span>
+              <div class="choice small">
+                <label><input type="radio" name="method" value="GET" checked> GET</label>
+                <label><input type="radio" name="method" value="POST"> POST</label>
+                <label><input type="radio" name="method" value="PUT"> PUT</label>
+                <label><input type="radio" name="method" value="DELETE"> DELETE</label>
+              </div>
+              <small data-i="method.help">Leave it on GET if you open a page or read data.</small>
             </div>
-            <small data-i="method.help">Leave it on GET if you open a page or read data.</small>
+            <div class="field">
+              <label for="url_token" data-i="token.label">Login token</label>
+              <input type="password" id="url_token" name="token" class="ltr" data-ip="token.ph" placeholder="If the link needs a login">
+            </div>
           </div>
           <div class="field">
-            <label for="url_token" data-i="token.label">Login token</label>
-            <input type="password" id="url_token" name="token" class="ltr" data-ip="token.ph" placeholder="If the link needs a login">
+            <label for="json" data-i="json.label">Data to send (JSON)</label>
+            <textarea id="json" name="json" placeholder='{"name": "test"}'></textarea>
           </div>
+          <label class="check"><input type="checkbox" name="parallel"> <span data-i="parallel">Open all links together (like loading one page)</span></label>
+          <label class="check"><input type="checkbox" name="visitor_ip"> <span data-i="visitorIp">A different address for every user (for sites that limit requests per visitor)</span></label>
+        </details>
+      </div>
+
+      <!-- page -->
+      <div data-for="page" class="hidden">
+        <div class="field">
+          <label for="page" data-i="page.label">Page link</label>
+          <input type="url" id="page" name="page" placeholder="https://app.example.com/dashboard">
         </div>
         <div class="field">
-          <label for="json" data-i="json.label">Data to send (JSON)</label>
-          <textarea id="json" name="json" placeholder='{"name": "test"}'></textarea>
-        </div>
-        <label class="check"><input type="checkbox" name="parallel"> <span data-i="parallel">Open all links together (like loading one page)</span></label>
-        <label class="check"><input type="checkbox" name="visitor_ip"> <span data-i="visitorIp">A different address for every user (for sites that limit requests per visitor)</span></label>
-      </details>
-    </div>
-
-    <!-- page -->
-    <div data-for="page" class="hidden">
-      <div class="field">
-        <label for="page" data-i="page.label">Page link</label>
-        <input type="url" id="page" name="page" placeholder="https://app.example.com/dashboard">
-      </div>
-      <div class="field">
-        <span class="label" data-i="login.label">Login method</span>
-        <div class="choice">
-          <label><input type="radio" name="login" value="none" checked> <span data-i="login.none">Public page, no login needed</span></label>
-          <label><input type="radio" name="login" value="token"> <span data-i="login.token">Token (Bearer)</span></label>
-          <label><input type="radio" name="login" value="cookie"> <span data-i="login.cookie">Session cookie</span></label>
-          <label><input type="radio" name="login" value="password"> <span data-i="login.password">Username and password</span></label>
-        </div>
-      </div>
-      <div class="field login-token hidden">
-        <label for="page_token" data-i="pageToken.label">Token</label>
-        <input type="password" id="page_token" name="token" class="ltr">
-        <small data-i="pageToken.help">Open the site while logged in → press F12 → Application → Local Storage → copy the accessToken value without the quotes.</small>
-      </div>
-      <div class="field login-cookie hidden">
-        <label for="cookie" data-i="cookie.label">Cookie</label>
-        <input type="text" id="cookie" name="cookie" class="ltr" placeholder="sessionid=...">
-      </div>
-      <div class="login-password hidden">
-        <div class="field">
-          <label for="login_url" data-i="loginUrl.label">Login page link</label>
-          <input type="url" id="login_url" name="login_url" placeholder="https://app.example.com/login">
-        </div>
-        <div class="row">
-          <div class="field">
-            <label for="login_user" data-i="loginUser.label">Username or e-mail</label>
-            <input type="text" id="login_user" name="login_user" class="ltr" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="login_password" data-i="loginPassword.label">Password</label>
-            <input type="password" id="login_password" name="login_password" class="ltr" autocomplete="off">
+          <span class="label" data-i="login.label">Login method</span>
+          <div class="choice small">
+            <label><input type="radio" name="login" value="none" checked> <span data-i="login.none">Public page, no login needed</span></label>
+            <label><input type="radio" name="login" value="token"> <span data-i="login.token">Token (Bearer)</span></label>
+            <label><input type="radio" name="login" value="cookie"> <span data-i="login.cookie">Session cookie</span></label>
+            <label><input type="radio" name="login" value="password"> <span data-i="login.password">Username and password</span></label>
           </div>
         </div>
-        <p class="note" data-i="loginPassword.help">A hidden browser opens the login page, fills in the form and signs in, then opens the page to test. Every virtual user then uses that session. Use a test account. Works with ordinary login forms, not with 2-step verification, CAPTCHA or Google / Microsoft sign-in. The password is never saved or written to the log.</p>
-      </div>
-      <details>
-        <summary data-i="more">More options (optional)</summary>
-        <div class="field mt">
-          <label for="api" data-i="api.label">API address</label>
-          <input type="url" id="api" name="api" placeholder="https://api.example.com/api/v1">
-          <small data-i="api.help">If the data comes from a different domain than the page.</small>
+        <div class="field login-token hidden">
+          <label for="page_token" data-i="pageToken.label">Token</label>
+          <input type="password" id="page_token" name="token" class="ltr">
+          <small data-i="pageToken.help">Open the site while logged in → press F12 → Application → Local Storage → copy the accessToken value without the quotes.</small>
         </div>
-        <label class="check"><input type="checkbox" name="assets"> <span data-i="assets">Also test images, scripts and fonts (the full page weight)</span></label>
-      </details>
-    </div>
+        <div class="field login-cookie hidden">
+          <label for="cookie" data-i="cookie.label">Cookie</label>
+          <input type="text" id="cookie" name="cookie" class="ltr" placeholder="sessionid=...">
+        </div>
+        <div class="login-password hidden">
+          <div class="field">
+            <label for="login_url" data-i="loginUrl.label">Login page link</label>
+            <input type="url" id="login_url" name="login_url" placeholder="https://app.example.com/login">
+          </div>
+          <div class="row field">
+            <div>
+              <label class="label" for="login_user" data-i="loginUser.label">Username or e-mail</label>
+              <input type="text" id="login_user" name="login_user" class="ltr" autocomplete="off">
+            </div>
+            <div>
+              <label class="label" for="login_password" data-i="loginPassword.label">Password</label>
+              <input type="password" id="login_password" name="login_password" class="ltr" autocomplete="off">
+            </div>
+          </div>
+          <p class="note" data-i="loginPassword.help">A hidden browser opens the login page, fills in the form and signs in, then opens the page to test.</p>
+        </div>
+        <details>
+          <summary data-i="more">More options (optional)</summary>
+          <div class="field">
+            <label for="api" data-i="api.label">API address</label>
+            <input type="url" id="api" name="api" placeholder="https://api.example.com/api/v1">
+            <small data-i="api.help">If the data comes from a different domain than the page.</small>
+          </div>
+          <label class="check"><input type="checkbox" name="assets"> <span data-i="assets">Also test images, scripts and fonts (the full page weight)</span></label>
+        </details>
+      </div>
 
-    <!-- flow -->
-    <div data-for="flow" class="hidden">
-      <div class="note explain">
-        <b data-i="flow.what.t">What is a scenario?</b>
-        <p data-i="flow.what.d">A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:</p>
-        <pre class="example">name: Visit and search
+      <!-- scenario -->
+      <div data-for="flow" class="hidden">
+        <div class="note explain">
+          <b data-i="flow.what.t">What is a scenario?</b>
+          <p data-i="flow.what.d">A small .yaml file that lists what one visitor does, step by step.</p>
+          <pre class="example" translate="no">name: Visit and search
 base_url: https://example.com
 steps:
   - name: Home page
@@ -295,185 +406,172 @@ steps:
   - name: Search
     url: /api/search
     params: {q: phone}</pre>
-      </div>
-      <div class="field">
-        <span class="label" data-i="flow.label">Scenario file</span>
-        <div class="choice" id="flow"><span class="sub" data-i="loading">Loading…</span></div>
-        <small id="flow-hint"></small>
-        <div class="actions mt">
-          <button type="button" class="btn btn-ghost hidden" id="new-flow" data-i="newFlow">Create an example in my project</button>
-          <button type="button" class="btn btn-ghost hidden" id="pick-flow" data-i="pickFlow">Choose a file from the project</button>
-          <label class="btn btn-ghost file-btn"><input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json"><span data-i="uploadFlow">Upload a file from your computer</span></label>
-          <span id="flow-file-name" class="sub"></span>
-          <span id="pick-error" class="error"></span>
         </div>
-      </div>
-      <div class="field">
-        <label for="base_url" data-i="baseUrl.label">Site address</label>
-        <input type="url" id="base_url" name="base_url" data-ip="baseUrl.ph" placeholder="Empty = the base_url written in the file">
-      </div>
-      <details>
-        <summary data-i="more">More options (optional)</summary>
-        <div class="row mt">
-          <div class="field">
-            <span class="label" data-i="sync.label">Everyone sends one step at the same moment</span>
-            <div class="choice small" id="sync_step"></div>
-          </div>
-          <div class="field">
-            <label for="max_upload_gb" data-i="maxUpload.label">Upload limit (GB)</label>
-            <input type="number" id="max_upload_gb" name="max_upload_gb" min="1" step="1" data-ip="maxUpload.ph" placeholder="No limit">
+        <div class="field">
+          <span class="label" data-i="flow.label">Scenario file</span>
+          <div class="choice" id="flow"><span class="sub" data-i="loading">Loading…</span></div>
+          <small id="flow-hint"></small>
+          <div class="actions mt">
+            <button type="button" class="btn btn-ghost hidden" id="new-flow" data-i="newFlow">Create an example in my project</button>
+            <button type="button" class="btn btn-ghost hidden" id="pick-flow" data-i="pickFlow">Choose a file from the project</button>
+            <label class="btn btn-ghost file-btn"><input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json"><span data-i="uploadFlow">Upload a file from your computer</span></label>
+            <span id="flow-file-name" class="sub"></span>
+            <span id="pick-error" class="error"></span>
           </div>
         </div>
-      </details>
+        <div class="field">
+          <label for="base_url" data-i="baseUrl.label">Site address</label>
+          <input type="url" id="base_url" name="base_url" data-ip="baseUrl.ph" placeholder="Empty = the base_url written in the file">
+        </div>
+        <details>
+          <summary data-i="more">More options (optional)</summary>
+          <div class="row">
+            <div class="field">
+              <span class="label" data-i="sync.label">Everyone sends one step at the same moment</span>
+              <div class="choice small" id="sync_step"></div>
+            </div>
+            <div class="field">
+              <label for="max_upload_gb" data-i="maxUpload.label">Upload limit (GB)</label>
+              <input type="number" id="max_upload_gb" name="max_upload_gb" min="1" step="1" data-ip="maxUpload.ph" placeholder="No limit">
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="card" id="server-card">
-    <h2><span class="step">3</span><span data-i="s3.title">Server specs</span></h2>
-    <p class="hint" data-i="s3.hint">Which server takes the load? With specs you choose, you learn what a server the size of your real one handles, not the size of your computer.</p>
-    <div class="choice">
-      <label><input type="radio" name="server_mode" value="asis" checked> <span><b data-i="mode.asis.t">The server as it is</b><br><span class="sub" data-i="mode.asis.d">Tests the link you wrote directly, on the server it runs on now.</span></span></label>
-      <label><input type="radio" name="server_mode" value="spec"> <span><b data-i="mode.spec.t">Run my project with specs I choose</b><br><span class="sub" data-i="mode.spec.d">Runs the project in Docker limited to the CPU, memory and workers you choose, tests it, then deletes it with its data.</span></span></label>
+  <section class="step" id="server-card">
+    <div class="step-head"><span class="num">03</span><h2 data-i="s3.title">Server specs</h2><p data-i="s3.hint">Which server takes the load?</p></div>
+    <div>
+      <div class="choice">
+        <label><input type="radio" name="server_mode" value="asis" checked> <span><b data-i="mode.asis.t">The server as it is</b><br><span class="sub" data-i="mode.asis.d">Tests the link you wrote directly, on the server it runs on now.</span></span></label>
+        <label><input type="radio" name="server_mode" value="spec"> <span><b data-i="mode.spec.t">Run my project with specs I choose</b><br><span class="sub" data-i="mode.spec.d">Runs the project in Docker limited to the CPU, memory and workers you choose, tests it, then deletes it with its data.</span></span></label>
+      </div>
+      <div class="spec-only hidden mt">
+        <div id="docker-warn" class="notice hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span data-i="docker.warn">Docker is not running on your computer.</span></div>
+        <div class="field">
+          <span class="label" data-i="project.label">Project</span>
+          <div class="choice" id="project"><span class="sub" data-i="loading">Loading…</span></div>
+          <small id="project-hint"></small>
+          <div class="actions mt-s">
+            <button type="button" class="btn btn-ghost hidden" id="add-project" data-i="addProject">Add a project</button>
+            <button type="button" class="btn btn-ghost" id="reload-options" data-i="reload">Refresh the list</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label" data-i="specs.label">Specs</span>
+          <div class="choice" id="spec"><span class="sub" data-i="loading">Loading…</span></div>
+        </div>
+        <div class="row spec-custom hidden field">
+          <div><label class="label" for="cpus" data-i="cpus">CPU cores</label><input type="number" id="cpus" name="cpus" value="2" min="0.25" max="64" step="0.25"></div>
+          <div><label class="label" for="memory_gb" data-i="memory">Memory (GB)</label><input type="number" id="memory_gb" name="memory_gb" value="4" min="0.25" max="256" step="0.25"></div>
+          <div><label class="label" for="workers" data-i="workers">Workers</label><input type="number" id="workers" name="workers" value="4" min="1" max="64"><small data-i="workers.help">Number of app server processes.</small></div>
+          <div><label class="label" for="threads" data-i="threads">Threads per worker</label><input type="number" id="threads" name="threads" value="2" min="1" max="64"></div>
+        </div>
+        <div class="field">
+          <span class="label" data-i="db.label">Database</span>
+          <div class="choice small">
+            <label><input type="radio" name="db" value="" checked> <span data-i="db.default">As in the specs</span></label>
+            <label><input type="radio" name="db" value="sqlite"> <span data-i="db.sqlite">SQLite (a copy of your local database)</span></label>
+            <label><input type="radio" name="db" value="postgres"> <span data-i="db.postgres">PostgreSQL (empty)</span></label>
+            <label><input type="radio" name="db" value="postgres-copy"> <span data-i="db.copy">PostgreSQL (a copy of my local database)</span></label>
+          </div>
+        </div>
+        <div class="field pg-source hidden">
+          <label for="pg_source" data-i="pgSource.label">Local database address</label>
+          <input type="password" id="pg_source" name="pg_source" class="ltr" autocomplete="off" placeholder="postgresql://user:password@localhost:5432/mydb">
+          <small id="pg-source-help"></small>
+        </div>
+        <div class="note" data-ih="spec.note">With this option the server started on your computer is tested.</div>
+      </div>
     </div>
-    <div class="spec-only hidden mt">
-      <div id="docker-warn" class="danger hidden" data-i="docker.warn">Docker is not running on your computer. Start Docker Desktop, then press “Refresh the list”.</div>
-      <div class="field">
-        <span class="label" data-i="project.label">Project</span>
-        <div class="choice" id="project"><span class="sub" data-i="loading">Loading…</span></div>
-        <small id="project-hint"></small>
-        <div class="actions mt-s">
-          <button type="button" class="btn btn-ghost hidden" id="add-project" data-i="addProject">Add a project</button>
-          <button type="button" class="btn btn-ghost" id="reload-options" data-i="reload">Refresh the list</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="label" data-i="specs.label">Specs</span>
-        <div class="choice" id="spec"><span class="sub" data-i="loading">Loading…</span></div>
-      </div>
-      <div class="row spec-custom hidden">
-        <div class="field">
-          <label for="cpus" data-i="cpus">CPU cores</label>
-          <input type="number" id="cpus" name="cpus" value="2" min="0.25" max="64" step="0.25">
-        </div>
-        <div class="field">
-          <label for="memory_gb" data-i="memory">Memory (GB)</label>
-          <input type="number" id="memory_gb" name="memory_gb" value="4" min="0.25" max="256" step="0.25">
-        </div>
-        <div class="field">
-          <label for="workers" data-i="workers">Workers</label>
-          <input type="number" id="workers" name="workers" value="4" min="1" max="64">
-          <small data-i="workers.help">Number of app server processes (like --workers in gunicorn).</small>
-        </div>
-        <div class="field">
-          <label for="threads" data-i="threads">Threads per worker</label>
-          <input type="number" id="threads" name="threads" value="2" min="1" max="64">
-        </div>
-      </div>
-      <div class="field">
-        <span class="label" data-i="db.label">Database</span>
-        <div class="choice small">
-          <label><input type="radio" name="db" value="" checked> <span data-i="db.default">As in the specs</span></label>
-          <label><input type="radio" name="db" value="sqlite"> <span data-i="db.sqlite">SQLite (a copy of your local database)</span></label>
-          <label><input type="radio" name="db" value="postgres"> <span data-i="db.postgres">PostgreSQL (empty)</span></label>
-          <label><input type="radio" name="db" value="postgres-copy"> <span data-i="db.copy">PostgreSQL (a copy of my local database)</span></label>
-        </div>
-      </div>
-      <div class="field pg-source hidden">
-        <label for="pg_source" data-i="pgSource.label">Local database address</label>
-        <input type="password" id="pg_source" name="pg_source" class="ltr" autocomplete="off" placeholder="postgresql://user:password@localhost:5432/mydb">
-        <small id="pg-source-help"></small>
-      </div>
-      <div class="note" data-ih="spec.note">With this option the server started on your computer is tested: in “A website or link” write only the path, like <span class="ltr">/api/items/</span>. A scenario goes to the project's API automatically. The first run builds the project's image and takes a few minutes.</div>
-    </div>
-  </div>
+  </section>
 
-  <div class="card" id="load-card">
-    <h2><span class="step">4</span><span data-i="s4.title">How many users?</span></h2>
-    <p class="hint" data-i="s4.hint">Each “user” is a virtual person doing what a real person does, all at the same time.</p>
-    <div class="choice">
-      <label><input type="radio" name="mode" value="levels" checked> <span><b data-i="levels.t">Numbers I choose</b><br><span class="sub" data-i="levels.d">For example 10, then 50, then 100. Safe for real sites.</span></span></label>
-      <label><input type="radio" name="mode" value="find"> <span><b data-i="find.t">Find the limit automatically</b><br><span class="sub" data-i="find.d">Doubles the number until the site stops, then pins down the exact number.</span></span></label>
+  <section class="step" id="load-card">
+    <div class="step-head"><span class="num">04</span><h2 data-i="s4.title">How many users?</h2><p data-i="s4.hint">Each user is a virtual person doing what a real person does, all at the same time.</p></div>
+    <div>
+      <div class="choice">
+        <label><input type="radio" name="mode" value="levels" checked> <span><b data-i="levels.t">Numbers I choose</b><br><span class="sub" data-i="levels.d">For example 10, then 50, then 100. Safe for real sites.</span></span></label>
+        <label><input type="radio" name="mode" value="find"> <span><b data-i="find.t">Find the limit automatically</b><br><span class="sub" data-i="find.d">Doubles the number until the site stops, then pins down the exact number.</span></span></label>
+      </div>
+      <div class="row mt">
+        <div class="field mode-levels">
+          <label for="levels" data-i="levels.label">Numbers</label>
+          <input type="text" id="levels" name="levels" value="10,50,100" class="ltr">
+          <small data-i="levels.help">Numbers separated by commas.</small>
+        </div>
+        <div class="field mode-find hidden">
+          <label for="start_users" data-i="startUsers">Start from</label>
+          <input type="number" id="start_users" name="start_users" value="10" min="1">
+        </div>
+        <div class="field mode-find hidden">
+          <label for="max_users" data-i="maxUsers">And never above</label>
+          <input type="number" id="max_users" name="max_users" value="2000" min="1">
+        </div>
+        <div class="field">
+          <label for="ramp" data-i="ramp">Spread their arrival over (seconds)</label>
+          <input type="number" id="ramp" name="ramp" min="0" data-ip="ramp.ph" placeholder="0 = all at the same moment">
+        </div>
+      </div>
     </div>
-    <div class="row mt">
-      <div class="field mode-levels">
-        <label for="levels" data-i="levels.label">Numbers</label>
-        <input type="text" id="levels" name="levels" value="10,50,100" class="ltr">
-        <small data-i="levels.help">Numbers separated by commas.</small>
-      </div>
-      <div class="field mode-find hidden">
-        <label for="start_users" data-i="startUsers">Start from</label>
-        <input type="number" id="start_users" name="start_users" value="10" min="1">
-      </div>
-      <div class="field mode-find hidden">
-        <label for="max_users" data-i="maxUsers">And never above</label>
-        <input type="number" id="max_users" name="max_users" value="2000" min="1">
-      </div>
-      <div class="field">
-        <label for="ramp" data-i="ramp">Spread their arrival over (seconds)</label>
-        <input type="number" id="ramp" name="ramp" min="0" data-ip="ramp.ph" placeholder="0 = all at the same moment">
-      </div>
-    </div>
-  </div>
+  </section>
 
-  <div id="danger" class="danger hidden">
-    <span data-ih="danger"><b>This server is not on your computer.</b> The test sends many requests and may slow the site down or stop it for real users. Testing a site you don't own, or without its owners' permission, is not allowed.</span>
-    <label class="check"><input type="checkbox" name="confirm_owner"> <span data-i="confirmOwner">I own this site and have permission to test it</span></label>
-    <label class="check"><input type="checkbox" name="confirm_break"> <span data-i="confirmBreak">I accept that the site may stop during the test (required for “Find the limit” or more than 1,000 users)</span></label>
+  <div id="danger" class="notice hidden mt">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+    <div>
+      <span data-ih="danger"><b>This server is not on your computer.</b></span>
+      <label class="check"><input type="checkbox" name="confirm_owner"> <span data-i="confirmOwner">I own this site and have permission to test it</span></label>
+      <label class="check"><input type="checkbox" name="confirm_break"> <span data-i="confirmBreak">I accept that the site may stop during the test</span></label>
+    </div>
   </div>
 
   <div class="dock">
-    <div class="actions">
-      <button type="submit" class="btn btn-lens btn-xl" id="go" data-i="go">Start the test</button>
-      <span id="form-error" class="error" role="alert"></span>
+    <div class="dock-in">
+      <p class="summary" id="summary" aria-live="polite"></p>
+      <div class="actions">
+        <span id="form-error" class="error" role="alert"></span>
+        <button type="submit" class="btn btn-lens btn-xl" id="go" data-i="go">Start the test</button>
+      </div>
     </div>
   </div>
 </form>
 </section>
 
-<!-- ═════ current test ═════ -->
+<!-- current test -->
 <section id="view-job" class="view">
-  <div id="no-job" class="card empty" data-i="noJob">No test right now. Start one from “New test”.</div>
+  <div id="no-job" class="empty" data-i="noJob">No test right now. Start one from “New test”.</div>
   <div id="job" class="hidden">
-    <div class="card">
-      <div class="status">
-        <span id="job-dot" class="dot"></span>
-        <span id="job-status" class="big"></span>
-        <span id="job-time" class="sub"></span>
-      </div>
-      <p id="job-target" class="sub target"></p>
-      <p id="job-now" class="now"></p>
-      <div class="actions mt">
+    <div class="run-head">
+      <span id="job-dot" class="dot"></span>
+      <span id="job-status" class="big"></span>
+      <span id="job-time" class="sub mono"></span>
+      <span class="actions" style="margin-inline-start:auto">
         <button class="btn btn-stop" id="stop" data-i="stop">Stop the test</button>
         <a id="open-report" class="btn btn-lens hidden" target="_blank" rel="noopener" data-i="openReport">Open the report</a>
-      </div>
+      </span>
     </div>
+    <p id="job-target" class="sub target"></p>
+    <p id="job-now" class="now"></p>
 
-    <div class="card" id="summary-card">
-      <h2 data-i="summary.title">Result so far</h2>
-      <div class="tiles" id="tiles"></div>
-      <p id="verdict-text" class="verdict"></p>
-    </div>
+    <div class="tiles" id="tiles"></div>
+    <p id="verdict-text" class="verdict"></p>
 
-    <div class="card">
-      <h2 data-i="levelsTable.title">Every level</h2>
-      <p class="hint" data-i="levelsTable.hint">“Time” is how long 95% of users took to finish everything. Under two seconds is excellent; over five seconds means the site is very slow.</p>
-      <div class="scroll"><table>
-        <thead><tr><th data-i="th.phase">Phase</th><th class="num" data-i="th.users">Users</th><th class="num" data-i="th.ok">Succeeded</th><th class="num" data-i="th.time">Time</th><th class="num" data-i="th.rps">Req/s</th><th data-i="th.verdict">Verdict</th><th data-i="th.notes">Notes</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table></div>
-    </div>
+    <h2 class="block-title" data-i="levelsTable.title">Every level</h2>
+    <p class="hint" data-i="levelsTable.hint">Time is how long 95% of users took to finish everything.</p>
+    <div class="scroll"><table>
+      <thead><tr><th data-i="th.phase">Phase</th><th class="num" data-i="th.users">Users</th><th class="num" data-i="th.ok">Succeeded</th><th class="num" data-i="th.time">Time</th><th class="num" data-i="th.rps">Req/s</th><th data-i="th.verdict">Verdict</th><th data-i="th.notes">Notes</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
 
-    <div class="card">
-      <details>
-        <summary data-i="log">Technical log (for developers)</summary>
-        <code class="cmd" id="job-cmd"></code>
-        <pre class="log" id="log"></pre>
-      </details>
-    </div>
+    <details class="log-box">
+      <summary data-i="log">Technical log (for developers)</summary>
+      <code class="cmd" id="job-cmd"></code>
+      <pre class="log" id="log"></pre>
+    </details>
   </div>
 </section>
 
-<!-- ═════ reports ═════ -->
+<!-- reports -->
 <section id="view-reports" class="view">
   <div id="reports"></div>
 </section>
@@ -486,9 +584,9 @@ const TOKEN = "__TOKEN__";
 // ── language and theme: CleanLens passes VS Code's (?lang=ar&theme=dark); a browser uses its own.
 const I18N = {
   en: {
-    "flow.what.t": "What is a scenario?", "flow.what.d": "A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:", "newFlow": "Create an example in my project", "eyebrow": "Stress test", "loading": "Loading…", "title": "How many users can your site take?",
+    "flow.what.t": "What is a scenario?", "flow.what.d": "A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:", "newFlow": "Create an example in my project", "lang.label": "Language", "theme.label": "Light or dark theme", "srv.running": "Test running · {n} users", "srv.starting": "Test running", "tile.notYet": "Not yet", "sum.users": "{n} users", "sum.find": "find the limit", "sum.noTarget": "no target yet", "sum.docker": "in Docker", "eyebrow": "Stress test", "loading": "Loading…", "title": "How many users can your site take?",
     "subtitle": "Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.",
-    "srv.none": "No test server running", "srv.on": "Test server running: {project} · {cpus} cores · {memory}",
+    "srv.none": "Ready", "srv.on": "Docker test server: {project} · {cpus} cores · {memory}",
     "nav.new": "New test", "nav.job": "Current test", "nav.reports": "Reports",
     "s1.title": "What do you want to test?", "s1.hint": "Pick the closest match. You can change it any time.",
     "kind.url.t": "A website or link", "kind.url.d": "A public page or an API link. The fastest: write the link and start.",
@@ -566,9 +664,9 @@ const I18N = {
     "rep.specs": "Specs: {s}", "rep.open": "Open", "rep.none": "No reports yet. Your finished tests appear here."
   },
   ar: {
-    "flow.what.t": "ما هو السيناريو؟", "flow.what.d": "ملف صغير بصيغة YAML يكتب ما يفعله زائر واحد خطوة بخطوة. كل مستخدم وهمي ينفّذ نفس الخطوات بالترتيب، فتفحص زيارة كاملة لا رابطاً واحداً فقط. مثلاً:", "newFlow": "أنشئ مثالاً في مشروعي", "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "title": "كم مستخدماً يتحمّل موقعك؟",
+    "flow.what.t": "ما هو السيناريو؟", "flow.what.d": "ملف صغير بصيغة YAML يكتب ما يفعله زائر واحد خطوة بخطوة. كل مستخدم وهمي ينفّذ نفس الخطوات بالترتيب، فتفحص زيارة كاملة لا رابطاً واحداً فقط. مثلاً:", "newFlow": "أنشئ مثالاً في مشروعي", "lang.label": "اللغة", "theme.label": "الوضع الفاتح أو الداكن", "srv.running": "فحص يعمل الآن · {n} مستخدم", "srv.starting": "فحص يعمل الآن", "tile.notYet": "ليس بعد", "sum.users": "{n} مستخدم", "sum.find": "البحث عن الحد", "sum.noTarget": "لم تحدد الهدف بعد", "sum.docker": "في Docker", "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "title": "كم مستخدماً يتحمّل موقعك؟",
     "subtitle": "افحص ضغط أي موقع أو صفحة أو API: كم مستخدماً يتحمّل في نفس اللحظة، ومتى يتوقف، ولماذا.",
-    "srv.none": "لا يوجد سيرفر فحص يعمل", "srv.on": "سيرفر فحص يعمل: {project} · {cpus} نواة · {memory}",
+    "srv.none": "جاهز", "srv.on": "سيرفر Docker للفحص: {project} · {cpus} نواة · {memory}",
     "nav.new": "فحص جديد", "nav.job": "الفحص الحالي", "nav.reports": "التقارير",
     "s1.title": "ماذا تريد أن تفحص؟", "s1.hint": "اختر الأقرب لما تريد. يمكنك تغيير اختيارك في أي وقت.",
     "kind.url.t": "موقع أو رابط", "kind.url.d": "صفحة عامة أو رابط API. الأسرع: تكتب الرابط وتبدأ.",
@@ -646,9 +744,9 @@ const I18N = {
     "rep.specs": "المواصفات: {s}", "rep.open": "افتح", "rep.none": "لا توجد تقارير بعد. تظهر الفحوص المنتهية هنا."
   },
   tr: {
-    "flow.what.t": "Senaryo nedir?", "flow.what.d": "Bir ziyaretçinin adım adım ne yaptığını listeleyen küçük bir .yaml dosyası. Her sanal kullanıcı aynı adımları sırayla izler; böylece tek bir bağlantıyı değil, bütün bir ziyareti test edersiniz. Örneğin:", "newFlow": "Projemde örnek oluştur", "eyebrow": "Yük testi", "loading": "Yükleniyor…", "title": "Siteniz kaç kullanıcıyı kaldırır?",
+    "flow.what.t": "Senaryo nedir?", "flow.what.d": "Bir ziyaretçinin adım adım ne yaptığını listeleyen küçük bir .yaml dosyası. Her sanal kullanıcı aynı adımları sırayla izler; böylece tek bir bağlantıyı değil, bütün bir ziyareti test edersiniz. Örneğin:", "newFlow": "Projemde örnek oluştur", "lang.label": "Dil", "theme.label": "Açık veya koyu tema", "srv.running": "Test çalışıyor · {n} kullanıcı", "srv.starting": "Test çalışıyor", "tile.notYet": "Henüz değil", "sum.users": "{n} kullanıcı", "sum.find": "sınırı bul", "sum.noTarget": "henüz hedef yok", "sum.docker": "Docker'da", "eyebrow": "Yük testi", "loading": "Yükleniyor…", "title": "Siteniz kaç kullanıcıyı kaldırır?",
     "subtitle": "Herhangi bir siteye, sayfaya veya API'ye yük testi yapın: aynı anda kaç kullanıcıyı kaldırdığını, ne zaman durduğunu ve nedenini görün.",
-    "srv.none": "Çalışan test sunucusu yok", "srv.on": "Test sunucusu çalışıyor: {project} · {cpus} çekirdek · {memory}",
+    "srv.none": "Hazır", "srv.on": "Docker test sunucusu: {project} · {cpus} çekirdek · {memory}",
     "nav.new": "Yeni test", "nav.job": "Geçerli test", "nav.reports": "Raporlar",
     "s1.title": "Neyi test etmek istiyorsunuz?", "s1.hint": "Size en yakın olanı seçin. İstediğiniz zaman değiştirebilirsiniz.",
     "kind.url.t": "Bir web sitesi veya bağlantı", "kind.url.d": "Herkese açık bir sayfa veya API bağlantısı. En hızlısı: bağlantıyı yazın ve başlayın.",
@@ -727,10 +825,12 @@ const I18N = {
   }
 };
 const params = new URLSearchParams(location.search);
+const saved = k => { try { return localStorage.getItem("cleanlens-stress-" + k); } catch { return null; } };
 const pickLang = l => { l = (l || "").toLowerCase().split("-")[0]; return I18N[l] ? l : "en"; };
-const LANG = pickLang(params.get("lang") || navigator.language);
-const THEME = ["dark", "light"].includes(params.get("theme")) ? params.get("theme")
-  : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+// CleanLens passes the language and theme you last chose (or VS Code's language) in the URL;
+// in a browser, a choice saved here wins. The theme is light unless you switched it.
+const LANG = pickLang(params.get("lang") || saved("lang") || navigator.language);
+let THEME = ["dark", "light"].includes(params.get("theme")) ? params.get("theme") : (saved("theme") === "dark" ? "dark" : "light");
 document.documentElement.lang = LANG;
 document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
 document.documentElement.dataset.theme = THEME;
@@ -739,6 +839,30 @@ document.title = "CleanLens · " + t("eyebrow");
 for (const el of document.querySelectorAll("[data-i]")) el.textContent = t(el.dataset.i);
 for (const el of document.querySelectorAll("[data-ih]")) el.innerHTML = t(el.dataset.ih);
 for (const el of document.querySelectorAll("[data-ip]")) el.placeholder = t(el.dataset.ip);
+for (const el of document.querySelectorAll("[data-ia]")) el.setAttribute("aria-label", t(el.dataset.ia));
+
+// ── language and theme buttons: the choice is remembered (by CleanLens when inside VS Code)
+function savePrefs() {
+  try { localStorage.setItem("cleanlens-stress-lang", LANG); localStorage.setItem("cleanlens-stress-theme", THEME); } catch {}
+  if (window.top !== window) window.parent.postMessage({type: "cleanlens-prefs", lang: LANG, theme: THEME}, "*");
+}
+for (const b of document.querySelectorAll(".lang-switch button")) {
+  b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+  b.onclick = () => {
+    if (b.dataset.lang === LANG) return;
+    try { localStorage.setItem("cleanlens-stress-lang", b.dataset.lang); } catch {}
+    if (window.top !== window) window.parent.postMessage({type: "cleanlens-prefs", lang: b.dataset.lang, theme: THEME}, "*");
+    const u = new URL(location.href);
+    u.searchParams.set("lang", b.dataset.lang);
+    u.searchParams.set("theme", THEME);
+    location.replace(u);  // every text, the server messages and the reports follow the new language
+  };
+}
+document.getElementById("theme-toggle").onclick = () => {
+  THEME = THEME === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = THEME;
+  savePrefs();
+};
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -837,6 +961,22 @@ $("#flow").addEventListener("change", () => {
   checkDanger();
 });
 
+function updateSummary() {
+  const kinds = {url: "kind.url.t", page: "kind.page.t", flow: "kind.flow.t"};
+  let target = "";
+  if (kind === "url") target = $("#urls").value.split(/\s+/).filter(Boolean)[0] || "";
+  if (kind === "page") target = $("#page").value;
+  if (kind === "flow") { const f = currentFlow(); target = (f && f.name) || ($("#flow_file").files[0] || {}).name || ""; }
+  const find = $("input[name=mode]:checked").value === "find";
+  const users = find ? t("sum.find") : t("sum.users", {n: $("#levels").value.replace(/\s+/g, "") || "-"});
+  const parts = [`<b>${esc(t(kinds[kind]))}</b>`, `<span class="ltr">${esc(target || t("sum.noTarget"))}</span>`, esc(users)];
+  if (specMode()) parts.push(esc(t("sum.docker")));
+  $("#summary").innerHTML = parts.join(" · ");
+}
+$("#form").addEventListener("input", updateSummary);
+$("#form").addEventListener("change", updateSummary);
+$$(".kind").forEach(b => b.addEventListener("click", updateSummary));
+
 $("#form").onsubmit = async e => {
   e.preventDefault();
   $("#form-error").textContent = "";
@@ -859,6 +999,7 @@ $("#form").onsubmit = async e => {
 // ── current test
 function fmtTime(s) { s = Math.round(s); return s < 60 ? t("time.s", {s}) : t("time.ms", {m: Math.floor(s / 60), s: s % 60}); }
 function render(j) {
+  badgeJob = j; setBadge();
   if (j.status === "idle") return;
   $("#no-job").classList.add("hidden"); $("#job").classList.remove("hidden");
   $("#job-dot").className = "dot " + j.status;
@@ -895,7 +1036,8 @@ function render(j) {
   if (ramp.length) {
     tiles.push([t("tile.pass"), num(best(ramp, ["PASS"])) || "-", "ok"]);
     tiles.push([t("tile.works"), num(best(ramp, ["PASS", "WARN"])) || "-", ""]);
-    const f = firstFail(ramp); tiles.push([t("tile.broke"), f ? num(f) : t("tile.notBroke"), f ? "bad" : "ok"]);
+    const f = firstFail(ramp), running = j.status === "running";
+    tiles.push([t("tile.broke"), f ? num(f) : t(running ? "tile.notYet" : "tile.notBroke"), f ? "bad" : running ? "" : "ok"]);
   }
   if (burst.length) {
     const okAll = burst.filter(r => r.rate >= 99).reduce((m, r) => Math.max(m, r.users), 0);
@@ -907,7 +1049,7 @@ function render(j) {
   if (ramp.length) {
     const ok = best(ramp, ["PASS", "WARN"]), f = firstFail(ramp);
     text = ok ? t("verdict.ok", {n: num(ok)}) : t("verdict.none");
-    if (f) text += t("verdict.breaks", {n: num(f)}); else if (ok) text += t("verdict.never");
+    if (f) text += t("verdict.breaks", {n: num(f)}); else if (ok && j.status !== "running") text += t("verdict.never"); else if (ok) text += ".";
   }
   $("#verdict-text").innerHTML = text;
   if (j.status !== "running" && polling) { clearInterval(polling); polling = null; checkServer(); }
@@ -932,19 +1074,31 @@ async function loadReports() {
         s.broke ? t("rep.broke", {n: num(s.broke)}) : t("rep.notBroke")].filter(Boolean).join(" · ");
       return `<div class="sub"><span class="ltr">${esc(s.name)}</span>: ${parts}</div>`;
     }).join("");
-    return `<div class="card"><div class="rep"><div><b>${esc(r.title || r.file)}</b><div class="sub">${d}</div>
+    return `<article class="rep"><div class="actions"><h3>${esc(r.title || r.file)}</h3><span class="when">${d}</span>
+      <a class="btn btn-ghost" style="margin-inline-start:auto" href="${reportHref(r.file)}" target="_blank" rel="noopener">${t("rep.open")}</a></div>
       ${r.target ? `<div class="meta">${esc(r.target)}</div>` : ""}${r.server ? `<div class="sub">${t("rep.specs", {s: esc(r.server)})}</div>` : ""}
-      <div class="mt-s">${sum}</div></div>
-      <a class="btn btn-lens" href="${reportHref(r.file)}" target="_blank" rel="noopener">${t("rep.open")}</a></div></div>`;
-  }).join("") || `<div class="card empty">${t("rep.none")}</div>`;
+      <div>${sum}</div></article>`;
+  }).join("") || `<div class="empty">${t("rep.none")}</div>`;
 }
 
 // ── server badge and options
-async function checkServer() {
-  const s = await api("/api/server").catch(() => []);
+// The badge: a running test first, else a Docker test server that is still up, else "ready".
+let badgeJob = null, badgeServers = [];
+function setBadge() {
   const b = $("#srv"), label = $("span", b);
-  if (s.length) { const x = s[0]; label.textContent = t("srv.on", {project: x.project, cpus: x.spec.cpus, memory: x.spec.memory}); b.classList.add("on"); }
-  else { label.textContent = t("srv.none"); b.classList.remove("on"); }
+  b.classList.remove("on", "server");
+  if (badgeJob && badgeJob.status === "running") {
+    label.textContent = badgeJob.level ? t("srv.running", {n: num(badgeJob.level)}) : t("srv.starting");
+    b.classList.add("on");
+  } else if (badgeServers.length) {
+    const x = badgeServers[0];
+    label.textContent = t("srv.on", {project: x.project, cpus: x.spec.cpus, memory: x.spec.memory});
+    b.classList.add("server");
+  } else label.textContent = t("srv.none");
+}
+async function checkServer() {
+  badgeServers = await api("/api/server").catch(() => []);
+  setBadge();
 }
 function loadOptions() {
   return api("/api/options").then(o => {
@@ -1001,10 +1155,10 @@ if (EMBEDDED) {
 window.addEventListener("message", e => {
   if (e.source !== window.parent || !e.data) return;
   if (e.data.type === "cleanlens-projects-changed") loadOptions();
-  if (e.data.type === "cleanlens-theme" && ["dark", "light"].includes(e.data.theme)) document.documentElement.dataset.theme = e.data.theme;
   if (e.data.type === "cleanlens-flow-picked" && typeof e.data.path === "string") flowPicked(e.data.path);
 });
-loadOptions();
+loadOptions().then(updateSummary);
+updateSummary();
 checkServer();
 api("/api/job").then(j => { if (j.status === "running") { show("job"); poll(); } else if (j.status !== "idle") render(j); });
 </script>
