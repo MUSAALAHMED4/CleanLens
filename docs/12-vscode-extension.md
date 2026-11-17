@@ -15,7 +15,8 @@ On activation it:
 
 1. creates the `ReportStore` (holds the last report in memory) and the
    `DiagnosticsManager`;
-2. registers the three sidebar views and the four commands;
+2. registers the four sidebar views, the four analysis commands and the
+   Performance commands;
 3. starts live diagnostics: loads the config, watches
    `.clean-code-tracker.json` / `.clean-code-tracker.local.json` for changes, and
    listens to editor events.
@@ -51,7 +52,7 @@ title bar of the sidebar's *Dashboard* view.
 
 ## Sidebar views
 
-The **CleanLens** icon in the activity bar opens three views
+The **CleanLens** icon in the activity bar opens four views
 ([treeProviders.ts](../src/views/treeProviders.ts)):
 
 ### Dashboard
@@ -81,6 +82,13 @@ Every violation in the report (up to 1,000), sorted by severity, as
 `[severity] Rule title — path:line`. The tooltip shows the message; clicking
 opens the location.
 
+### Performance
+
+Runs the bundled stress tester: **Run a stress test** opens the test page in a
+panel, a status row shows whether the test service is running (with a stop
+icon), and **Reports** lists past tests with their safe limit. Full guide:
+[Stress testing](18-stress-testing.md).
+
 ## Dashboard panel
 
 A webview ([dashboardPanel.ts](../src/views/dashboardPanel.ts),
@@ -98,6 +106,10 @@ A webview ([dashboardPanel.ts](../src/views/dashboardPanel.ts),
   location.
   - A **search box** filters by file, rule and developer name.
   - **Severity checkboxes** filter by severity.
+  - **Export to Excel** saves every violation the search and severity filters
+    match (all pages, not only the one on screen) as an `.xlsx` file: severity,
+    rule, category, status, confidence, introduced by, file, line, symbol,
+    message, commit and date, with a frozen header row and column filters.
   - **Pagination:** 10 rows per page.
   - Clicking a location opens the file at that line.
 - **Re-run analysis** button.
@@ -161,6 +173,7 @@ Setting: `cleanlens.liveDiagnostics` (default `true`). The deprecated
 | Last report | Memory only |
 | Per-commit cache | `context.globalStorageUri` → `commits-<hash>.json` |
 | Config | `.clean-code-tracker.json` in the repo (written only with your confirmation) |
+| Stress tests (Python environment, reports) | `context.globalStorageUri` → `stress-service/` |
 
 ## Debugging the extension
 

@@ -11,6 +11,7 @@ const SECTIONS = [
   ["how", "how"],
   ["score", "score"],
   ["usage", "usage"],
+  ["stress", "stress-test"],
   ["who", "who"],
   ["roadmap", "roadmap"],
 ] as const;

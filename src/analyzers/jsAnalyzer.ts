@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { CleanCodeConfig } from "../configuration/types";
 import type { RawFinding } from "./model";
 import { ruleEnabled, ruleLimit, ruleOption } from "./model";
+import { DEFAULT_LIMITS } from "../configuration/presets";
 import { secretAssignment, secretInString } from "./secrets";
 import { isUnclearName, isVagueName } from "./names";
 
@@ -121,7 +122,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
   ) => findings.push({ ruleId, filePath, startLine, endLine, message, symbolName });
 
   const totalLines = text.length === 0 ? 0 : sf.getLineAndCharacterOfPosition(text.length).line + 1;
-  const fileMax = lim("maxFileLines", 400);
+  const fileMax = lim("maxFileLines", DEFAULT_LIMITS.maxFileLines);
   if (on("maxFileLines") && totalLines > fileMax) {
     add("maxFileLines", 1, `File has ${totalLines} lines (limit ${fileMax}).`, totalLines);
   }
@@ -146,7 +147,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
     const start = lineOf(fn.getStart(sf));
     const end = lineOf(fn.getEnd());
     const lines = end - start + 1;
-    const fnMax = lim("maxFunctionLines", 40);
+    const fnMax = lim("maxFunctionLines", DEFAULT_LIMITS.maxFunctionLines);
     const name =
       fn.name && ts.isIdentifier(fn.name) ? fn.name.text : "(anonymous function)";
 
@@ -154,13 +155,13 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       add("maxFunctionLines", start, `Function ${name} has ${lines} lines (limit ${fnMax}).`, end, name);
     }
 
-    const paramMax = lim("maxParameters", 5);
+    const paramMax = lim("maxParameters", DEFAULT_LIMITS.maxParameters);
     if (on("maxParameters") && fn.parameters.length > paramMax) {
       add("maxParameters", start, `Function ${name} takes ${fn.parameters.length} parameters (limit ${paramMax}).`, undefined, name);
     }
 
     const cx = complexity(fn);
-    const cxMax = lim("maxComplexity", 10);
+    const cxMax = lim("maxComplexity", DEFAULT_LIMITS.maxComplexity);
     if (on("maxComplexity") && cx > cxMax) {
       add("maxComplexity", start, `Function ${name} has complexity ${cx} (limit ${cxMax}).`, end, name);
     }
@@ -175,7 +176,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       );
     }
 
-    const cxThreshold = ruleOption(config, "requireDocumentationForComplexCode", "complexityThreshold", 15);
+    const cxThreshold = ruleOption(config, "requireDocumentationForComplexCode", "complexityThreshold", DEFAULT_LIMITS.docComplexityThreshold);
     if (
       on("requireDocumentationForComplexCode") &&
       cx >= cxThreshold &&
@@ -220,7 +221,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
     ) {
       const isElseIf = ts.isIfStatement(node) && ts.isIfStatement(node.parent) && node.parent.elseStatement === node;
       if (!isElseIf) nextDepth = depth + 1;
-      const nestMax = lim("maxNestingDepth", 4);
+      const nestMax = lim("maxNestingDepth", DEFAULT_LIMITS.maxNestingDepth);
       if (on("maxNestingDepth") && nextDepth > nestMax) {
         add("maxNestingDepth", lineOf(node.getStart(sf)), `Nesting depth ${nextDepth} (limit ${nestMax}).`);
       }
@@ -232,7 +233,7 @@ export function analyzeJs(filePath: string, text: string, config: CleanCodeConfi
       const methods = node.members.filter(
         (m) => ts.isMethodDeclaration(m) || ts.isGetAccessor(m) || ts.isSetAccessor(m)
       );
-      const maxMethods = ruleOption(config, "requireSingleResponsibility", "maxMethods", 10);
+      const maxMethods = ruleOption(config, "requireSingleResponsibility", "maxMethods", DEFAULT_LIMITS.maxMethods);
       if (methods.length > maxMethods) {
         const nm = node.name ? node.name.text : "(anonymous class)";
         add(

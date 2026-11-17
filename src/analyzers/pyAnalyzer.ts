@@ -1,6 +1,7 @@
 import type { CleanCodeConfig } from "../configuration/types";
 import type { RawFinding } from "./model";
 import { ruleEnabled, ruleLimit, ruleOption } from "./model";
+import { DEFAULT_LIMITS } from "../configuration/presets";
 import { secretAssignment, secretInString } from "./secrets";
 import { isVagueName } from "./names";
 
@@ -67,7 +68,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
   ) => findings.push({ ruleId, filePath, startLine, endLine, message, symbolName });
 
   const totalLines = lines.length;
-  const fileMax = lim("maxFileLines", 400);
+  const fileMax = lim("maxFileLines", DEFAULT_LIMITS.maxFileLines);
   if (on("maxFileLines") && totalLines > fileMax) {
     add("maxFileLines", 1, `File has ${totalLines} lines (limit ${fileMax}).`, totalLines);
   }
@@ -109,7 +110,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
       }
 
       if (!isClass) {
-        const fnMax = lim("maxFunctionLines", 40);
+        const fnMax = lim("maxFunctionLines", DEFAULT_LIMITS.maxFunctionLines);
         if (on("maxFunctionLines") && span > fnMax) {
           add("maxFunctionLines", l.n, `Function ${name} has ${span} lines (limit ${fnMax}).`, lines[end].n, name);
         }
@@ -122,7 +123,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           .split(",")
           .map((p) => p.trim().split(/[:=]/)[0].trim())
           .filter((p) => p && p !== "self" && p !== "cls" && !p.startsWith("*"));
-        const paramMax = lim("maxParameters", 5);
+        const paramMax = lim("maxParameters", DEFAULT_LIMITS.maxParameters);
         if (on("maxParameters") && paramList.length > paramMax) {
           add("maxParameters", l.n, `Function ${name} takes ${paramList.length} parameters (limit ${paramMax}).`, undefined, name);
         }
@@ -138,12 +139,12 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           if (BRANCH_KW.test(lines[j].code)) branches++;
           branches += (lines[j].code.match(/\b(and|or)\b/g) ?? []).length;
         }
-        const cxMax = lim("maxComplexity", 10);
+        const cxMax = lim("maxComplexity", DEFAULT_LIMITS.maxComplexity);
         if (on("maxComplexity") && branches > cxMax) {
           add("maxComplexity", l.n, `Function ${name} has complexity ${branches} (limit ${cxMax}).`, lines[end].n, name);
         }
 
-        const cxThreshold = ruleOption(config, "requireDocumentationForComplexCode", "complexityThreshold", 15);
+        const cxThreshold = ruleOption(config, "requireDocumentationForComplexCode", "complexityThreshold", DEFAULT_LIMITS.docComplexityThreshold);
         const firstBody = lines[i + 1];
         const hasDocstring = firstBody && /^(["']{3}|r?["']{3})/.test(firstBody.code);
         if (on("requireDocumentationForComplexCode") && branches >= cxThreshold && !hasDocstring) {
@@ -158,7 +159,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
           add("requireSingleResponsibility", l.n, `Function ${name} is long (${span}) and complex (${branches}) — likely multiple responsibilities.`, lines[end].n, name);
         }
       } else {
-        const methodMax = ruleOption(config, "requireSingleResponsibility", "maxMethods", 10);
+        const methodMax = ruleOption(config, "requireSingleResponsibility", "maxMethods", DEFAULT_LIMITS.maxMethods);
         let methods = 0;
         for (let j = i + 1; j <= end; j++) {
           if (lines[j].indent === l.indent + 4 && /^(async\s+def|def)\s/.test(lines[j].code)) methods++;
@@ -173,7 +174,7 @@ export function analyzePy(filePath: string, text: string, config: CleanCodeConfi
     // nesting depth (indent / 4, ignoring the enclosing def/class level)
     if (on("maxNestingDepth") && /^(if|elif|else|for|while|with|try|except)\b/.test(l.code)) {
       const depth = Math.floor(l.indent / 4);
-      const nestMax = lim("maxNestingDepth", 4);
+      const nestMax = lim("maxNestingDepth", DEFAULT_LIMITS.maxNestingDepth);
       if (depth > nestMax) {
         add("maxNestingDepth", l.n, `Nesting depth ${depth} (limit ${nestMax}).`);
       }

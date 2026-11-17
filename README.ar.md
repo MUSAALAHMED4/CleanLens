@@ -246,7 +246,7 @@ git log --no-merges --format="%aN|%aE|%aI"
 
 #### ٤د. الكود المكرر — [src/analyzers/duplicateCode.ts](src/analyzers/duplicateCode.ts)
 
-يعمل على **كل الملفات معاً**: تطبيع كل سطر، نافذة منزلقة من 6 أسطر (`options.minLines`) وحساب hash، وأي hash يظهر في مكانين → مخالفة تكرار تشير إلى الأول.
+يعمل على **كل الملفات معاً**: تطبيع كل سطر، نافذة منزلقة من 10 أسطر (`options.minLines`) وحساب hash، وأي hash يظهر في مكانين → مخالفة تكرار تشير إلى الأول.
 
 #### ٤هـ. من الاكتشاف إلى المخالفة — [src/analyzers/model.ts](src/analyzers/model.ts)
 
@@ -330,20 +330,20 @@ CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 
 | معرّف القاعدة | يُبلَّغ عنها عندما | الحد الافتراضي |
 |---|---|---|
-| `maxFunctionLines` | الدالة أطول من الحد | 40 سطراً |
-| `maxFileLines` | الملف أطول من الحد | 400 سطر |
-| `maxParameters` | معاملات الدالة أكثر من الحد | 5 |
-| `maxComplexity` | التعقيد الدوري يتجاوز الحد | 10 |
-| `maxNestingDepth` | تداخل التحكّم أعمق من الحد | 4 |
-| `detectDuplicateCode` | كتلة متطابقة تتكرر عبر المشروع | `options.minLines` = 6 |
+| `maxFunctionLines` | الدالة أطول من الحد | 60 سطراً |
+| `maxFileLines` | الملف أطول من الحد | 700 سطر |
+| `maxParameters` | معاملات الدالة أكثر من الحد | 6 |
+| `maxComplexity` | التعقيد الدوري يتجاوز الحد | 15 |
+| `maxNestingDepth` | تداخل التحكّم أعمق من الحد | 5 |
+| `detectDuplicateCode` | كتلة متطابقة تتكرر عبر المشروع | `options.minLines` = 10 |
 | `detectUnusedCode` | استيراد / متغيّر / دالة لا يُستخدم | — |
 | `requireClearVariableNames` | اسم مبهم مثل `data1` أو `x` | — |
 | `requireErrorHandling` | عملية معرّضة للفشل دون `try` | — |
 | `forbidEmptyCatchBlocks` | `catch` / `except` فارغ | — |
 | `forbidHardcodedSecrets` | مفتاح API أو كلمة مرور في الكود | — |
 | `forbidDebugStatements` | `console.log` / `debugger` / `print` / `breakpoint` | — |
-| `requireSingleResponsibility` | صنف بعدد دوال كبير، أو دالة طويلة ومعقّدة معاً | `options.maxMethods` = 10 |
-| `requireDocumentationForComplexCode` | تعقيد الدالة ≥ العتبة دون JSDoc / docstring | `options.complexityThreshold` = 15 |
+| `requireSingleResponsibility` | صنف بعدد دوال كبير، أو دالة طويلة ومعقّدة معاً | `options.maxMethods` = 20 |
+| `requireDocumentationForComplexCode` | تعقيد الدالة ≥ العتبة دون JSDoc / docstring | `options.complexityThreshold` = 20 |
 
 **قواعد تقديرية** — `requireErrorHandling` و`requireSingleResponsibility` و`requireDocumentationForComplexCode` تقريبية وقد تُنتج إنذارات كاذبة. اخفض خطورتها أو ارفع حدودها إن أزعجت فريقك.
 
@@ -357,10 +357,10 @@ CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 {
   "version": 1,
   "rules": {
-    "maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 40 },
-    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 10 },
+    "maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 60 },
+    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 15 },
     "forbidHardcodedSecrets": { "enabled": true, "severity": "critical" },
-    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 6 } }
+    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 10 } }
   },
   "exclude": ["node_modules/**", "dist/**", "*.min.js", "migrations/**"]
 }
@@ -386,7 +386,7 @@ CleanCodeScore       = round(dup × 0.30 + structure × 0.45 + hygiene × 0.25)
 المخالفات تظهر **في المحرّر أثناء العمل** — دون الحاجة لتشغيل تحليل كامل أولاً. [src/views/diagnostics.ts](src/views/diagnostics.ts) يملك `DiagnosticCollection`، فتظهر كل مخالفة كأي نتيجة linter:
 
 - **خط متعرّج** ملوّن تحت السطر (أو الأسطر) المخالف؛
-- **hover** بعنوان القاعدة ورسالتها (مثل: *دالة طويلة: الدالة handleRequest تحتوي 63 سطراً (الحد 40).*)؛
+- **hover** بعنوان القاعدة ورسالتها (مثل: *دالة طويلة: الدالة handleRequest تحتوي 84 سطراً (الحد 60).*)؛
 - إدخال في لوحة **Problems** (`⇧⌘M`) مجمَّعاً حسب الملف؛
 - علامة في **المسطرة** وفي تبويب الملف.
 

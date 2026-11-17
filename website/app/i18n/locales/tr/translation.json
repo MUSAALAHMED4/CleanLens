@@ -8,6 +8,7 @@
     "how": "Nasıl çalışır",
     "score": "Puanlama",
     "usage": "Başlarken",
+    "stress": "Yük testi",
     "who": "Kimler için",
     "roadmap": "Yol haritası",
     "install": "Ücretsiz yükle",
@@ -149,12 +150,12 @@
     "maxFunctionLines": {
       "t": "Fonksiyon uzunluğu",
       "d": "Sınırdan uzun bir fonksiyon.",
-      "lim": "40 satır"
+      "lim": "60 satır"
     },
     "maxFileLines": {
       "t": "Dosya uzunluğu",
       "d": "Sınırdan uzun bir dosya.",
-      "lim": "400 satır"
+      "lim": "700 satır"
     },
     "maxParameters": {
       "t": "Parametre sayısı",
@@ -171,7 +172,7 @@
     "detectDuplicateCode": {
       "t": "Yinelenen kod",
       "d": "Projede tekrarlanan birebir aynı bir blok.",
-      "lim": "6 satır"
+      "lim": "10 satır"
     },
     "detectUnusedCode": {
       "t": "Kullanılmayan kod",
@@ -200,12 +201,12 @@
     "requireSingleResponsibility": {
       "t": "Tek sorumluluk",
       "d": "Çok fazla metodu olan bir sınıf ya da hem uzun hem karmaşık bir fonksiyon.",
-      "lim": "10 metot"
+      "lim": "20 metot"
     },
     "requireDocumentationForComplexCode": {
       "t": "Karmaşık kodu belgeleme",
       "d": "JSDoc ya da docstring içermeyen karmaşık bir fonksiyon.",
-      "lim": "karmaşıklık ≥ 15"
+      "lim": "karmaşıklık ≥ 20"
     },
     "presets": "Hazır ayarlar: <b>JavaScript</b>",
     "excludes": "Varsayılan olarak hariç: <b>node_modules · dist · build · lock files</b>"
@@ -232,7 +233,32 @@
     "liveTitle": "Yazarken anlık uyarılar",
     "liveLead": "İhlaller, tam bir analiz beklemeden, herhangi bir linter gibi düzenleyicide görünür: dalgalı alt çizgi, üzerine gelince ayrıntılar ve Problems panelinde bir kayıt.",
     "configure": "Kural dosyasını açar; dosya yoksa oluşturmayı önerir.",
-    "tabsLabel": "Nasıl kullanılır"
+    "tabsLabel": "Nasıl kullanılır",
+    "tabStress": "Yük testi",
+    "stress": {
+      "stepsTitle": "Sitenizi dört adımda yük testine sokun",
+      "s1": {
+        "t": "Performance görünümünü açın",
+        "d": "CleanLens kenar çubuğunda, <b>Dashboard</b>, <b>Developers</b> ve <b>Violations</b> görünümlerinin altında."
+      },
+      "s2": {
+        "d": "Test sayfası VS Code içinde açılır. İlk çalıştırma Python paketlerini kurar; yaklaşık bir dakika sürer."
+      },
+      "s3": {
+        "t": "Neyi test edeceğinizi seçin",
+        "d": "Bir web sitesi veya API bağlantısı, giriş sonrası bir sayfa ya da dosyadan bir kullanıcı yolculuğu. <code>10,50,100</code> gibi sabit seviyeler seçin veya <b>sınırı bulmasına</b> izin verin; isterseniz projenizi Docker'da seçtiğiniz <b>sunucu özellikleriyle</b> çalıştırın: CPU, bellek ve worker."
+      },
+      "s4": {
+        "t": "Raporu okuyun",
+        "d": "Güvenli sınır, nerede ve neden çöktüğü ve saniyedeki en yüksek istek sayısı. Tüm geçmiş testler <b>Reports</b> listesinde kalır."
+      },
+      "req": "macOS veya Linux (Windows'ta WSL) ve Python 3.9+ gerekir; Docker Desktop yalnızca sunucu özellikleri için. Test ettiğiniz projeye hiçbir şey kurulmaz.",
+      "resultTitle": "Kaç kullanıcıyı kaldırabilir?",
+      "resultLead": "Her yük seviyesi başarı oranına ve p95 yanıt süresine göre bir karar alır; özet, sitenizin güvenle kaldırdığı en yüksek seviyeyi söyler.",
+      "example": "Örnek sonuç: bir API'nin sınırını bulmak",
+      "safety": "Yalnızca sahibi olduğunuz veya test izniniz olan sunucuları test edin. Uzak bir sunucuyu test etmek önce onay ister ve sınırına zorlamadan önce bir kez daha sorar.",
+      "guide": "Yük testi kılavuzunu okuyun"
+    }
   },
   "cli": {
     "c1": "mevcut depo için metin raporu",
@@ -298,6 +324,7 @@
     "title": "<hl>Şimdi</hl> üzerinde çalıştıklarımız",
     "lead": "CleanLens sürekli gelişiyor. Bunlar gelecek sürümler için geliştirdiğimiz özellikler; yayınlanır yayınlanmaz VS Code güncellemeleriyle size otomatik olarak ulaşır.",
     "status": {
+      "available": "Şimdi kullanılabilir",
       "progress": "Geliştiriliyor",
       "planned": "Planlandı"
     },
@@ -306,7 +333,9 @@
       "d": "Sitenize veya API'nize stres testi uygulayın; yavaşlamadan ya da çökmeden önce kaç eşzamanlı kullanıcıyı kaldırabildiğini ve nerede kırılmaya başladığını öğrenin.",
       "b1": "Binlerce eşzamanlı kullanıcı simülasyonu",
       "b2": "Her yük seviyesinde yanıt süresi ve hata oranı",
-      "b3": "Güvenli üst sınırı gösteren net bir rapor"
+      "b3": "Güvenli üst sınırı gösteren net bir rapor",
+      "try": "Nasıl çalıştırılır",
+      "guide": "Kılavuzu okuyun"
     },
     "chart": {
       "users": "eşzamanlı kullanıcı",

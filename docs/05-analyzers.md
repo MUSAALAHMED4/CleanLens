@@ -147,7 +147,7 @@ JS one. See [17 — Limitations](17-limitations-faq.md).
 1. **Normalize** each line: trim and collapse whitespace. Drop lines that are:
    shorter than 12 characters, only brackets/punctuation, comments (`//`, `#`,
    `*`), or `import` / `from` / `export` lines.
-2. Slide a window of `minLines` (option, default **6**, minimum 3) kept lines
+2. Slide a window of `minLines` (option, default **10**, minimum 3) kept lines
    over each file. A window is skipped if its lines are spread over more than
    `3 × minLines` original lines (not contiguous enough).
 3. The first time a window's text is seen, it is recorded. When it is seen

@@ -1,0 +1,14 @@
+# Any website: a visitor opens the home page, a list and one item.
+# ./stress flow flows/examples/website.yaml --base-url https://your-site.com --find-limit
+name: Website visit
+base_url: https://example.com
+think_time: 0.5            # seconds between pages (a real visitor reads)
+steps:
+  - name: Home page
+    url: /
+  - name: Products list
+    url: /products
+    params: {page: 1}
+  - name: Product page
+    url: /products/${rand:1:50}
+    expect: [200, 404]     # a missing product is fine, not a failure

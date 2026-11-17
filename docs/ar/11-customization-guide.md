@@ -29,7 +29,7 @@
 | Node أو TypeScript أو JS عادي | `javascript` | القواعد والاستثناءات الأساسية |
 | واجهة React / Next.js | `react` | يتخطى أيضاً stories و`__tests__` و`*.test.*` و`*.spec.*` |
 | مكتبة أو خدمة Python | `python` | يتخطى أيضاً ملفات الكاش و`tests/` و`test_*.py` و`conftest.py` |
-| Django | `django` | استثناءات Python + ملفات الترحيل و`manage.py`؛ و`maxFileLines` ‏500 |
+| Django | `django` | استثناءات Python + ملفات الترحيل و`manage.py`؛ و`maxFileLines` ‏900 |
 | مستودع موحّد (مثل Django + React) | `django` أو `python`، ثم أضف استثناءات React يدوياً | ملف إعدادات واحد يغطي المستودع كله |
 
 بعد ذلك عدّل ملف `.clean-code-tracker.json` الذي أُنشئ. الإعداد المسبق يُستخدم فقط لإنشاء الملف؛ والتغييرات اللاحقة لك.
@@ -54,14 +54,14 @@
 
 | القاعدة | متساهل | افتراضي | صارم |
 |---|---|---|---|
-| `maxFunctionLines.limit` | 80 | 40 | 25 |
-| `maxFileLines.limit` | 800 | 400 | 250 |
-| `maxParameters.limit` | 7 | 5 | 3 |
-| `maxComplexity.limit` | 15 | 10 | 7 |
-| `maxNestingDepth.limit` | 6 | 4 | 3 |
-| `detectDuplicateCode.options.minLines` | 10 | 6 | 4 |
-| `requireSingleResponsibility.options.maxMethods` | 20 | 10 | 7 |
-| `requireDocumentationForComplexCode.options.complexityThreshold` | 25 | 15 | 10 |
+| `maxFunctionLines.limit` | 100 | 60 | 40 |
+| `maxFileLines.limit` | 1200 | 700 | 400 |
+| `maxParameters.limit` | 8 | 6 | 5 |
+| `maxComplexity.limit` | 20 | 15 | 10 |
+| `maxNestingDepth.limit` | 7 | 5 | 4 |
+| `detectDuplicateCode.options.minLines` | 15 | 10 | 6 |
+| `requireSingleResponsibility.options.maxMethods` | 30 | 20 | 10 |
+| `requireDocumentationForComplexCode.options.complexityThreshold` | 30 | 20 | 15 |
 
 تذكّر أن `requireSingleResponsibility` تُبلّغ أيضاً عن الدوال التي تتجاوز **1.5 × `maxFunctionLines.limit`** و**1.5 × `maxComplexity.limit`**، فتغيير هذين الحدين يغيّرها أيضاً.
 
@@ -74,9 +74,9 @@
    "requireErrorHandling": { "enabled": true, "severity": "low" }
    ```
 2. **`forbidDebugStatements`**: لأدوات سطر الأوامر والسكربتات التي يكون `print` / `console.log` فيها هو المخرج الحقيقي، استثنِ تلك المجلدات (القسم 3) بدلاً من تعطيل القاعدة للمشروع كله.
-3. **`requireDocumentationForComplexCode`**: ارفع `complexityThreshold` إلى 20 أو أكثر، أو عطّلها إذا كان فريقك يوثّق بتعليقات عادية.
+3. **`requireDocumentationForComplexCode`**: ارفع `complexityThreshold` إلى 25 أو أكثر، أو عطّلها إذا كان فريقك يوثّق بتعليقات عادية.
 4. **`requireSingleResponsibility`**: ارفع `maxMethods` لأطر العمل التي فيها classes كبيرة لكنها مترابطة (Django admin، وclass components، وservice objects).
-5. **`maxNestingDepth` في Python**: عمق Python يحسب مستويات `class` و`def`، فيبدأ جسم الـ method من العمق 2. للمستودعات التي يغلب عليها Python استخدم `limit: 5` أو `6`.
+5. **`maxNestingDepth` في Python**: عمق Python يحسب مستويات `class` و`def`، فيبدأ جسم الـ method من العمق 2. للمستودعات التي يغلب عليها Python يكفي الافتراضي `5` غالباً، واستخدم `6` للكود شديد التداخل.
 
 ### التركيز على ما يهمك
 
@@ -305,7 +305,7 @@ cleanlens --json > cleanlens-report.json
 
 ```json
 {
-  "rules": { "maxFunctionLines": { "limit": 60 } },
+  "rules": { "maxFunctionLines": { "limit": 80 } },
   "exclude": ["sandbox/**"]
 }
 ```
@@ -325,9 +325,9 @@ cleanlens --json > cleanlens-report.json
 ```json
 {
   "rules": {
-    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 60 },
-    "maxFileLines": { "enabled": true, "severity": "low", "limit": 600 },
-    "maxComplexity": { "enabled": true, "severity": "medium", "limit": 12 },
+    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 90 },
+    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1000 },
+    "maxComplexity": { "enabled": true, "severity": "medium", "limit": 20 },
     "requireDocumentationForComplexCode": { "enabled": false, "severity": "low" },
     "requireErrorHandling": { "enabled": true, "severity": "low" }
   },
@@ -374,9 +374,9 @@ cleanlens --json > cleanlens-report.json
 ```json
 {
   "rules": {
-    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1000 },
-    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 80 },
-    "detectDuplicateCode": { "enabled": true, "severity": "low", "options": { "minLines": 10 } }
+    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1500 },
+    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 100 },
+    "detectDuplicateCode": { "enabled": true, "severity": "low", "options": { "minLines": 15 } }
   },
   "analysis": { "since": "2026-09-01" }
 }
@@ -389,9 +389,9 @@ cleanlens --json > cleanlens-report.json
 ```json
 {
   "rules": {
-    "maxNestingDepth": { "enabled": true, "severity": "high", "limit": 5 },
-    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 15 } },
-    "maxFileLines": { "enabled": true, "severity": "medium", "limit": 500 }
+    "maxNestingDepth": { "enabled": true, "severity": "high", "limit": 6 },
+    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 30 } },
+    "maxFileLines": { "enabled": true, "severity": "medium", "limit": 1000 }
   }
 }
 ```

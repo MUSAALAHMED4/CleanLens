@@ -5,9 +5,9 @@ import TiltCard from "../Hero/TiltCard";
 const RULES: { id: string; limit?: string; limitKey?: boolean }[] = [
   { id: "maxFunctionLines", limitKey: true },
   { id: "maxFileLines", limitKey: true },
-  { id: "maxParameters", limit: "5" },
-  { id: "maxComplexity", limit: "10" },
-  { id: "maxNestingDepth", limit: "4" },
+  { id: "maxParameters", limit: "6" },
+  { id: "maxComplexity", limit: "15" },
+  { id: "maxNestingDepth", limit: "5" },
   { id: "detectDuplicateCode", limitKey: true },
   { id: "detectUnusedCode" },
   { id: "requireClearVariableNames" },

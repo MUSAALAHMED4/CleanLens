@@ -5,3 +5,9 @@ dist/
 .clean-code-tracker.local.json
 .DS_Store
 .claude/
+
+# bundled stress-service runtime data (when run from the repo)
+performance/stress-service/.venv/
+performance/stress-service/reports/
+performance/stress-service/servers/run/
+__pycache__/

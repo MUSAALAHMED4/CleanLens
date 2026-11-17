@@ -1,0 +1,8 @@
+# سيرفر صغير (VPS أساسي)
+cpus: 1            # أنوية المعالج للتطبيق
+memory: 1g          # ذاكرة التطبيق
+workers: 2         # عمّال gunicorn
+threads: 2         # خيوط لكل عامل
+db: sqlite             # sqlite أو postgres
+db_cpus: 1        # أنوية قاعدة البيانات (postgres)
+db_memory: 1g      # ذاكرة قاعدة البيانات (postgres)

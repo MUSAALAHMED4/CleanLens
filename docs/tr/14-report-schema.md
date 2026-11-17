@@ -61,7 +61,7 @@
 |---|---|---|
 | `id` | string | Kural + yol + satır + mesajın hash'i; rapor içinde benzersiz |
 | `ruleId` | string | 14 kural kimliğinden biri |
-| `message` | string | Okunabilir ayrıntı, örn. `Function load has 58 lines (limit 40).` |
+| `message` | string | Okunabilir ayrıntı, örn. `Function load has 72 lines (limit 60).` |
 | `severity` | `critical` \| `high` \| `medium` \| `low` | Kural yapılandırmasından |
 | `weight` | sayı | Önem ağırlığı |
 | `category` | `duplication` \| `structure` \| `hygiene` | |
@@ -123,7 +123,7 @@
     {
       "id": "k2j3h1",
       "ruleId": "maxComplexity",
-      "message": "Function parse has complexity 14 (limit 10).",
+      "message": "Function parse has complexity 18 (limit 15).",
       "severity": "high",
       "weight": 5,
       "category": "structure",

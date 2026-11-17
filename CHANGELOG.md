@@ -4,6 +4,26 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+### Added
+
+- **Performance view:** a bundled load and stress tester (any site, page, API or
+  user-journey file from the open project), optional runs of your project in
+  Docker with chosen server specs, and past reports in the sidebar.
+- **Export to Excel** in the dashboard's violations table: every violation the
+  search and severity filters match, as an `.xlsx` file.
+
+### Changed
+
+- **Realistic default thresholds.** The old defaults flagged ordinary, well-kept
+  code. New defaults (old → new): `maxFunctionLines` 40 → 60,
+  `maxFileLines` 400 → 700 (Django 500 → 900), `maxParameters` 5 → 6,
+  `maxComplexity` 10 → 15, `maxNestingDepth` 4 → 5,
+  `detectDuplicateCode.minLines` 6 → 10,
+  `requireSingleResponsibility.maxMethods` 10 → 20,
+  `requireDocumentationForComplexCode.complexityThreshold` 15 → 20.
+  Projects that already have a `.clean-code-tracker.json` keep their own values;
+  the old defaults are the new "Strict" profile in the customization guide.
+
 ## [0.2.4] — 2026-09-10
 
 ### Fixed

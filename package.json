@@ -61,7 +61,18 @@
     "CHANGELOG.md",
     "docs/PRIVACY.md",
     "docs/RULES.md",
-    "LICENSE.txt"
+    "LICENSE.txt",
+    "performance/stress-service/stress",
+    "performance/stress-service/requirements.txt",
+    "performance/stress-service/README.md",
+    "performance/stress-service/docs/**",
+    "performance/stress-service/flows/**",
+    "performance/stress-service/servers/specs/**",
+    "performance/stress-service/servers/projects/**",
+    "performance/stress-service/servers/detect-specs.sh",
+    "performance/stress-service/servers/with-server.sh",
+    "performance/stress-service/stress_service/**/*.py",
+    "performance/stress-service/stress_service/ui/static/**"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -150,6 +161,45 @@
         "command": "cleanlens.openDashboard",
         "title": "CleanLens: Open Dashboard",
         "icon": "$(dashboard)"
+      },
+      {
+        "command": "cleanlens.openPerformance",
+        "title": "CleanLens: Open Performance (Stress Test)",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "cleanlens.openPerformanceInBrowser",
+        "title": "CleanLens: Open Stress Test in Browser",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "cleanlens.stopPerformance",
+        "title": "CleanLens: Stop Stress Test Service",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "cleanlens.showPerformanceLog",
+        "title": "CleanLens: Show Stress Test Log",
+        "icon": "$(output)"
+      },
+      {
+        "command": "cleanlens.refreshPerformance",
+        "title": "CleanLens: Refresh Performance Reports",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "cleanlens.openPerformanceReportsFolder",
+        "title": "CleanLens: Open Stress Test Reports Folder",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "cleanlens.openPerformanceReport",
+        "title": "CleanLens: Open Stress Test Report"
+      },
+      {
+        "command": "cleanlens.addStressProject",
+        "title": "CleanLens: Add Stress Test Project",
+        "icon": "$(add)"
       }
     ],
     "menus": {
@@ -163,6 +213,49 @@
           "command": "cleanlens.openDashboard",
           "when": "view == cleanlens.dashboard",
           "group": "navigation@2"
+        },
+        {
+          "command": "cleanlens.openPerformance",
+          "when": "view == cleanlens.performance",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cleanlens.openPerformanceInBrowser",
+          "when": "view == cleanlens.performance",
+          "group": "navigation@2"
+        },
+        {
+          "command": "cleanlens.refreshPerformance",
+          "when": "view == cleanlens.performance",
+          "group": "navigation@3"
+        },
+        {
+          "command": "cleanlens.openPerformanceReportsFolder",
+          "when": "view == cleanlens.performance",
+          "group": "more@1"
+        },
+        {
+          "command": "cleanlens.showPerformanceLog",
+          "when": "view == cleanlens.performance",
+          "group": "more@2"
+        },
+        {
+          "command": "cleanlens.addStressProject",
+          "when": "view == cleanlens.performance",
+          "group": "more@0"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "cleanlens.stopPerformance",
+          "when": "view == cleanlens.performance && viewItem == perfRunning",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "cleanlens.openPerformanceReport",
+          "when": "false"
         }
       ]
     },
@@ -188,6 +281,10 @@
         {
           "id": "cleanlens.violations",
           "name": "Violations"
+        },
+        {
+          "id": "cleanlens.performance",
+          "name": "Performance"
         }
       ]
     }

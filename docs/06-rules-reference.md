@@ -4,7 +4,7 @@ CleanLens has **14 rules**. Each one is configured in `.clean-code-tracker.json`
 under `rules.<ruleId>`:
 
 ```json
-"maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 40 }
+"maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 60 }
 ```
 
 | Field | Type | Meaning |
@@ -18,20 +18,20 @@ under `rules.<ruleId>`:
 
 | Rule id | Title | Category | Default severity | Default limit / options | JS/TS | Python |
 |---|---|---|---|---|:-:|:-:|
-| `maxFunctionLines` | Long function | structure | medium | `limit` 40 | ✅ | ✅ |
-| `maxFileLines` | Large file | structure | medium | `limit` 400 (Django 500) | ✅ | ✅ |
-| `maxParameters` | Too many parameters | structure | medium | `limit` 5 | ✅ | ✅ |
-| `maxComplexity` | High complexity | structure | high | `limit` 10 | ✅ | ≈ |
-| `maxNestingDepth` | Deep nesting | structure | high | `limit` 4 | ✅ | ≈ |
-| `detectDuplicateCode` | Duplicate code | duplication | medium | `options.minLines` 6 | ✅ | ✅ |
+| `maxFunctionLines` | Long function | structure | medium | `limit` 60 | ✅ | ✅ |
+| `maxFileLines` | Large file | structure | medium | `limit` 700 (Django 900) | ✅ | ✅ |
+| `maxParameters` | Too many parameters | structure | medium | `limit` 6 | ✅ | ✅ |
+| `maxComplexity` | High complexity | structure | high | `limit` 15 | ✅ | ≈ |
+| `maxNestingDepth` | Deep nesting | structure | high | `limit` 5 | ✅ | ≈ |
+| `detectDuplicateCode` | Duplicate code | duplication | medium | `options.minLines` 10 | ✅ | ✅ |
 | `detectUnusedCode` | Unused code | hygiene | low | — | ✅ | imports only |
 | `requireClearVariableNames` | Unclear name | hygiene | low | — | ✅ | ✅ |
 | `requireErrorHandling` | Missing error handling | hygiene | medium | — | `await` | risky calls |
 | `forbidEmptyCatchBlocks` | Empty catch block | hygiene | high | — | ✅ | ✅ |
 | `forbidHardcodedSecrets` | Hardcoded secret | hygiene | critical | — | ✅ | ✅ |
 | `forbidDebugStatements` | Debug statement | hygiene | low | — | ✅ | ✅ |
-| `requireSingleResponsibility` | Multiple responsibilities | structure | medium | `options.maxMethods` 10 | ✅ | ✅ |
-| `requireDocumentationForComplexCode` | Complex code without docs | structure | low | `options.complexityThreshold` 15 | ✅ | ✅ |
+| `requireSingleResponsibility` | Multiple responsibilities | structure | medium | `options.maxMethods` 20 | ✅ | ✅ |
+| `requireDocumentationForComplexCode` | Complex code without docs | structure | low | `options.complexityThreshold` 20 | ✅ | ✅ |
 
 ≈ = approximate (heuristic, see below).
 
@@ -109,7 +109,7 @@ This is a heuristic. See the false-positive notes below.
 ### `detectDuplicateCode` — Duplicate code
 
 - **Reports** a block of at least `options.minLines` significant lines
-  (default 6, minimum 3) that is identical, after whitespace normalization, to
+  (default 10, minimum 3) that is identical, after whitespace normalization, to
   a block seen earlier.
 - Lines shorter than 12 characters, brace-only lines, comments and
   import/export lines are ignored, so boilerplate does not trigger it.
@@ -180,7 +180,7 @@ This is a heuristic. See the false-positive notes below.
 | `requireErrorHandling` | Errors handled by a framework or a caller | Lower to `low`, or disable |
 | `requireSingleResponsibility` | Large but cohesive classes (e.g. a Django `ModelAdmin`, a React class component) | Raise `maxMethods` |
 | `requireDocumentationForComplexCode` | Teams that document with `//` comments | Raise `complexityThreshold`, or disable |
-| `maxNestingDepth` (Python) | Methods start at depth 2 | Raise `limit` to 5–6 for Python |
+| `maxNestingDepth` (Python) | Methods start at depth 2 | Raise `limit` to 6 for deeply nested Python |
 | `forbidDebugStatements` | CLIs and scripts where `print`/`console.log` is the output | Exclude the script folders, or disable |
 | `detectUnusedCode` | Names used only via re-export or string lookup | Prefix with `_`, or lower to `low` |
 | `forbidHardcodedSecrets` | Test fixtures with fake tokens | Exclude the fixtures folder |

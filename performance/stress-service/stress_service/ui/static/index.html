@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فحص الضغط</title>
+<style>
+/* ds-allow-hardcode: a standalone single-file page served by ./stress ui (no shared design system to draw from); every colour is a token on :root, the remaining values are this page's own spacing and type scale. */
+/* scale: every size this page uses, in one place */
+:root{
+  --on-bad:#ffffff; --pulse:1.2s;
+  --px-1:1px; --px-2:2px; --px-3:3px; --px-4:4px; --px-5:5px; --px-6:6px; --px-8:8px; --px-9:9px; --px-10:10px; --px-11:11px; --px-12:12px; --px-12_5:12.5px; --px-13:13px; --px-13_5:13.5px; --px-14:14px; --px-15:15px; --px-16:16px; --px-18:18px; --px-20:20px; --px-22:22px; --px-24:24px; --px-30:30px; --px-60:60px; --px-70:70px; --px-180:180px; --px-200:200px; --px-210:210px; --px-220:220px; --px-320:320px; --px-600:600px; --px-999:999px; --px-1040:1040px;
+  --bg:#f6f6f3; --card:#ffffff; --fg:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc; --soft:#f0f0ea;
+  --accent:#1f6f5c; --accent-fg:#ffffff; --accent-soft:#e3f1ec;
+  --ok:#1f8a4c; --warn:#a8670f; --bad:#c53030; --ok-soft:#e5f4ea; --warn-soft:#fbf0dc; --bad-soft:#fbe7e7;
+  --radius:var(--px-12); --shadow:0 var(--px-1) var(--px-2) rgba(0,0,0,.04),0 var(--px-4) var(--px-16) rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141413; --card:#1d1d1b; --fg:#ececE8; --muted:#9a9a94; --line:#33332f; --soft:#252522;
+    --accent:#5cc2a6; --accent-fg:#0f1f1a; --accent-soft:#1d332c;
+    --ok:#4cc38a; --warn:#e0a84a; --bad:#f06a6a; --ok-soft:#18301f; --warn-soft:#33281a; --bad-soft:#3a1d1d;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--px-15)/1.7 "Segoe UI",Tahoma,system-ui,sans-serif}
+header{background:var(--card);border-bottom:var(--px-1) solid var(--line)}
+.wrap{max-width:var(--px-1040);margin:0 auto;padding:0 var(--px-16)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:var(--px-12);padding:var(--px-14) 0;flex-wrap:wrap}
+h1{font-size:var(--px-20);margin:0}
+.sub{color:var(--muted);font-size:var(--px-13)}
+.group-label{flex-basis:100%;color:var(--muted);font-size:var(--px-13);font-weight:600;margin-top:var(--px-4)}
+.badge{font-size:var(--px-12);padding:var(--px-4) var(--px-10);border-radius:var(--px-999);background:var(--soft);color:var(--muted);white-space:nowrap}
+.badge.on{background:var(--accent-soft);color:var(--accent)}
+nav{display:flex;gap:var(--px-4)}
+nav button{background:none;border:0;border-bottom:var(--px-3) solid transparent;padding:var(--px-10) var(--px-14);font:inherit;color:var(--muted);cursor:pointer}
+nav button.active{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+main{padding:var(--px-20) 0 var(--px-60)}
+section.view{display:none}
+section.view.active{display:block}
+.card{background:var(--card);border:var(--px-1) solid var(--line);border-radius:var(--radius);padding:var(--px-18);margin-bottom:var(--px-16);box-shadow:var(--shadow)}
+.card h2{font-size:var(--px-16);margin:0 0 var(--px-4)}
+.card .hint{color:var(--muted);font-size:var(--px-13);margin:0 0 var(--px-14)}
+.step{display:inline-flex;align-items:center;justify-content:center;width:var(--px-24);height:var(--px-24);border-radius:50%;background:var(--accent);color:var(--accent-fg);font-size:var(--px-13);font-weight:700;margin-left:var(--px-8)}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-210),1fr));gap:var(--px-10)}
+.kind{border:var(--px-2) solid var(--line);border-radius:var(--px-10);padding:var(--px-14);cursor:pointer;background:var(--card);text-align:right;font:inherit;color:inherit}
+.kind:hover{border-color:var(--accent)}
+.kind.active{border-color:var(--accent);background:var(--accent-soft)}
+.kind b{display:block;font-size:var(--px-15);margin-bottom:var(--px-4)}
+.kind span{color:var(--muted);font-size:var(--px-13)}
+.field{margin-bottom:var(--px-14)}
+.field label{display:block;font-weight:600;margin-bottom:var(--px-4)}
+.field small{display:block;color:var(--muted);font-size:var(--px-12_5);margin-top:var(--px-4)}
+input[type=text],input[type=number],input[type=url],input[type=password],select,textarea{
+  width:100%;padding:var(--px-9) var(--px-11);border:var(--px-1) solid var(--line);border-radius:var(--px-8);background:var(--card);color:var(--fg);font:inherit}
+textarea{min-height:var(--px-70);direction:ltr;text-align:left}
+input[type=url],input.ltr{direction:ltr;text-align:left}
+input:focus,select:focus,textarea:focus{outline:var(--px-2) solid var(--accent);outline-offset:var(--px-1);border-color:transparent}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-200),1fr));gap:var(--px-12)}
+.choice{display:flex;gap:var(--px-10);flex-wrap:wrap}
+.choice label{display:flex;align-items:flex-start;gap:var(--px-8);border:var(--px-1) solid var(--line);border-radius:var(--px-8);padding:var(--px-10) var(--px-12);cursor:pointer;flex:1;min-width:var(--px-220);font-weight:400}
+.choice label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.choice input{margin-top:var(--px-5)}
+.choice.small label{min-width:0;flex:0 1 auto;padding:var(--px-6) var(--px-12)}
+.check{display:flex;gap:var(--px-8);align-items:flex-start;margin:var(--px-8) 0;font-weight:400}
+.check input{margin-top:var(--px-5)}
+details{border-top:var(--px-1) solid var(--line);margin-top:var(--px-6);padding-top:var(--px-10)}
+summary{cursor:pointer;color:var(--accent);font-weight:600}
+.danger{border:var(--px-1) solid var(--bad);background:var(--bad-soft);border-radius:var(--px-10);padding:var(--px-12) var(--px-14);margin:var(--px-6) 0 var(--px-14)}
+.danger b{color:var(--bad)}
+.note{background:var(--soft);border-radius:var(--px-10);padding:var(--px-10) var(--px-14);font-size:var(--px-13_5);color:var(--muted);margin-bottom:var(--px-14)}
+.actions{display:flex;gap:var(--px-10);align-items:center;flex-wrap:wrap}
+button.primary,button.secondary,a.primary{border:0;border-radius:var(--px-10);padding:var(--px-11) var(--px-22);font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary,a.primary{background:var(--accent);color:var(--accent-fg)}
+button.secondary{background:var(--soft);color:var(--fg)}
+button.stop{background:var(--bad);color:var(--on-bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.error{color:var(--bad);font-weight:600}
+code.cmd{display:block;direction:ltr;text-align:left;background:var(--soft);border-radius:var(--px-8);padding:var(--px-10);font-size:var(--px-12_5);white-space:pre-wrap;word-break:break-all;margin-top:var(--px-10)}
+.status{display:flex;align-items:center;gap:var(--px-12);flex-wrap:wrap}
+.dot{width:var(--px-12);height:var(--px-12);border-radius:50%;background:var(--muted)}
+.dot.running{background:var(--accent);animation:pulse var(--pulse) infinite}
+.dot.done{background:var(--ok)} .dot.failed,.dot.stopped{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.dot.running{animation:none}}
+.big{font-size:var(--px-18);font-weight:700}
+table{width:100%;border-collapse:collapse}
+th,td{padding:var(--px-8) var(--px-10);border-bottom:var(--px-1) solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-size:var(--px-12_5);font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.pill{font-size:var(--px-12_5);font-weight:700;padding:var(--px-3) var(--px-10);border-radius:var(--px-999)}
+.pill.PASS{background:var(--ok-soft);color:var(--ok)} .pill.WARN{background:var(--warn-soft);color:var(--warn)} .pill.FAIL{background:var(--bad-soft);color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--px-180),1fr));gap:var(--px-10);margin:var(--px-12) 0}
+.tile{background:var(--soft);border-radius:var(--px-10);padding:var(--px-12)}
+.tile .l{color:var(--muted);font-size:var(--px-12_5)}
+.tile .v{font-size:var(--px-22);font-weight:700}
+.tile.ok .v{color:var(--ok)} .tile.bad .v{color:var(--bad)}
+pre.log{direction:ltr;text-align:left;background:var(--soft);border-radius:var(--px-8);padding:var(--px-10);max-height:var(--px-320);overflow:auto;font-size:var(--px-12);white-space:pre-wrap}
+.empty{color:var(--muted);text-align:center;padding:var(--px-30)}
+.rep{display:flex;justify-content:space-between;gap:var(--px-12);align-items:flex-start;flex-wrap:wrap}
+.rep .meta{color:var(--muted);font-size:var(--px-13);direction:ltr;text-align:right}
+.hidden{display:none !important}
+.mt{margin-top:var(--px-12)} .mt-s{margin-top:var(--px-6)}
+.target{direction:ltr;text-align:right;margin:var(--px-6) 0 0} .now{margin:var(--px-10) 0 0}
+@media (max-width:var(--px-600)){.choice label{min-width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>فحص الضغط</h1>
+        <div class="sub">كم مستخدماً يتحمل موقعك في نفس اللحظة، ومتى يتوقف، ولماذا</div>
+      </div>
+      <span id="srv" class="badge">لا يوجد سيرفر فحص يعمل</span>
+    </div>
+    <nav>
+      <button data-view="new" class="active">فحص جديد</button>
+      <button data-view="job">الفحص الحالي</button>
+      <button data-view="reports">التقارير</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ═════ new test ═════ -->
+<section id="view-new" class="view active">
+<form id="form" autocomplete="off">
+
+  <div class="card">
+    <h2><span class="step">1</span>ماذا تريد أن تفحص؟</h2>
+    <p class="hint">اختر الأقرب لما تريد. يمكنك تغيير اختيارك في أي وقت.</p>
+    <div class="kinds">
+      <button type="button" class="kind active" data-kind="url"><b>موقع أو رابط</b><span>صفحة عامة أو رابط API. الأسرع: تكتب الرابط وتبدأ.</span></button>
+      <button type="button" class="kind" data-kind="page"><b>صفحة بعد تسجيل الدخول</b><span>مثل لوحة التحكم. يفتح الصفحة كأنه متصفح ويكرر كل ما تطلبه.</span></button>
+      <button type="button" class="kind" data-kind="flow"><b>رحلة مستخدم من ملف</b><span>خطوات مكتوبة مسبقاً: دخول، تصفح، إرسال… لأي مشروع.</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>التفاصيل</h2>
+
+    <!-- url -->
+    <div data-for="url">
+      <div class="field">
+        <label for="urls">الرابط</label>
+        <textarea id="urls" name="urls" placeholder="https://example.com/"></textarea>
+        <small>رابط واحد، أو أكثر كل واحد في سطر. كل مستخدم وهمي يفتح كل الروابط.</small>
+      </div>
+      <details>
+        <summary>خيارات إضافية (اختياري)</summary>
+        <div class="row mt">
+          <div class="field">
+            <label>نوع الطلب</label>
+            <div class="choice small">
+              <label><input type="radio" name="method" value="GET" checked> GET</label>
+              <label><input type="radio" name="method" value="POST"> POST</label>
+              <label><input type="radio" name="method" value="PUT"> PUT</label>
+              <label><input type="radio" name="method" value="DELETE"> DELETE</label>
+            </div>
+            <small>اتركه GET إذا كنت تفتح صفحة أو تقرأ بيانات.</small>
+          </div>
+          <div class="field">
+            <label for="url_token">توكن الدخول</label>
+            <input type="password" id="url_token" name="token" class="ltr" placeholder="إن كان الرابط يحتاج تسجيل دخول">
+          </div>
+        </div>
+        <div class="field">
+          <label for="json">بيانات تُرسل (JSON)</label>
+          <textarea id="json" name="json" placeholder='{"name": "test"}'></textarea>
+        </div>
+        <label class="check"><input type="checkbox" name="parallel"> افتح كل الروابط معاً (مثل تحميل صفحة واحدة)</label>
+        <label class="check"><input type="checkbox" name="visitor_ip"> كل مستخدم بعنوان مختلف (للمواقع التي تحدّ الطلبات لكل زائر)</label>
+      </details>
+    </div>
+
+    <!-- page -->
+    <div data-for="page" class="hidden">
+      <div class="field">
+        <label for="page">رابط الصفحة</label>
+        <input type="url" id="page" name="page" placeholder="https://app.example.com/dashboard">
+      </div>
+      <div class="field">
+        <label>طريقة تسجيل الدخول</label>
+        <div class="choice">
+          <label><input type="radio" name="login" value="none" checked> <span>صفحة عامة، لا تحتاج دخول</span></label>
+          <label><input type="radio" name="login" value="token"> <span>توكن (Bearer)</span></label>
+          <label><input type="radio" name="login" value="cookie"> <span>كوكي الجلسة</span></label>
+        </div>
+      </div>
+      <div class="field login-token hidden">
+        <label for="page_token">التوكن</label>
+        <input type="password" id="page_token" name="token" class="ltr">
+        <small>افتح الموقع وأنت مسجّل الدخول ← اضغط F12 ← Application ← Local Storage ← انسخ قيمة accessToken بدون علامات التنصيص.</small>
+      </div>
+      <div class="field login-cookie hidden">
+        <label for="cookie">الكوكي</label>
+        <input type="text" id="cookie" name="cookie" class="ltr" placeholder="sessionid=...">
+      </div>
+      <details>
+        <summary>خيارات إضافية (اختياري)</summary>
+        <div class="field mt">
+          <label for="api">عنوان الواجهة البرمجية</label>
+          <input type="url" id="api" name="api" placeholder="https://api.example.com/api/v1">
+          <small>إذا كانت البيانات تأتي من نطاق مختلف عن الصفحة.</small>
+        </div>
+        <label class="check"><input type="checkbox" name="assets"> افحص أيضاً الصور والسكربتات والخطوط (وزن الصفحة كاملاً)</label>
+      </details>
+    </div>
+
+    <!-- flow -->
+    <div data-for="flow" class="hidden">
+      <div class="field">
+        <label>ملف الرحلة</label>
+        <div class="choice" id="flow"></div>
+        <small id="flow-hint"></small>
+        <div class="actions mt-s">
+          <button type="button" class="secondary hidden" id="pick-flow">اختر ملفاً من المشروع</button>
+          <span id="pick-error" class="error"></span>
+        </div>
+        <details class="mt-s">
+          <summary>أو ارفع ملفاً من جهازك</summary>
+          <input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json" class="mt-s">
+        </details>
+      </div>
+      <div class="field">
+        <label for="base_url">عنوان الموقع</label>
+        <input type="url" id="base_url" name="base_url" placeholder="يُؤخذ من ملف الرحلة إذا تركته فارغاً">
+      </div>
+      <details>
+        <summary>خيارات إضافية (اختياري)</summary>
+        <div class="row mt">
+          <div class="field">
+            <label>الجميع يرسل خطوة معيّنة في نفس اللحظة</label>
+            <div class="choice small" id="sync_step"><label><input type="radio" name="sync_step" value="" checked> لا</label></div>
+          </div>
+          <div class="field">
+            <label for="max_upload_gb">حد الرفع (غيغا)</label>
+            <input type="number" id="max_upload_gb" name="max_upload_gb" min="1" step="1" placeholder="بدون حد">
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="card" id="server-card">
+    <h2><span class="step">3</span>مواصفات السيرفر</h2>
+    <p class="hint">على أي سيرفر يجري الفحص؟ بمواصفات تحددها تعرف كم مستخدماً يتحمّله سيرفر بحجم سيرفرك الحقيقي، لا بحجم جهازك.</p>
+    <div class="choice">
+      <label><input type="radio" name="server_mode" value="asis" checked> <span><b>السيرفر كما هو</b><br><span class="sub">يفحص الرابط الذي كتبته مباشرة، بمواصفات السيرفر الذي يعمل عليه الآن.</span></span></label>
+      <label><input type="radio" name="server_mode" value="spec"> <span><b>شغّل مشروعي بمواصفات أحددها</b><br><span class="sub">يشغّل المشروع في Docker محدوداً بالمعالج والذاكرة والعمّال التي تختارها، يفحصه، ثم يحذفه مع بياناته.</span></span></label>
+    </div>
+    <div class="spec-only hidden mt">
+      <div id="docker-warn" class="danger hidden">Docker غير شغّال على جهازك. شغّل Docker Desktop ثم اضغط «تحديث القائمة».</div>
+      <div class="field">
+        <label>المشروع</label>
+        <div class="choice" id="project"></div>
+        <small id="project-hint"></small>
+        <div class="actions mt-s">
+          <button type="button" class="secondary hidden" id="add-project">أضف مشروعاً</button>
+          <button type="button" class="secondary" id="reload-options">تحديث القائمة</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>المواصفات</label>
+        <div class="choice" id="spec"></div>
+      </div>
+      <div class="row spec-custom hidden">
+        <div class="field">
+          <label for="cpus">أنوية المعالج</label>
+          <input type="number" id="cpus" name="cpus" value="2" min="0.25" max="64" step="0.25">
+        </div>
+        <div class="field">
+          <label for="memory_gb">الذاكرة (غيغا)</label>
+          <input type="number" id="memory_gb" name="memory_gb" value="4" min="0.25" max="256" step="0.25">
+        </div>
+        <div class="field">
+          <label for="workers">العمّال</label>
+          <input type="number" id="workers" name="workers" value="4" min="1" max="64">
+          <small>عدد عمليات سيرفر التطبيق (مثل --workers في gunicorn).</small>
+        </div>
+        <div class="field">
+          <label for="threads">الخيوط لكل عامل</label>
+          <input type="number" id="threads" name="threads" value="2" min="1" max="64">
+        </div>
+      </div>
+      <div class="field">
+        <label>قاعدة البيانات</label>
+        <div class="choice small">
+          <label><input type="radio" name="db" value="" checked> كما في المواصفات</label>
+          <label><input type="radio" name="db" value="sqlite"> SQLite (نسخة من قاعدتك المحلية)</label>
+          <label><input type="radio" name="db" value="postgres"> PostgreSQL (فارغة)</label>
+        </div>
+      </div>
+      <div class="note">مع هذا الخيار يُفحص السيرفر الذي يُشغَّل على جهازك: في «موقع أو رابط» اكتب المسار فقط، مثل <span dir="ltr">/api/items/</span>. ورحلة المستخدم تُرسل إلى عنوان الـ API للمشروع تلقائياً. أول تشغيل يبني صورة المشروع، ويأخذ دقائق.</div>
+    </div>
+  </div>
+
+  <div class="card" id="load-card">
+    <h2><span class="step">4</span>كم مستخدماً؟</h2>
+    <p class="hint">كل «مستخدم» شخص وهمي يفعل ما يفعله الإنسان الحقيقي، وكلهم في نفس الوقت.</p>
+    <div class="choice">
+      <label><input type="radio" name="mode" value="levels" checked> <span><b>أعداد أختارها</b><br><span class="sub">مثلاً 10 ثم 50 ثم 100. آمن ومناسب للمواقع الحقيقية.</span></span></label>
+      <label><input type="radio" name="mode" value="find"> <span><b>ابحث عن الحد تلقائياً</b><br><span class="sub">يضاعف العدد حتى يتوقف الموقع، ثم يحدد الرقم بدقة.</span></span></label>
+    </div>
+    <div class="row mt">
+      <div class="field mode-levels">
+        <label for="levels">الأعداد</label>
+        <input type="text" id="levels" name="levels" value="10,50,100" class="ltr">
+        <small>أرقام مفصولة بفواصل.</small>
+      </div>
+      <div class="field mode-find hidden">
+        <label for="start_users">ابدأ من</label>
+        <input type="number" id="start_users" name="start_users" value="10" min="1">
+      </div>
+      <div class="field mode-find hidden">
+        <label for="max_users">ولا تتجاوز</label>
+        <input type="number" id="max_users" name="max_users" value="2000" min="1">
+      </div>
+      <div class="field">
+        <label for="ramp">وزّع دخولهم على (ثانية)</label>
+        <input type="number" id="ramp" name="ramp" min="0" placeholder="0 = كلهم في نفس اللحظة">
+      </div>
+    </div>
+  </div>
+
+  <div id="danger" class="danger hidden">
+    <b>هذا السيرفر ليس على جهازك.</b> الفحص يرسل عدداً كبيراً من الطلبات وقد يُبطئ الموقع أو يوقفه عند المستخدمين الحقيقيين.
+    فحص موقع لا تملكه أو بدون إذن أصحابه ممنوع.
+    <label class="check"><input type="checkbox" name="confirm_owner"> أملك هذا الموقع ولدي إذن بفحصه</label>
+    <label class="check"><input type="checkbox" name="confirm_break"> أقبل أن يتوقف الموقع أثناء الفحص (مطلوب لـ«البحث عن الحد» أو أكثر من 1000 مستخدم)</label>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="primary" id="go">ابدأ الفحص</button>
+    <span id="form-error" class="error"></span>
+  </div>
+</form>
+</section>
+
+<!-- ═════ current job ═════ -->
+<section id="view-job" class="view">
+  <div id="no-job" class="card empty">لا يوجد فحص الآن. ابدأ واحداً من «فحص جديد».</div>
+  <div id="job" class="hidden">
+    <div class="card">
+      <div class="status">
+        <span id="job-dot" class="dot"></span>
+        <span id="job-status" class="big"></span>
+        <span id="job-time" class="sub"></span>
+      </div>
+      <p id="job-target" class="sub target"></p>
+      <p id="job-now" class="now"></p>
+      <div class="actions mt">
+        <button class="secondary stop" id="stop">أوقف الفحص</button>
+        <a id="open-report" class="primary hidden" target="_blank" rel="noopener">افتح التقرير</a>
+      </div>
+    </div>
+
+    <div class="card" id="summary-card">
+      <h2>النتيجة حتى الآن</h2>
+      <div class="tiles" id="tiles"></div>
+      <p id="verdict-text" style="margin:0"></p>
+    </div>
+
+    <div class="card">
+      <h2>كل مستوى</h2>
+      <p class="hint">«الزمن» هو الوقت الذي أخذه 95% من المستخدمين لإكمال كل شيء. أقل من ثانيتين ممتاز، وأكثر من 5 ثوانٍ يعني أن الموقع بطيء جداً.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>المرحلة</th><th class="num">المستخدمون</th><th class="num">نجح</th><th class="num">الزمن</th><th class="num">طلب/ث</th><th>الحكم</th><th>ملاحظات</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>السجل التقني (للمطوّرين)</summary>
+        <code class="cmd" id="job-cmd"></code>
+        <pre class="log" id="log"></pre>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ reports ═════ -->
+<section id="view-reports" class="view">
+  <div id="reports"></div>
+</section>
+
+</main>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const api = (path, opts = {}) => fetch(path, {...opts, headers: {"X-Token": TOKEN, ...(opts.headers || {})}})
+  .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "خطأ"); return d; });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const VERDICT = {PASS: "سليم", WARN: "يعمل ببطء", FAIL: "فشل"};
+const CAUSE = {conn_error: "السيرفر رفض اتصالات جديدة (امتلأ)", timeout: "انتهت المهلة (السيرفر مشغول جداً)",
+  "500": "خطأ داخل السيرفر", "502": "السيرفر لا يرد", "503": "السيرفر محمّل فوق طاقته", "504": "السيرفر تأخر كثيراً", "429": "حد الطلبات رفض"};
+let kind = "url", options = {specs: [], flows: []}, polling = null, from = 0;
+
+// ── tabs
+function show(view) {
+  $$("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
+  if (view === "reports") loadReports();
+}
+$$("nav button").forEach(b => b.onclick = () => show(b.dataset.view));
+
+// ── form
+function setKind(k) {
+  kind = k;
+  $$(".kind").forEach(b => b.classList.toggle("active", b.dataset.kind === k));
+  $$("[data-for]").forEach(d => d.classList.toggle("hidden", d.dataset.for !== k));
+  checkDanger();
+}
+$$(".kind").forEach(b => b.onclick = () => setKind(b.dataset.kind));
+$$("input[name=login]").forEach(r => r.onchange = () => {
+  const v = $("input[name=login]:checked").value;
+  $(".login-token").classList.toggle("hidden", v !== "token");
+  $(".login-cookie").classList.toggle("hidden", v !== "cookie");
+});
+$$("input[name=mode]").forEach(r => r.onchange = () => {
+  const find = $("input[name=mode]:checked").value === "find";
+  $$(".mode-levels").forEach(e => e.classList.toggle("hidden", find));
+  $$(".mode-find").forEach(e => e.classList.toggle("hidden", !find));
+});
+function specMode() { return $("input[name=server_mode]:checked").value === "spec"; }
+$$("input[name=server_mode]").forEach(r => r.onchange = () => {
+  $(".spec-only").classList.toggle("hidden", !specMode());
+  $("#urls").placeholder = specMode() ? "/api/items/" : "https://example.com/";
+  checkDanger();
+});
+function targets() {
+  if (specMode()) return [];  // the load goes to the server started on this machine
+  if (kind === "url") return $("#urls").value.split(/\s+/).filter(Boolean);
+  if (kind === "page") return [$("#page").value, $("#api").value].filter(Boolean);
+  if (kind === "flow") {
+    const f = currentFlow();
+    return [$("#base_url").value || (f && f.base_url) || ""].filter(Boolean);
+  }
+  return [];
+}
+function renderFlows(select) {
+  const chosen = select || ($("input[name=flow]:checked") || {}).value;
+  const first = (options.flows.find(f => f.source === "project") || options.flows[0] || {}).path;
+  const item = f => `<label><input type="radio" name="flow" value="${esc(f.path)}" ${f.path === (chosen && options.flows.some(x => x.path === chosen) ? chosen : first) ? "checked" : ""}> <span><b>${esc(f.name)}</b><br><span class="sub" dir="ltr">${esc(f.label || f.path)}</span></span></label>`;
+  const mine = options.flows.filter(f => f.source === "project"), examples = options.flows.filter(f => f.source !== "project");
+  $("#flow").innerHTML = (mine.length ? `<span class="group-label">من مشروعك</span>` + mine.map(item).join("") : "")
+    + (examples.length ? `<span class="group-label">أمثلة جاهزة</span>` + examples.map(item).join("") : "");
+  const open = (options.workspace || []).length;
+  $("#flow-hint").textContent = mine.length ? "ملفات الرحلات التي وُجدت في المشروع المفتوح (أي ملف .yaml أو .json فيه قائمة steps)."
+    : open ? "لم أجد ملف رحلة في مشروعك بعد. اختر ملفاً، أو انسخ أحد الأمثلة إلى مشروعك وعدّله."
+    : "افتح مجلد مشروعك في VS Code لتظهر ملفات الرحلات التي فيه هنا.";
+  $("#pick-flow").classList.toggle("hidden", !(EMBEDDED && open));
+  $("#flow").dispatchEvent(new Event("change"));
+}
+// In the CleanLens panel: VS Code's own file dialog, opened in the project's folder.
+$("#pick-flow").onclick = () => { $("#pick-error").textContent = ""; window.parent.postMessage({type: "cleanlens-pick-flow"}, "*"); };
+async function flowPicked(path) {
+  try {
+    const f = await api("/api/flow-file", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path})});
+    if (!options.flows.some(x => x.path === f.path)) options.flows.unshift(f);
+    renderFlows(f.path);
+  } catch (err) { $("#pick-error").textContent = err.message; }
+}
+function currentFlow() {
+  const r = $("input[name=flow]:checked");
+  return r ? options.flows.find(f => f.path === r.value) : null;
+}
+function isLocal(u) { try { return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(u).hostname); } catch { return true; } }
+function checkDanger() { $("#danger").classList.toggle("hidden", !targets().some(t => !isLocal(t))); }
+["#urls", "#page", "#api", "#base_url"].forEach(s => $(s).addEventListener("input", checkDanger));
+$("#flow").addEventListener("change", () => {
+  const f = currentFlow();
+  $("#sync_step").innerHTML = '<label><input type="radio" name="sync_step" value="" checked> لا</label>' +
+    (f ? f.steps.map(s => `<label><input type="radio" name="sync_step" value="${esc(s)}"> ${esc(s)}</label>`).join("") : "");
+  checkDanger();
+});
+
+$("#form").onsubmit = async e => {
+  e.preventDefault();
+  $("#form-error").textContent = "";
+  const fd = new FormData($("#form"));
+  // only the fields of the chosen kind (the hidden ones share names like "token")
+  $$("[data-for]").forEach(d => { if (d.dataset.for !== kind) $$("[name]", d).forEach(i => i.disabled = true); });
+  const clean = new FormData($("#form"));
+  $$("[data-for] [name]").forEach(i => i.disabled = false);
+  clean.set("kind", kind);
+  for (const k of ["flow_file"]) { const f = clean.get(k); if (f && !f.size) clean.delete(k); }
+  $("#go").disabled = true;
+  try {
+    await api("/api/start", {method: "POST", body: clean});
+    from = 0; $("#log").textContent = ""; show("job"); poll();
+  } catch (err) { $("#form-error").textContent = err.message; }
+  finally { $("#go").disabled = false; }
+};
+
+// ── current job
+function fmtTime(s) { s = Math.round(s); return s < 60 ? `${s} ثانية` : `${Math.floor(s / 60)} دقيقة ${s % 60} ثانية`; }
+function render(j) {
+  if (j.status === "idle") return;
+  $("#no-job").classList.add("hidden"); $("#job").classList.remove("hidden");
+  const S = {running: "الفحص يعمل…", done: "انتهى الفحص", failed: "توقف الفحص بخطأ", stopped: "أوقفتَ الفحص"};
+  $("#job-dot").className = "dot " + j.status;
+  $("#job-status").textContent = S[j.status] || j.status;
+  $("#job-time").textContent = fmtTime(((j.ended || Date.now() / 1000) - j.started));
+  $("#job-target").textContent = j.title;
+  let now = "";
+  if (j.status === "running") {
+    if (j.step) now = j.step;
+    if (j.level) now += (now ? "، " : "") + (j.phase === "burst"
+      ? `الآن: ${j.level} مستخدم يضغطون «إرسال» في نفس اللحظة` : `الآن: ${j.level} مستخدم معاً`);
+  }
+  $("#job-now").textContent = now;
+  $("#stop").classList.toggle("hidden", j.status !== "running");
+  const rep = $("#open-report");
+  rep.classList.toggle("hidden", !j.report);
+  if (j.report) rep.href = "/reports/" + encodeURIComponent(j.report);
+  $("#job-cmd").textContent = j.command;
+  if (j.lines.length) { const log = $("#log"); log.textContent += j.lines.join("\n") + "\n"; log.scrollTop = log.scrollHeight; }
+  from = j.next;
+
+  $("#rows").innerHTML = j.rows.map(r => {
+    const notes = [...(r.broke ? [`توقف بعد ${r.broke.at} ث: ${CAUSE[r.broke.cause] || r.broke.cause}`] : []),
+      ...r.errors.slice(0, 2).map(e => `${e.count} × ${e.reason}`)].join(" · ");
+    return `<tr><td>${r.phase === "burst" ? "إرسال متزامن" : "دخول وإكمال"}</td><td class="num">${r.users}</td>
+      <td class="num">${r.rate}%</td><td class="num">${r.p95 < 1 ? Math.round(r.p95 * 1000) + " مللي ث" : r.p95.toFixed(1) + " ث"}</td><td class="num">${r.rps}</td>
+      <td><span class="pill ${r.verdict}">${VERDICT[r.verdict] || r.verdict}</span></td><td style="white-space:normal">${esc(notes)}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="empty">تظهر النتائج هنا بعد أول مستوى.</td></tr>`;
+
+  const ramp = j.rows.filter(r => r.phase === "ramp"), burst = j.rows.filter(r => r.phase === "burst");
+  const best = (rows, v) => rows.filter(r => v.includes(r.verdict)).reduce((m, r) => Math.max(m, r.users), 0);
+  const firstFail = rows => rows.filter(r => r.verdict === "FAIL").reduce((m, r) => (m === null || r.users < m) ? r.users : m, null);
+  const tiles = [];
+  if (ramp.length) {
+    tiles.push(["سليم وسريع حتى", best(ramp, ["PASS"]) || "-", "ok"]);
+    tiles.push(["يعمل (ولو ببطء) حتى", best(ramp, ["PASS", "WARN"]) || "-", ""]);
+    const f = firstFail(ramp); tiles.push(["توقف عند", f ?? "لم يتوقف", f ? "bad" : "ok"]);
+  }
+  if (burst.length) {
+    const okAll = burst.filter(r => r.rate >= 99).reduce((m, r) => Math.max(m, r.users), 0);
+    tiles.push(["إرسال متزامن نجح كله", okAll || "-", ""]);
+  }
+  tiles.push(["أعلى طلبات/ثانية", Math.max(0, ...j.rows.map(r => r.rps)) || "-", ""]);
+  $("#tiles").innerHTML = tiles.map(([l, v, c]) => `<div class="tile ${c}"><div class="l">${l}</div><div class="v">${esc(v)}</div></div>`).join("");
+  let text = "";
+  if (ramp.length) {
+    const ok = best(ramp, ["PASS", "WARN"]), f = firstFail(ramp);
+    text = ok ? `الموقع يتحمل حتى <b>${ok} مستخدم في نفس اللحظة</b>` : "لم يتحمل الموقع حتى أقل عدد جُرّب";
+    if (f) text += `، ويصبح بطيئاً جداً أو يتوقف عند <b>${f}</b>.`; else if (ok) text += "، ولم يتوقف في أي عدد جُرّب.";
+  }
+  $("#verdict-text").innerHTML = text;
+  if (j.status !== "running" && polling) { clearInterval(polling); polling = null; checkServer(); }
+}
+function poll() {
+  if (polling) clearInterval(polling);
+  const tick = () => api("/api/job?from=" + from).then(render).catch(() => {});
+  tick(); polling = setInterval(tick, 1500);
+}
+$("#stop").onclick = async () => {
+  if (!confirm("إيقاف الفحص؟ سيُحذف ما أُنشئ له.")) return;
+  await api("/api/stop", {method: "POST"});
+};
+
+// ── reports
+async function loadReports() {
+  const list = await api("/api/reports");
+  $("#reports").innerHTML = list.map(r => {
+    const d = new Date(r.time * 1000).toLocaleString("ar");
+    const sum = r.summary.map(s => {
+      const parts = [s.stable ? `سليم حتى ${s.stable}` : "", s.degraded ? `مقبول حتى ${s.degraded}` : "",
+        s.broke ? `توقف عند ${s.broke}` : "لم يتوقف"].filter(Boolean).join(" · ");
+      return `<div class="sub">${esc(s.name)}: ${parts}</div>`;
+    }).join("");
+    return `<div class="card"><div class="rep"><div><b>${esc(r.title || r.file)}</b><div class="sub">${d}</div>
+      ${r.target ? `<div class="meta">${esc(r.target)}</div>` : ""}${r.server ? `<div class="sub">المواصفات: ${esc(r.server)}</div>` : ""}
+      <div style="margin-top:6px">${sum}</div></div>
+      <a class="primary" href="/reports/${encodeURIComponent(r.file)}" target="_blank" rel="noopener">افتح</a></div></div>`;
+  }).join("") || `<div class="card empty">لا توجد تقارير بعد.</div>`;
+}
+
+// ── server badge and options
+async function checkServer() {
+  const s = await api("/api/server").catch(() => []);
+  const b = $("#srv");
+  if (s.length) { const x = s[0]; b.textContent = `سيرفر فحص يعمل: ${x.project}، ${x.spec.cpus} نواة · ${x.spec.memory}`; b.classList.add("on"); }
+  else { b.textContent = "لا يوجد سيرفر فحص يعمل"; b.classList.remove("on"); }
+}
+function loadOptions() {
+  return api("/api/options").then(o => {
+  options = o;
+  renderFlows();
+  renderServerOptions(o);
+  });
+}
+const EMBEDDED = window.top !== window;
+function renderServerOptions(o) {
+  const chosen = ($("input[name=project]:checked") || {}).value;
+  $("#project").innerHTML = o.projects.map((p, i) => `<label><input type="radio" name="project" value="${esc(p.name)}" ${(chosen ? p.name === chosen : !i) ? "checked" : ""}> <span><b>${esc(p.name)}</b><br><span class="sub">${p.mine ? "مشروعك" : "مع الأداة"}${p.api_path ? ` · <span dir="ltr">${esc(p.api_path)}</span>` : ""}</span></span></label>`).join("");
+  $("#project-hint").innerHTML = o.projects.length
+    ? "المشروع يُوصَف مرة واحدة في ملف server.yaml: كيف يُبنى ويُشغَّل وأين قاعدة بياناته."
+    : (EMBEDDED ? "لا يوجد مشروع بعد. اضغط «أضف مشروعاً»: يُنشأ ملف server.yaml من قالب ويفتح في المحرر لتعدّله."
+      : `لا يوجد مشروع بعد. انسخ المجلد servers/projects/example إلى <span dir="ltr">${esc(o.projects_dir)}/&lt;اسم المشروع&gt;</span> وعدّل server.yaml، ثم اضغط «تحديث القائمة».`);
+  $("#add-project").classList.toggle("hidden", !EMBEDDED);
+  const spec = ($("input[name=spec]:checked") || {}).value || (o.specs.find(s => s.name === "medium") || o.specs[0] || {}).name;
+  $("#spec").innerHTML = o.specs.map(s => `<label><input type="radio" name="spec" value="${esc(s.name)}" ${s.name === spec ? "checked" : ""}> <span><b>${esc((s.label || s.name).split(/[(.،\u2014]/)[0].trim())}</b><br><span class="sub">${s.cpus} نواة · ${esc(s.memory)} · ${s.workers} عمّال · ${esc(s.db)}</span></span></label>`).join("")
+    + `<label><input type="radio" name="spec" value="custom" ${spec === "custom" ? "checked" : ""}> <span><b>مواصفات أحددها</b><br><span class="sub">المعالج والذاكرة والعمّال بالأرقام التي تريدها</span></span></label>`;
+  $$("input[name=spec]").forEach(r => r.onchange = toggleCustom);
+  toggleCustom();
+  $("#docker-warn").classList.toggle("hidden", !!o.docker);
+}
+function toggleCustom() { $(".spec-custom").classList.toggle("hidden", ($("input[name=spec]:checked") || {}).value !== "custom"); }
+$("#reload-options").onclick = () => loadOptions();
+// In the CleanLens panel: the extension creates the project's server.yaml from the template and opens it.
+$("#add-project").onclick = () => window.parent.postMessage({type: "cleanlens-add-project"}, "*");
+window.addEventListener("message", e => {
+  if (e.source !== window.parent || !e.data) return;
+  if (e.data.type === "cleanlens-projects-changed") loadOptions();
+  if (e.data.type === "cleanlens-flow-picked" && typeof e.data.path === "string") flowPicked(e.data.path);
+});
+loadOptions();
+checkServer();
+api("/api/job").then(j => { if (j.status === "running") { show("job"); poll(); } else if (j.status !== "idle") render(j); });
+
+// Embedded in the CleanLens VS Code panel: new tabs cannot open from inside the panel's frame,
+// so report links are handed to the extension, which opens them in the browser.
+if (window.top !== window) {
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest('a[target="_blank"]');
+    if (!a || !a.href) return;
+    e.preventDefault();
+    window.parent.postMessage({type: "cleanlens-open", url: a.href}, "*");
+  });
+}
+</script>
+</body>
+</html>

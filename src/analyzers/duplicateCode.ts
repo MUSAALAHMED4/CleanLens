@@ -1,3 +1,4 @@
+import { DEFAULT_LIMITS } from "../configuration/presets";
 import type { CleanCodeConfig } from "../configuration/types";
 import type { RawFinding } from "./model";
 import { ruleEnabled, ruleOption } from "./model";
@@ -18,7 +19,7 @@ function normalize(line: string): string | null {
 /** Detects repeated blocks across all files. */
 export function detectDuplicates(docs: Doc[], config: CleanCodeConfig): RawFinding[] {
   if (!ruleEnabled(config, "detectDuplicateCode")) return [];
-  const windowSize = Math.max(3, ruleOption(config, "detectDuplicateCode", "minLines", 6));
+  const windowSize = Math.max(3, ruleOption(config, "detectDuplicateCode", "minLines", DEFAULT_LIMITS.duplicateMinLines));
 
   const seen = new Map<string, { filePath: string; line: number }>();
   const findings: RawFinding[] = [];

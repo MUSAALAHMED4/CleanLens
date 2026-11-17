@@ -280,7 +280,7 @@ By extension: JS/TS → [jsAnalyzer](src/analyzers/jsAnalyzer.ts), Python → [p
 Runs across **all analyzed files together**:
 
 1. Normalize every line (trim, collapse whitespace, drop comments and trivial lines like a lone `}`).
-2. Slide a window of 6 lines (configurable via `options.minLines`) and hash each window.
+2. Slide a window of 10 lines (configurable via `options.minLines`) and hash each window.
 3. Any hash seen in two different places → a duplication violation on the later occurrence, pointing at the first.
 
 #### 4e. From finding to violation — [src/analyzers/model.ts](src/analyzers/model.ts)
@@ -386,20 +386,20 @@ Full reference with defaults and per-language coverage: [docs/RULES.md](docs/RUL
 
 | Rule id | Reported when | Default limit |
 |---|---|---|
-| `maxFunctionLines` | a function is longer than the limit | 40 lines |
-| `maxFileLines` | a file is longer than the limit | 400 lines |
-| `maxParameters` | a function takes more parameters than the limit | 5 |
-| `maxComplexity` | cyclomatic complexity exceeds the limit | 10 |
-| `maxNestingDepth` | control-flow nesting is deeper than the limit | 4 |
-| `detectDuplicateCode` | an identical block repeats across the project | `options.minLines` = 6 |
+| `maxFunctionLines` | a function is longer than the limit | 60 lines |
+| `maxFileLines` | a file is longer than the limit | 700 lines |
+| `maxParameters` | a function takes more parameters than the limit | 6 |
+| `maxComplexity` | cyclomatic complexity exceeds the limit | 15 |
+| `maxNestingDepth` | control-flow nesting is deeper than the limit | 5 |
+| `detectDuplicateCode` | an identical block repeats across the project | `options.minLines` = 10 |
 | `detectUnusedCode` | an import / variable / function is never used | — |
 | `requireClearVariableNames` | a vague name such as `data1` or `x` | — |
 | `requireErrorHandling` | a failure-prone operation with no `try` | — |
 | `forbidEmptyCatchBlocks` | an empty `catch` / `except` | — |
 | `forbidHardcodedSecrets` | an API key or password written in the code | — |
 | `forbidDebugStatements` | `console.log` / `debugger` / `print` / `breakpoint` | — |
-| `requireSingleResponsibility` | a class with too many methods, or a function that is both long and complex | `options.maxMethods` = 10 |
-| `requireDocumentationForComplexCode` | function complexity ≥ threshold with no JSDoc / docstring | `options.complexityThreshold` = 15 |
+| `requireSingleResponsibility` | a class with too many methods, or a function that is both long and complex | `options.maxMethods` = 20 |
+| `requireDocumentationForComplexCode` | function complexity ≥ threshold with no JSDoc / docstring | `options.complexityThreshold` = 20 |
 
 **Heuristic rules** — `requireErrorHandling`, `requireSingleResponsibility`, and `requireDocumentationForComplexCode` are approximate by nature and can produce false positives. Lower their severity or raise their thresholds if they are noisy for your team.
 
@@ -413,10 +413,10 @@ Full reference with defaults and per-language coverage: [docs/RULES.md](docs/RUL
 {
   "version": 1,
   "rules": {
-    "maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 40 },
-    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 10 },
+    "maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 60 },
+    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 15 },
     "forbidHardcodedSecrets": { "enabled": true, "severity": "critical" },
-    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 6 } }
+    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 10 } }
   },
   "exclude": ["fixtures/**", "*.snap"],
   "excludeGenerated": true,
@@ -461,7 +461,7 @@ Each developer may add `.clean-code-tracker.local.json` (same shape, rules only)
 Violations show up **in the editor as you work** — you do not have to run a full analysis first. [src/views/diagnostics.ts](src/views/diagnostics.ts) owns a `DiagnosticCollection`, so each violation appears like any linter finding:
 
 - a coloured **squiggle** under the offending line(s);
-- a **hover** with the rule title and message (e.g. *Long function: Function handleRequest has 63 lines (limit 40).*);
+- a **hover** with the rule title and message (e.g. *Long function: Function handleRequest has 84 lines (limit 60).*);
 - an entry in the **Problems** panel (`⇧⌘M`), grouped by file;
 - a marker in the **gutter** and the file's tab.
 

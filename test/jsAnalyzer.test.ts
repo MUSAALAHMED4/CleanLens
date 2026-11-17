@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeJs } from "../src/analyzers/jsAnalyzer";
 import { analyzePy } from "../src/analyzers/pyAnalyzer";
-import { buildPreset } from "../src/configuration/presets";
+import { buildPreset, DEFAULT_LIMITS } from "../src/configuration/presets";
 import { detectDuplicates } from "../src/analyzers/duplicateCode";
 
 const config = buildPreset("javascript");
@@ -17,7 +17,11 @@ test("forbidEmptyCatchBlocks", () => {
 });
 
 test("maxParameters", () => {
-  assert.ok(ids("function f(a,b,c,d,e,g){ return a; }").includes("maxParameters"));
+  // One parameter over the default limit.
+  const params = Array.from({ length: DEFAULT_LIMITS.maxParameters + 1 }, (_, i) => `p${i}`).join(",");
+  assert.ok(ids(`function f(${params}){ return p0; }`).includes("maxParameters"));
+  const atLimit = Array.from({ length: DEFAULT_LIMITS.maxParameters }, (_, i) => `p${i}`).join(",");
+  assert.ok(!ids(`function f(${atLimit}){ return p0; }`).includes("maxParameters"), "the limit itself is allowed");
 });
 
 test("forbidHardcodedSecrets: name + value", () => {
@@ -37,7 +41,7 @@ test("requireClearVariableNames: data1", () => {
 });
 
 test("maxComplexity", () => {
-  const body = Array.from({ length: 12 }, (_, i) => `if (x === ${i}) return ${i};`).join("\n");
+  const body = Array.from({ length: DEFAULT_LIMITS.maxComplexity + 2 }, (_, i) => `if (x === ${i}) return ${i};`).join("\n");
   assert.ok(ids(`function f(x){ ${body} return -1; }`).includes("maxComplexity"));
 });
 
@@ -49,7 +53,7 @@ test("Python: print + empty except", () => {
 });
 
 test("detectDuplicateCode across two files", () => {
-  const block = Array.from({ length: 7 }, (_, i) => `  const value${i} = compute(${i}) + offset;`).join("\n");
+  const block = Array.from({ length: DEFAULT_LIMITS.duplicateMinLines + 1 }, (_, i) => `  const value${i} = compute(${i}) + offset;`).join("\n");
   const docs = [
     { filePath: "a.ts", text: `function a(){\n${block}\n}` },
     { filePath: "b.ts", text: `function b(){\n${block}\n}` },

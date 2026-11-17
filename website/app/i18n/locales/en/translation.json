@@ -8,6 +8,7 @@
     "how": "How it works",
     "score": "Scoring",
     "usage": "Get started",
+    "stress": "Stress test",
     "who": "Who it's for",
     "roadmap": "Roadmap",
     "install": "Install free",
@@ -149,12 +150,12 @@
     "maxFunctionLines": {
       "t": "Function length",
       "d": "A function longer than the limit.",
-      "lim": "40 lines"
+      "lim": "60 lines"
     },
     "maxFileLines": {
       "t": "File length",
       "d": "A file longer than the limit.",
-      "lim": "400 lines"
+      "lim": "700 lines"
     },
     "maxParameters": {
       "t": "Parameter count",
@@ -171,7 +172,7 @@
     "detectDuplicateCode": {
       "t": "Duplicate code",
       "d": "An identical block repeated across the project.",
-      "lim": "6 lines"
+      "lim": "10 lines"
     },
     "detectUnusedCode": {
       "t": "Unused code",
@@ -200,12 +201,12 @@
     "requireSingleResponsibility": {
       "t": "Single responsibility",
       "d": "A class with too many methods, or a function that is both long and complex.",
-      "lim": "10 methods"
+      "lim": "20 methods"
     },
     "requireDocumentationForComplexCode": {
       "t": "Document complex code",
       "d": "A complex function with no JSDoc or docstring.",
-      "lim": "complexity ≥ 15"
+      "lim": "complexity ≥ 20"
     },
     "presets": "Presets: <b>JavaScript</b>",
     "excludes": "Excluded by default: <b>node_modules · dist · build · lock files</b>"
@@ -232,7 +233,32 @@
     "liveTitle": "Diagnostics as you type",
     "liveLead": "Violations show up in the editor like any linter, without waiting for a full analysis: a squiggle, a hover with the details, and an entry in the Problems panel.",
     "configure": "Opens the rules file, and offers to create it if it's missing.",
-    "tabsLabel": "How to use it"
+    "tabsLabel": "How to use it",
+    "tabStress": "Stress test",
+    "stress": {
+      "stepsTitle": "Load-test your site in four steps",
+      "s1": {
+        "t": "Open the Performance view",
+        "d": "In the CleanLens sidebar, below <b>Dashboard</b>, <b>Developers</b> and <b>Violations</b>."
+      },
+      "s2": {
+        "d": "The test page opens inside VS Code. The first run installs its Python packages, which takes about a minute."
+      },
+      "s3": {
+        "t": "Pick what to test",
+        "d": "A website or API link, a page after login, or a user journey from a file. Choose fixed levels such as <code>10,50,100</code> or let it <b>find the limit</b>, and optionally run your project in Docker with <b>server specs</b> you pick: CPU, memory and workers."
+      },
+      "s4": {
+        "t": "Read the report",
+        "d": "The safe limit, where it broke and why, and the peak requests per second. Every past test stays in the <b>Reports</b> list."
+      },
+      "req": "Needs macOS or Linux (WSL on Windows) and Python 3.9+; Docker Desktop only for server specs. Nothing is installed in the project you test.",
+      "resultTitle": "How many users can it take?",
+      "resultLead": "Every load level gets a verdict from its success rate and its p95 response time, and the summary tells you the highest level your site handles safely.",
+      "example": "Illustrative result: find the limit of an API",
+      "safety": "Only test servers you own or have permission to test. Testing a remote server asks you to confirm first, and asks again before pushing it to its limit.",
+      "guide": "Read the stress testing guide"
+    }
   },
   "cli": {
     "c1": "text report for the current repo",
@@ -298,6 +324,7 @@
     "title": "What we're building <hl>next</hl>",
     "lead": "CleanLens keeps evolving. These are the features we're building for upcoming releases, and they reach you automatically through VS Code updates as soon as they ship.",
     "status": {
+      "available": "Available now",
       "progress": "In progress",
       "planned": "Planned"
     },
@@ -306,7 +333,9 @@
       "d": "Run a stress test against your site or API and find out how many concurrent users it can handle before it slows down or fails, and where it starts to break.",
       "b1": "Simulate thousands of concurrent users",
       "b2": "Response time and error rate at every load level",
-      "b3": "A clear report with the safe maximum"
+      "b3": "A clear report with the safe maximum",
+      "try": "How to run it",
+      "guide": "Read the guide"
     },
     "chart": {
       "users": "concurrent users",

@@ -39,6 +39,7 @@ straight to the one you need.
 | 12 | [VS Code extension](12-vscode-extension.md) | Commands, sidebar views, dashboard, inline diagnostics |
 | 13 | [CLI](13-cli.md) | Every flag, output formats, exit codes, CI and pre-commit integration |
 | 14 | [Report schema](14-report-schema.md) | The JSON `ProjectReport` produced by `--json`, field by field |
+| 18 | [**Stress testing**](18-stress-testing.md) | **The Performance view: load-test any site or API, find how many users it handles and where it breaks** |
 
 ## Contributing and project
 

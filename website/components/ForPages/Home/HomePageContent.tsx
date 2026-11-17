@@ -33,11 +33,11 @@ export default async function HomePageContent({ locale }: { locale: string }) {
         <Pipeline tr={tr} />
         <Scoring tr={tr} />
         <Rules tr={tr} />
-        <Usage tr={tr} />
+        <Usage tr={tr} locale={locale} />
         <Audience tr={tr} />
         <Privacy tr={tr} />
         <Limits tr={tr} />
-        <Roadmap tr={tr} />
+        <Roadmap tr={tr} locale={locale} />
         <FinalCta tr={tr} />
         <Footer tr={tr} />
       </div>

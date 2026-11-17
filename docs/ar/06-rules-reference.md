@@ -3,7 +3,7 @@
 في CleanLens **14 قاعدة**. كل واحدة تُضبط في `.clean-code-tracker.json` تحت `rules.<ruleId>`:
 
 ```json
-"maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 40 }
+"maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 60 }
 ```
 
 | الحقل | النوع | المعنى |
@@ -17,20 +17,20 @@
 
 | معرّف القاعدة | العنوان | الفئة | الخطورة الافتراضية | الحد / الخيارات الافتراضية | JS/TS | Python |
 |---|---|---|---|---|:-:|:-:|
-| `maxFunctionLines` | دالة طويلة | structure | medium | `limit` ‏40 | ✅ | ✅ |
-| `maxFileLines` | ملف كبير | structure | medium | `limit` ‏400 (Django ‏500) | ✅ | ✅ |
-| `maxParameters` | معاملات كثيرة | structure | medium | `limit` ‏5 | ✅ | ✅ |
-| `maxComplexity` | تعقيد عالٍ | structure | high | `limit` ‏10 | ✅ | ≈ |
-| `maxNestingDepth` | تداخل عميق | structure | high | `limit` ‏4 | ✅ | ≈ |
-| `detectDuplicateCode` | كود مكرر | duplication | medium | `options.minLines` ‏6 | ✅ | ✅ |
+| `maxFunctionLines` | دالة طويلة | structure | medium | `limit` ‏60 | ✅ | ✅ |
+| `maxFileLines` | ملف كبير | structure | medium | `limit` ‏700 (Django ‏900) | ✅ | ✅ |
+| `maxParameters` | معاملات كثيرة | structure | medium | `limit` ‏6 | ✅ | ✅ |
+| `maxComplexity` | تعقيد عالٍ | structure | high | `limit` ‏15 | ✅ | ≈ |
+| `maxNestingDepth` | تداخل عميق | structure | high | `limit` ‏5 | ✅ | ≈ |
+| `detectDuplicateCode` | كود مكرر | duplication | medium | `options.minLines` ‏10 | ✅ | ✅ |
 | `detectUnusedCode` | كود غير مستخدم | hygiene | low | — | ✅ | الاستيرادات فقط |
 | `requireClearVariableNames` | اسم غير واضح | hygiene | low | — | ✅ | ✅ |
 | `requireErrorHandling` | غياب معالجة الأخطاء | hygiene | medium | — | `await` | الاستدعاءات الخطرة |
 | `forbidEmptyCatchBlocks` | كتلة catch فارغة | hygiene | high | — | ✅ | ✅ |
 | `forbidHardcodedSecrets` | سرّ مكتوب في الكود | hygiene | critical | — | ✅ | ✅ |
 | `forbidDebugStatements` | أمر تصحيح | hygiene | low | — | ✅ | ✅ |
-| `requireSingleResponsibility` | مسؤوليات متعددة | structure | medium | `options.maxMethods` ‏10 | ✅ | ✅ |
-| `requireDocumentationForComplexCode` | كود معقد بلا توثيق | structure | low | `options.complexityThreshold` ‏15 | ✅ | ✅ |
+| `requireSingleResponsibility` | مسؤوليات متعددة | structure | medium | `options.maxMethods` ‏20 | ✅ | ✅ |
+| `requireDocumentationForComplexCode` | كود معقد بلا توثيق | structure | low | `options.complexityThreshold` ‏20 | ✅ | ✅ |
 
 ≈ = تقريبي (قاعدة تقديرية، انظر أدناه).
 
@@ -91,7 +91,7 @@
 
 ### `detectDuplicateCode` — كود مكرر
 
-- **تُبلّغ** عن كتلة من `options.minLines` سطراً مهماً على الأقل (افتراضياً 6، وأقل قيمة 3) تطابق، بعد توحيد المسافات، كتلة ظهرت قبلها.
+- **تُبلّغ** عن كتلة من `options.minLines` سطراً مهماً على الأقل (افتراضياً 10، وأقل قيمة 3) تطابق، بعد توحيد المسافات، كتلة ظهرت قبلها.
 - الأسطر الأقصر من 12 حرفاً، وأسطر الأقواس فقط، والتعليقات، وأسطر import/export تُتجاهل، فلا يثير الكود الروتيني هذه القاعدة.
 - مخالفة واحدة لكل كتلة مكررة؛ والرسالة تذكر مكان الأصل.
 - فحص HEAD يكشف النسخ عبر الملفات؛ ومرور الـ commits يكشفها داخل الملف الواحد. انظر [05 — المحللات](05-analyzers.md#duplicatecodets--duplicate-blocks).
@@ -142,7 +142,7 @@
 | `requireErrorHandling` | أخطاء يعالجها إطار عمل أو الدالة المستدعية | اخفضها إلى `low` أو عطّلها |
 | `requireSingleResponsibility` | classes كبيرة لكنها مترابطة (مثل `ModelAdmin` في Django، أو class component في React) | ارفع `maxMethods` |
 | `requireDocumentationForComplexCode` | فرق توثّق بتعليقات `//` | ارفع `complexityThreshold` أو عطّلها |
-| `maxNestingDepth` ‏(Python) | الـ methods تبدأ من العمق 2 | ارفع `limit` إلى 5–6 لـ Python |
+| `maxNestingDepth` ‏(Python) | الـ methods تبدأ من العمق 2 | ارفع `limit` إلى 6 لكود Python شديد التداخل |
 | `forbidDebugStatements` | أدوات سطر أوامر وسكربتات يكون `print`/`console.log` فيها هو المخرج | استثنِ مجلدات السكربتات أو عطّلها |
 | `detectUnusedCode` | أسماء تُستخدم فقط عبر إعادة تصدير أو بحث نصي | أضف البادئة `_` أو اخفضها إلى `low` |
 | `forbidHardcodedSecrets` | بيانات اختبار فيها رموز وهمية | استثنِ مجلد بيانات الاختبار |

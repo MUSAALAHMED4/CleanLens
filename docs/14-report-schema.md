@@ -63,7 +63,7 @@ analyzed commits, while `violations[]` lists only what is in the code now.
 |---|---|---|
 | `id` | string | Hash of rule + path + line + message; unique within the report |
 | `ruleId` | string | One of the 14 rule ids |
-| `message` | string | Human-readable detail, e.g. `Function load has 58 lines (limit 40).` |
+| `message` | string | Human-readable detail, e.g. `Function load has 72 lines (limit 60).` |
 | `severity` | `critical` \| `high` \| `medium` \| `low` | From the rule config |
 | `weight` | number | Severity weight |
 | `category` | `duplication` \| `structure` \| `hygiene` | |
@@ -125,7 +125,7 @@ analyzed commits, while `violations[]` lists only what is in the code now.
     {
       "id": "k2j3h1",
       "ruleId": "maxComplexity",
-      "message": "Function parse has complexity 14 (limit 10).",
+      "message": "Function parse has complexity 18 (limit 15).",
       "severity": "high",
       "weight": 5,
       "category": "structure",

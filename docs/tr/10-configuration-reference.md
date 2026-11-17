@@ -23,20 +23,20 @@ Depo kökünde bulunur. **CleanLens: Initialize Project** ile veya elle oluştur
 {
   "version": 1,
   "rules": {
-    "maxFunctionLines":  { "enabled": true, "severity": "medium", "limit": 40 },
-    "maxFileLines":      { "enabled": true, "severity": "medium", "limit": 400 },
-    "maxParameters":     { "enabled": true, "severity": "medium", "limit": 5 },
-    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 10 },
-    "maxNestingDepth":   { "enabled": true, "severity": "high",   "limit": 4 },
-    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 6 } },
+    "maxFunctionLines":  { "enabled": true, "severity": "medium", "limit": 60 },
+    "maxFileLines":      { "enabled": true, "severity": "medium", "limit": 700 },
+    "maxParameters":     { "enabled": true, "severity": "medium", "limit": 6 },
+    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 15 },
+    "maxNestingDepth":   { "enabled": true, "severity": "high",   "limit": 5 },
+    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 10 } },
     "detectUnusedCode":  { "enabled": true, "severity": "low" },
     "requireClearVariableNames": { "enabled": true, "severity": "low" },
     "requireErrorHandling":      { "enabled": true, "severity": "medium" },
     "forbidEmptyCatchBlocks":    { "enabled": true, "severity": "high" },
     "forbidHardcodedSecrets":    { "enabled": true, "severity": "critical" },
     "forbidDebugStatements":     { "enabled": true, "severity": "low" },
-    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 10 } },
-    "requireDocumentationForComplexCode": { "enabled": true, "severity": "low", "options": { "complexityThreshold": 15 } }
+    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 20 } },
+    "requireDocumentationForComplexCode": { "enabled": true, "severity": "low", "options": { "complexityThreshold": 20 } }
   },
   "exclude": ["node_modules/**", "dist/**", "*.min.js", "scripts/**"],
   "excludeGenerated": true,
@@ -114,7 +114,7 @@ Kişisel bir geçersiz kılma; bu deponun kendi `.gitignore` dosyasında yok say
 {
   "rules": {
     "forbidDebugStatements": { "enabled": false },
-    "maxComplexity": { "limit": 15 }
+    "maxComplexity": { "limit": 20 }
   },
   "exclude": ["playground/**"]
 }
@@ -237,6 +237,6 @@ built-in defaults
 | `javascript` | temel kurallar | — |
 | `react` | temel kurallar | `*.stories.*`, `storybook-static/**`, `**/__tests__/**`, `*.test.*`, `*.spec.*` |
 | `python` | temel kurallar | `__pycache__/**`, `*.pyc`, `.mypy_cache/**`, `.pytest_cache/**`, `**/tests/**`, `test_*.py`, `conftest.py` |
-| `django` | temel kurallar, `maxFileLines.limit` = 500 | Python listesi + `**/migrations/**`, `manage.py` |
+| `django` | temel kurallar, `maxFileLines.limit` = 900 | Python listesi + `**/migrations/**`, `manage.py` |
 
 Her ön ayardaki temel hariç tutma listesi: `node_modules/**`, `.venv/**`, `venv/**`, `migrations/**`, `dist/**`, `build/**`, `coverage/**`, `staticfiles/**`, `*.min.js`, `*.generated.*`.

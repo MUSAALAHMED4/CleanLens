@@ -1,23 +1,42 @@
 import type { CleanCodeConfig, RuleConfig, RuleId } from "./types";
 
+/**
+ * Default thresholds, set to what real, maintained codebases look like rather than
+ * textbook ideals (close to SonarQube / Pylint defaults), so a finding means
+ * "worth a look" and not noise. The analyzers fall back to these same values.
+ */
+export const DEFAULT_LIMITS = {
+  maxFunctionLines: 60,
+  maxFileLines: 700,
+  /** Django models/views/admin files run longer. */
+  maxFileLinesDjango: 900,
+  maxParameters: 6,
+  maxComplexity: 15,
+  maxNestingDepth: 5,
+  duplicateMinLines: 10,
+  maxMethods: 20,
+  /** Above maxComplexity, so it flags only the code that is hard to read without a comment. */
+  docComplexityThreshold: 20,
+} as const;
+
 const BASE_RULES: Record<RuleId, RuleConfig> = {
-  maxFunctionLines: { enabled: true, severity: "medium", limit: 40 },
-  maxFileLines: { enabled: true, severity: "medium", limit: 400 },
-  maxParameters: { enabled: true, severity: "medium", limit: 5 },
-  maxComplexity: { enabled: true, severity: "high", limit: 10 },
-  maxNestingDepth: { enabled: true, severity: "high", limit: 4 },
-  detectDuplicateCode: { enabled: true, severity: "medium", options: { minLines: 6 } },
+  maxFunctionLines: { enabled: true, severity: "medium", limit: DEFAULT_LIMITS.maxFunctionLines },
+  maxFileLines: { enabled: true, severity: "medium", limit: DEFAULT_LIMITS.maxFileLines },
+  maxParameters: { enabled: true, severity: "medium", limit: DEFAULT_LIMITS.maxParameters },
+  maxComplexity: { enabled: true, severity: "high", limit: DEFAULT_LIMITS.maxComplexity },
+  maxNestingDepth: { enabled: true, severity: "high", limit: DEFAULT_LIMITS.maxNestingDepth },
+  detectDuplicateCode: { enabled: true, severity: "medium", options: { minLines: DEFAULT_LIMITS.duplicateMinLines } },
   detectUnusedCode: { enabled: true, severity: "low" },
   requireClearVariableNames: { enabled: true, severity: "low" },
   requireErrorHandling: { enabled: true, severity: "medium" },
   forbidEmptyCatchBlocks: { enabled: true, severity: "high" },
   forbidHardcodedSecrets: { enabled: true, severity: "critical" },
   forbidDebugStatements: { enabled: true, severity: "low" },
-  requireSingleResponsibility: { enabled: true, severity: "medium", options: { maxMethods: 10 } },
+  requireSingleResponsibility: { enabled: true, severity: "medium", options: { maxMethods: DEFAULT_LIMITS.maxMethods } },
   requireDocumentationForComplexCode: {
     enabled: true,
     severity: "low",
-    options: { complexityThreshold: 15 },
+    options: { complexityThreshold: DEFAULT_LIMITS.docComplexityThreshold },
   },
 };
 
@@ -65,7 +84,7 @@ export function buildPreset(preset: PresetName): CleanCodeConfig {
   }
   if (preset === "django") {
     config.exclude.push("**/migrations/**", "manage.py");
-    config.rules.maxFileLines.limit = 500;
+    config.rules.maxFileLines.limit = DEFAULT_LIMITS.maxFileLinesDjango;
   }
   return config;
 }

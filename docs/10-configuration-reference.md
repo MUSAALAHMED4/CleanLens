@@ -25,20 +25,20 @@ or by hand. If it is missing, the `javascript` preset is used and a warning is s
 {
   "version": 1,
   "rules": {
-    "maxFunctionLines":  { "enabled": true, "severity": "medium", "limit": 40 },
-    "maxFileLines":      { "enabled": true, "severity": "medium", "limit": 400 },
-    "maxParameters":     { "enabled": true, "severity": "medium", "limit": 5 },
-    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 10 },
-    "maxNestingDepth":   { "enabled": true, "severity": "high",   "limit": 4 },
-    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 6 } },
+    "maxFunctionLines":  { "enabled": true, "severity": "medium", "limit": 60 },
+    "maxFileLines":      { "enabled": true, "severity": "medium", "limit": 700 },
+    "maxParameters":     { "enabled": true, "severity": "medium", "limit": 6 },
+    "maxComplexity":     { "enabled": true, "severity": "high",   "limit": 15 },
+    "maxNestingDepth":   { "enabled": true, "severity": "high",   "limit": 5 },
+    "detectDuplicateCode": { "enabled": true, "severity": "medium", "options": { "minLines": 10 } },
     "detectUnusedCode":  { "enabled": true, "severity": "low" },
     "requireClearVariableNames": { "enabled": true, "severity": "low" },
     "requireErrorHandling":      { "enabled": true, "severity": "medium" },
     "forbidEmptyCatchBlocks":    { "enabled": true, "severity": "high" },
     "forbidHardcodedSecrets":    { "enabled": true, "severity": "critical" },
     "forbidDebugStatements":     { "enabled": true, "severity": "low" },
-    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 10 } },
-    "requireDocumentationForComplexCode": { "enabled": true, "severity": "low", "options": { "complexityThreshold": 15 } }
+    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 20 } },
+    "requireDocumentationForComplexCode": { "enabled": true, "severity": "low", "options": { "complexityThreshold": 20 } }
   },
   "exclude": ["node_modules/**", "dist/**", "*.min.js", "scripts/**"],
   "excludeGenerated": true,
@@ -123,7 +123,7 @@ Example — silence two rules for yourself, and skip a scratch folder:
 {
   "rules": {
     "forbidDebugStatements": { "enabled": false },
-    "maxComplexity": { "limit": 15 }
+    "maxComplexity": { "limit": 20 }
   },
   "exclude": ["playground/**"]
 }
@@ -256,7 +256,7 @@ built-in defaults
 | `javascript` | base rules | — |
 | `react` | base rules | `*.stories.*`, `storybook-static/**`, `**/__tests__/**`, `*.test.*`, `*.spec.*` |
 | `python` | base rules | `__pycache__/**`, `*.pyc`, `.mypy_cache/**`, `.pytest_cache/**`, `**/tests/**`, `test_*.py`, `conftest.py` |
-| `django` | base rules, `maxFileLines.limit` = 500 | the Python list + `**/migrations/**`, `manage.py` |
+| `django` | base rules, `maxFileLines.limit` = 900 | the Python list + `**/migrations/**`, `manage.py` |
 
 Base exclude list in every preset: `node_modules/**`, `.venv/**`, `venv/**`,
 `migrations/**`, `dist/**`, `build/**`, `coverage/**`, `staticfiles/**`,

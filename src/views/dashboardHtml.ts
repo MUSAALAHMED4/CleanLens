@@ -128,6 +128,7 @@ function renderReport(r: ProjectReport): string {
       ${["critical", "high", "medium", "low"]
         .map((s) => `<label><input type="checkbox" class="sev" value="${s}" checked> ${SEVERITY_LABEL[s]}</label>`)
         .join("")}
+      <button id="exportXlsx" class="export" type="button" title="Save the violations matching the search and severity filters as an Excel file">Export to Excel</button>
     </section>
     <table>
       <thead><tr><th>Severity</th><th>Rule</th><th>Status</th><th>Introduced by</th><th>Location</th></tr></thead>
@@ -190,6 +191,9 @@ th { position: sticky; top: 0; background: var(--vscode-editor-background); }
 .pill.low { background: rgba(140,160,180,.25); }
 a.open { color: var(--vscode-textLink-foreground); cursor: pointer; text-decoration: none; }
 a.open:hover { text-decoration: underline; }
+.export { margin-inline-start: auto; background: var(--vscode-button-secondaryBackground, var(--vscode-editorWidget-background)); color: var(--vscode-button-secondaryForeground, var(--vscode-foreground)); border: 1px solid var(--vscode-widget-border); padding: 4px 12px; border-radius: 3px; cursor: pointer; font-size: .82rem; }
+.export:hover { background: var(--vscode-button-hoverBackground); color: var(--vscode-button-foreground); }
+.export:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 4px; font-size: .82rem; }
 .pager button { background: var(--vscode-button-secondaryBackground, var(--vscode-editorWidget-background)); color: var(--vscode-button-secondaryForeground, var(--vscode-foreground)); border: 1px solid var(--vscode-widget-border); padding: 4px 12px; border-radius: 3px; cursor: pointer; }
 .pager button:disabled { opacity: .4; cursor: default; }
@@ -235,6 +239,12 @@ function apply() {
 }
 
 function goto(delta) { page += delta; apply(); }
+// Export everything the filters match (all pages), not only the page on screen.
+document.getElementById('exportXlsx')?.addEventListener('click', () => vscode?.postMessage({
+  type: 'exportExcel',
+  term: (q?.value || '').trim(),
+  severities: sevBoxes.filter(b => b.checked).map(b => b.value),
+}));
 prevBtn?.addEventListener('click', () => goto(-1));
 nextBtn?.addEventListener('click', () => goto(1));
 q?.addEventListener('input', () => { page = 0; apply(); });

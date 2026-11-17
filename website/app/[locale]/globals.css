@@ -139,7 +139,7 @@ code{unicode-bidi:isolate}
 .nav .btn,.nav-links a{white-space:nowrap}
 /* the docs button made the bar wider: on longer (non-Arabic) labels it shrinks to an icon first, then the section links go */
 @media (max-width:1360px){:root:not([lang="ar"]) .btn.nav-docs{width:40px;padding:0;justify-content:center}:root:not([lang="ar"]) .nav-docs-label{display:none}}
-@media (max-width:1200px){.nav-links{display:none}}
+@media (max-width:1320px){.nav-links{display:none}}
 @media (max-width:520px){.nav-cta{display:none}}
 
 /* type */
@@ -313,6 +313,7 @@ section{padding-block:clamp(72px,12vw,150px)}
 .term pre{margin:0;padding:18px 20px;font:400 .86rem/1.9 var(--f-mono);direction:ltr;text-align:left;overflow-x:auto;color:var(--code-fg)}
 .term .p{color:var(--lens)} .term .c{color:var(--cm)} .term .o{color:var(--muted)}
 .term .r{color:var(--smell)}
+.term .g{color:var(--fixed)}
 .cmdlist{display:grid;gap:10px}
 .cmd{display:grid;gap:4px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .cmd code{color:var(--lens)}
@@ -465,6 +466,8 @@ html{scrollbar-color:color-mix(in srgb,var(--lens) 55%,transparent) var(--ink);s
 .rm-progress{color:var(--lens);background:var(--lens-dim)}
 .rm-progress i{box-shadow:0 0 0 0 currentColor;animation:rm-pulse 1.8s ease-out infinite}
 .rm-planned{color:var(--muted);background:var(--tint);border:1px solid var(--line)}
+.rm-available{color:var(--fixed);background:color-mix(in srgb,var(--fixed) 12%,transparent)}
+.rm-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 @keyframes rm-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lens) 60%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
 .rm-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px}
 .rm-list li{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:.93rem}

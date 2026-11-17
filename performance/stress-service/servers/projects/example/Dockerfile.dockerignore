@@ -1,0 +1,7 @@
+# Kept out of the image: local virtualenvs, databases, uploads, caches.
+.venv
+venv
+**/__pycache__
+*.pyc
+db.sqlite3*
+media

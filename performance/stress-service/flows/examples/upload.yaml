@@ -1,0 +1,17 @@
+# A form with file uploads: text fields + generated files of 5-10 MB.
+# ./stress flow flows/examples/upload.yaml --base-url https://your-site.com --sync-step "Send form" --max-upload-gb 10
+name: Form with documents
+base_url: https://example.com
+visitor_ip: true           # each user its own X-Forwarded-For (per-visitor limits count per user)
+steps:
+  - name: Open form
+    url: /apply
+  - name: Send form
+    method: POST
+    url: /api/apply
+    form: {name: "Test user ${user}", email: "test${user}@example.com"}
+    files:
+      photo:    {type: png, size_mb: [5, 10]}
+      passport: {type: pdf, size_mb: [5, 10]}
+      cv:       {type: pdf, size_mb: 2}   # or a real file: {path: my_cv.pdf} (next to this flow)
+    expect: [200, 201]

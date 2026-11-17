@@ -4,20 +4,20 @@
 
 | Kural kimliği | Ne zaman raporlanır | Varsayılan sınır | JS/TS | Python |
 |---|---|---|:---:|:---:|
-| `maxFunctionLines` | bir fonksiyon sınırdan uzunsa | 40 satır | ✅ | ✅ |
-| `maxFileLines` | bir dosya sınırdan uzunsa | 400 satır | ✅ | ✅ |
-| `maxParameters` | bir fonksiyon sınırdan fazla parametre alıyorsa | 5 | ✅ | ✅ |
-| `maxComplexity` | döngüsel karmaşıklık sınırı aşıyorsa | 10 | ✅ | ✅ (yaklaşık) |
-| `maxNestingDepth` | kontrol akışı iç içeliği sınırdan derinse | 4 | ✅ | ✅ (girintiye göre) |
-| `detectDuplicateCode` | aynı blok dosyalar arasında tekrarlanıyorsa | `options.minLines` = 6 | ✅ | ✅ |
+| `maxFunctionLines` | bir fonksiyon sınırdan uzunsa | 60 satır | ✅ | ✅ |
+| `maxFileLines` | bir dosya sınırdan uzunsa | 700 satır | ✅ | ✅ |
+| `maxParameters` | bir fonksiyon sınırdan fazla parametre alıyorsa | 6 | ✅ | ✅ |
+| `maxComplexity` | döngüsel karmaşıklık sınırı aşıyorsa | 15 | ✅ | ✅ (yaklaşık) |
+| `maxNestingDepth` | kontrol akışı iç içeliği sınırdan derinse | 5 | ✅ | ✅ (girintiye göre) |
+| `detectDuplicateCode` | aynı blok dosyalar arasında tekrarlanıyorsa | `options.minLines` = 10 | ✅ | ✅ |
 | `detectUnusedCode` | bir import / değişken / fonksiyon hiç kullanılmıyorsa | — | ✅ | ✅ (yalnızca import'lar) |
 | `requireClearVariableNames` | `data1` veya `x` gibi belirsiz bir ad | — | ✅ | ✅ |
 | `requireErrorHandling` | `try` olmadan başarısız olabilecek bir işlem | — | ✅ (`await`) | ✅ (`open` / `requests` / …) |
 | `forbidEmptyCatchBlocks` | boş bir `catch` / `except` | — | ✅ | ✅ (`pass`) |
 | `forbidHardcodedSecrets` | kodda bir API anahtarı veya parola | — | ✅ | ✅ |
 | `forbidDebugStatements` | `console.log` / `debugger` / `print` / `breakpoint` | — | ✅ | ✅ |
-| `requireSingleResponsibility` | çok metotlu bir sınıf veya hem uzun hem karmaşık bir fonksiyon | `options.maxMethods` = 10 | ✅ | ✅ |
-| `requireDocumentationForComplexCode` | JSDoc / docstring olmadan fonksiyon karmaşıklığı ≥ eşik | `options.complexityThreshold` = 15 | ✅ | ✅ |
+| `requireSingleResponsibility` | çok metotlu bir sınıf veya hem uzun hem karmaşık bir fonksiyon | `options.maxMethods` = 20 | ✅ | ✅ |
+| `requireDocumentationForComplexCode` | JSDoc / docstring olmadan fonksiyon karmaşıklığı ≥ eşik | `options.complexityThreshold` = 20 | ✅ | ✅ |
 
 ## Doğruluk hakkında notlar
 

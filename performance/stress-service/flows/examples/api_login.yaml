@@ -1,0 +1,25 @@
+# An API with login: every user logs in with its own account (users.csv: email,password),
+# keeps the token from the answer, then uses it.
+# ./stress flow flows/examples/api_login.yaml --base-url https://api.your-site.com --levels 10,50,100
+name: API with login
+base_url: https://api.example.com
+data:
+  file: users.csv          # columns: email,password  (one row per virtual user)
+steps:
+  - name: Login
+    method: POST
+    url: /auth/login
+    json: {email: "${email}", password: "${password}"}
+    expect: 200
+    extract: {token: access}          # token = answer["access"]
+  - name: My profile
+    url: /me
+    headers: {Authorization: "Bearer ${token}"}
+  - name: My orders
+    url: /orders
+    headers: {Authorization: "Bearer ${token}"}
+    extract: {first_order: results.0.id}
+  - name: First order
+    url: /orders/${first_order}
+    headers: {Authorization: "Bearer ${token}"}
+    when: "${first_order}"            # only when the user has an order

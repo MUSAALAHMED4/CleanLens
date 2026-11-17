@@ -31,7 +31,7 @@ Run **CleanLens: Initialize Project** and pick the preset that matches the repos
 | Node, TypeScript, plain JS | `javascript` | Base rules and excludes |
 | React / Next.js front end | `react` | Also skips stories, `__tests__`, `*.test.*`, `*.spec.*` |
 | Python library or service | `python` | Also skips caches, `tests/`, `test_*.py`, `conftest.py` |
-| Django | `django` | Python excludes + migrations and `manage.py`; `maxFileLines` 500 |
+| Django | `django` | Python excludes + migrations and `manage.py`; `maxFileLines` 900 |
 | Monorepo (e.g. Django + React) | `django` or `python`, then add the React excludes by hand | One config covers the whole repository |
 
 After that, edit the generated `.clean-code-tracker.json`. The preset is only
@@ -61,14 +61,14 @@ disable it when it is mostly wrong for your codebase.**
 
 | Rule | Lenient | Default | Strict |
 |---|---|---|---|
-| `maxFunctionLines.limit` | 80 | 40 | 25 |
-| `maxFileLines.limit` | 800 | 400 | 250 |
-| `maxParameters.limit` | 7 | 5 | 3 |
-| `maxComplexity.limit` | 15 | 10 | 7 |
-| `maxNestingDepth.limit` | 6 | 4 | 3 |
-| `detectDuplicateCode.options.minLines` | 10 | 6 | 4 |
-| `requireSingleResponsibility.options.maxMethods` | 20 | 10 | 7 |
-| `requireDocumentationForComplexCode.options.complexityThreshold` | 25 | 15 | 10 |
+| `maxFunctionLines.limit` | 100 | 60 | 40 |
+| `maxFileLines.limit` | 1200 | 700 | 400 |
+| `maxParameters.limit` | 8 | 6 | 5 |
+| `maxComplexity.limit` | 20 | 15 | 10 |
+| `maxNestingDepth.limit` | 7 | 5 | 4 |
+| `detectDuplicateCode.options.minLines` | 15 | 10 | 6 |
+| `requireSingleResponsibility.options.maxMethods` | 30 | 20 | 10 |
+| `requireDocumentationForComplexCode.options.complexityThreshold` | 30 | 20 | 15 |
 
 Remember that `requireSingleResponsibility` also fires for functions over
 **1.5 × `maxFunctionLines.limit`** and **1.5 × `maxComplexity.limit`**, so
@@ -86,13 +86,13 @@ Most noise comes from a few heuristic rules. Try these in order:
 2. **`forbidDebugStatements`**: for CLI tools and scripts, where `print` /
    `console.log` is the real output, exclude those folders (section 3) instead
    of disabling it for the whole project.
-3. **`requireDocumentationForComplexCode`**: raise `complexityThreshold` to 20+,
+3. **`requireDocumentationForComplexCode`**: raise `complexityThreshold` to 25+,
    or disable it if your team documents with regular comments.
 4. **`requireSingleResponsibility`**: raise `maxMethods` for frameworks with
    large, cohesive classes (Django admin, class components, service objects).
 5. **Python `maxNestingDepth`**: Python depth counts the `class` and `def`
    levels, so a method body already starts at depth 2. For Python-heavy
-   repositories use `limit: 5` or `6`.
+   repositories the default `5` usually fits; use `6` for deeply nested code.
 
 ### Emphasizing what matters to you
 
@@ -358,7 +358,7 @@ To experiment without affecting your team, create `.clean-code-tracker.local.jso
 
 ```json
 {
-  "rules": { "maxFunctionLines": { "limit": 60 } },
+  "rules": { "maxFunctionLines": { "limit": 80 } },
   "exclude": ["sandbox/**"]
 }
 ```
@@ -381,9 +381,9 @@ Looser structure limits, focus on real bugs and secrets.
 ```json
 {
   "rules": {
-    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 60 },
-    "maxFileLines": { "enabled": true, "severity": "low", "limit": 600 },
-    "maxComplexity": { "enabled": true, "severity": "medium", "limit": 12 },
+    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 90 },
+    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1000 },
+    "maxComplexity": { "enabled": true, "severity": "medium", "limit": 20 },
     "requireDocumentationForComplexCode": { "enabled": false, "severity": "low" },
     "requireErrorHandling": { "enabled": true, "severity": "low" }
   },
@@ -430,9 +430,9 @@ Only charge new work, keep old debt visible but unscored, tighten over time.
 ```json
 {
   "rules": {
-    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1000 },
-    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 80 },
-    "detectDuplicateCode": { "enabled": true, "severity": "low", "options": { "minLines": 10 } }
+    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1500 },
+    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 100 },
+    "detectDuplicateCode": { "enabled": true, "severity": "low", "options": { "minLines": 15 } }
   },
   "analysis": { "since": "2026-09-01" }
 }
@@ -445,9 +445,9 @@ Only charge new work, keep old debt visible but unscored, tighten over time.
 ```json
 {
   "rules": {
-    "maxNestingDepth": { "enabled": true, "severity": "high", "limit": 5 },
-    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 15 } },
-    "maxFileLines": { "enabled": true, "severity": "medium", "limit": 500 }
+    "maxNestingDepth": { "enabled": true, "severity": "high", "limit": 6 },
+    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 30 } },
+    "maxFileLines": { "enabled": true, "severity": "medium", "limit": 1000 }
   }
 }
 ```

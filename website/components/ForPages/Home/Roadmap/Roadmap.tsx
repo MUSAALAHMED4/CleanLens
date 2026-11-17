@@ -2,7 +2,7 @@ import RichText, { type Translator } from "@/components/Global/RichText/RichText
 import { MARKETPLACE_URL } from "@/lib/constants";
 import LoadChart from "./LoadChart";
 
-type Item = { id: string; status: "progress" | "planned"; icon: React.ReactNode };
+type Item = { id: string; status: "available" | "progress" | "planned"; icon: React.ReactNode };
 
 const svg = (d: React.ReactNode) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -28,7 +28,7 @@ function Status({ status, label }: { status: Item["status"]; label: string }) {
   );
 }
 
-export default function Roadmap({ tr }: { tr: Translator }) {
+export default function Roadmap({ tr, locale }: { tr: Translator; locale: string }) {
   const { t } = tr;
   return (
     <section className="wrap" id="roadmap">
@@ -45,13 +45,17 @@ export default function Roadmap({ tr }: { tr: Translator }) {
               <span className="rm-icon">
                 {svg(<><path d="M4 16a8 8 0 1 1 16 0" /><path d="M12 16l4-5" /><circle cx="12" cy="16" r="1.4" /></>)}
               </span>
-              <Status status="progress" label={t("roadmap.status.progress")} />
+              <Status status="available" label={t("roadmap.status.available")} />
             </div>
             <h3>{t("roadmap.load.t")}</h3>
             <p>{t("roadmap.load.d")}</p>
             <ul className="rm-list">
               {LOAD_POINTS.map((b) => <li key={b}>{t(`roadmap.load.${b}`)}</li>)}
             </ul>
+            <div className="rm-links">
+              <a className="btn btn-lens" href="#stress-test">{t("roadmap.load.try")}</a>
+              <a className="btn btn-ghost" href={`/${locale}/docs/stress-testing`}>{t("roadmap.load.guide")}</a>
+            </div>
           </div>
           <LoadChart
             users={t("roadmap.chart.users")}

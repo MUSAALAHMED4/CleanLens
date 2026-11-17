@@ -3,7 +3,7 @@
 CleanLens'te **14 kural** vardır. Her biri `.clean-code-tracker.json` içinde `rules.<ruleId>` altında yapılandırılır:
 
 ```json
-"maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 40 }
+"maxFunctionLines": { "enabled": true, "severity": "medium", "limit": 60 }
 ```
 
 | Alan | Tip | Anlamı |
@@ -17,20 +17,20 @@ CleanLens'te **14 kural** vardır. Her biri `.clean-code-tracker.json` içinde `
 
 | Kural kimliği | Başlık | Kategori | Varsayılan önem | Varsayılan sınır / seçenekler | JS/TS | Python |
 |---|---|---|---|---|:-:|:-:|
-| `maxFunctionLines` | Uzun fonksiyon | structure | medium | `limit` 40 | ✅ | ✅ |
-| `maxFileLines` | Büyük dosya | structure | medium | `limit` 400 (Django 500) | ✅ | ✅ |
-| `maxParameters` | Çok fazla parametre | structure | medium | `limit` 5 | ✅ | ✅ |
-| `maxComplexity` | Yüksek karmaşıklık | structure | high | `limit` 10 | ✅ | ≈ |
-| `maxNestingDepth` | Derin iç içelik | structure | high | `limit` 4 | ✅ | ≈ |
-| `detectDuplicateCode` | Yinelenen kod | duplication | medium | `options.minLines` 6 | ✅ | ✅ |
+| `maxFunctionLines` | Uzun fonksiyon | structure | medium | `limit` 60 | ✅ | ✅ |
+| `maxFileLines` | Büyük dosya | structure | medium | `limit` 700 (Django 900) | ✅ | ✅ |
+| `maxParameters` | Çok fazla parametre | structure | medium | `limit` 6 | ✅ | ✅ |
+| `maxComplexity` | Yüksek karmaşıklık | structure | high | `limit` 15 | ✅ | ≈ |
+| `maxNestingDepth` | Derin iç içelik | structure | high | `limit` 5 | ✅ | ≈ |
+| `detectDuplicateCode` | Yinelenen kod | duplication | medium | `options.minLines` 10 | ✅ | ✅ |
 | `detectUnusedCode` | Kullanılmayan kod | hygiene | low | — | ✅ | yalnızca import'lar |
 | `requireClearVariableNames` | Belirsiz isim | hygiene | low | — | ✅ | ✅ |
 | `requireErrorHandling` | Eksik hata yönetimi | hygiene | medium | — | `await` | riskli çağrılar |
 | `forbidEmptyCatchBlocks` | Boş catch bloğu | hygiene | high | — | ✅ | ✅ |
 | `forbidHardcodedSecrets` | Koda gömülü gizli bilgi | hygiene | critical | — | ✅ | ✅ |
 | `forbidDebugStatements` | Hata ayıklama ifadesi | hygiene | low | — | ✅ | ✅ |
-| `requireSingleResponsibility` | Birden fazla sorumluluk | structure | medium | `options.maxMethods` 10 | ✅ | ✅ |
-| `requireDocumentationForComplexCode` | Belgesiz karmaşık kod | structure | low | `options.complexityThreshold` 15 | ✅ | ✅ |
+| `requireSingleResponsibility` | Birden fazla sorumluluk | structure | medium | `options.maxMethods` 20 | ✅ | ✅ |
+| `requireDocumentationForComplexCode` | Belgesiz karmaşık kod | structure | low | `options.complexityThreshold` 20 | ✅ | ✅ |
 
 ≈ = yaklaşık (sezgisel, aşağıya bakın).
 
@@ -91,7 +91,7 @@ Bu bir sezgidir. Aşağıdaki yanlış pozitif notlarına bakın.
 
 ### `detectDuplicateCode` — Yinelenen kod
 
-- En az `options.minLines` anlamlı satırdan oluşan (varsayılan 6, en az 3) ve boşluk normalleştirmesinden sonra daha önce görülmüş bir blokla aynı olan bir bloğu **raporlar**.
+- En az `options.minLines` anlamlı satırdan oluşan (varsayılan 10, en az 3) ve boşluk normalleştirmesinden sonra daha önce görülmüş bir blokla aynı olan bir bloğu **raporlar**.
 - 12 karakterden kısa satırlar, yalnızca parantez içeren satırlar, yorumlar ve import/export satırları yok sayılır; böylece şablon kod bu kuralı tetiklemez.
 - Yinelenen blok başına bir ihlal; mesaj orijinalin nerede olduğunu söyler.
 - HEAD taraması dosyalar arası kopyaları, commit yürüyüşü dosya içi kopyaları tespit eder. Bkz. [05 — Analizörler](05-analyzers.md#duplicatecodets--duplicate-blocks).
@@ -142,7 +142,7 @@ Bu bir sezgidir. Aşağıdaki yanlış pozitif notlarına bakın.
 | `requireErrorHandling` | Bir çatı veya çağıran tarafından yönetilen hatalar | `low` seviyesine düşürün veya kapatın |
 | `requireSingleResponsibility` | Büyük ama tutarlı sınıflar (örn. bir Django `ModelAdmin`, bir React sınıf bileşeni) | `maxMethods` değerini yükseltin |
 | `requireDocumentationForComplexCode` | `//` yorumlarıyla belgeleyen ekipler | `complexityThreshold` değerini yükseltin veya kapatın |
-| `maxNestingDepth` (Python) | Metotlar 2. derinlikten başlar | Python için `limit` değerini 5–6'ya çıkarın |
+| `maxNestingDepth` (Python) | Metotlar 2. derinlikten başlar | Çok iç içe Python kodu için `limit` değerini 6'ya çıkarın |
 | `forbidDebugStatements` | `print`/`console.log`'un çıktının kendisi olduğu CLI'lar ve betikler | Betik klasörlerini hariç tutun veya kapatın |
 | `detectUnusedCode` | Yalnızca yeniden dışa aktarma veya dize araması ile kullanılan adlar | `_` öneki ekleyin veya `low` seviyesine düşürün |
 | `forbidHardcodedSecrets` | Sahte token içeren test verileri | Test verisi klasörünü hariç tutun |

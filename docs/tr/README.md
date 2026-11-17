@@ -34,6 +34,7 @@ Bu klasör CleanLens'in eksiksiz teknik dokümantasyonudur: VS Code eklentisi, `
 | 12 | [VS Code eklentisi](12-vscode-extension.md) | Komutlar, kenar çubuğu görünümleri, pano, satır içi tanılar |
 | 13 | [CLI](13-cli.md) | Her bayrak, çıktı biçimleri, çıkış kodları, CI ve pre-commit entegrasyonu |
 | 14 | [Rapor şeması](14-report-schema.md) | `--json` ile üretilen JSON `ProjectReport`, alan alan |
+| 18 | [**Yük testi**](18-stress-testing.md) | **Performance görünümü: herhangi bir siteye veya API'ye yük testi yapın, kaç kullanıcıyı kaldırdığını ve nerede çöktüğünü bulun** |
 
 ## Katkı ve proje
 

@@ -1,0 +1,28 @@
+# Template: how "./stress server" runs YOUR project in Docker with your server's specs.
+# Copy this folder to servers/projects/<your-project>/ and edit every value below.
+# Example values are for a Django app served by gunicorn; any web server works.
+name: example
+context: ~/path/to/your-project/backend         # build context (the folder with the app's code)
+dockerfile: Dockerfile                          # next to this file (with its .dockerignore)
+port: 8000                                      # the port inside the container
+api_path: /api                                  # appended to the server URL for the tests
+health: /                                       # any answer < 500 = up
+command: >-
+  gunicorn myproject.wsgi:application --bind 0.0.0.0:8000
+  --workers {workers} --worker-class gthread --threads {threads} --timeout 120
+env:
+  DJANGO_SETTINGS_MODULE: myproject.settings
+  MEDIA_ROOT: /data/media                       # a Docker volume, deleted with the server
+setup:                                          # run once before the server starts
+  - python manage.py migrate --noinput
+manage: python manage.py                        # ./stress server manage example <command>
+sqlite:                                         # --db sqlite: a copy of your local database
+  source: ~/path/to/your-project/db.sqlite3
+  path: /db.sqlite3                             # where the app's settings look for it
+postgres:                                       # --db postgres: its own PostgreSQL container
+  image: postgres:16
+  env:                                          # how the app finds it (read these in your settings)
+    STRESS_DB_HOST: "{db_host}"
+    STRESS_DB_NAME: app
+    STRESS_DB_USER: app
+    STRESS_DB_PASSWORD: app

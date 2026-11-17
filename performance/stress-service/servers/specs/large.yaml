@@ -1,0 +1,8 @@
+# سيرفر كبير (أقصى ما يتسع له Docker على هذا الجهاز)
+cpus: 4            # أنوية المعالج للتطبيق
+memory: 6g          # ذاكرة التطبيق
+workers: 6         # عمّال gunicorn
+threads: 4         # خيوط لكل عامل
+db: postgres             # sqlite أو postgres
+db_cpus: 2        # أنوية قاعدة البيانات (postgres)
+db_memory: 2g      # ذاكرة قاعدة البيانات (postgres)

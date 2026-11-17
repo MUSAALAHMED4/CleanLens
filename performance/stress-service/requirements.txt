@@ -1,0 +1,5 @@
+aiohttp>=3.9
+openpyxl>=3.1
+# Only for the "page" scenario (opens the page in a headless Chrome):
+playwright>=1.40
+pyyaml>=6.0

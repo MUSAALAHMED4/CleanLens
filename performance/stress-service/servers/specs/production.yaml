@@ -1,0 +1,9 @@
+# مواصفات سيرفر الإنتاج — املأها من السيرفر الحقيقي.
+# أسهل طريقة: شغّل على السيرفر  servers/detect-specs.sh  وانسخ ما يطبعه إلى هنا.
+cpus: 2             # nproc
+memory: 4g          # free -h  (الذاكرة المتاحة للتطبيق)
+workers: 5          # عدد عمّال سيرفر التطبيق في الإنتاج (مثل --workers في gunicorn)
+threads: 4          # --threads 4
+db: postgres
+db_cpus: 2
+db_memory: 2g

@@ -13,6 +13,10 @@ import { CONFIG_FILENAME, LOCAL_CONFIG_FILENAME } from "./configuration/types";
 import { analyzeRepository, AnalysisError } from "./core/analyzeRepository";
 import { DashboardPanel } from "./views/dashboardPanel";
 import { DiagnosticsManager } from "./views/diagnostics";
+import { StressService } from "./performance/stressService";
+import { PerformancePanel } from "./performance/performancePanel";
+import { PerformanceProvider } from "./performance/performanceTree";
+import { addStressProject } from "./performance/stressProjects";
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -40,7 +44,53 @@ export function activate(context: vscode.ExtensionContext): void {
 
   store.onDidChange(() => DashboardPanel.update(store.report));
 
+  setUpPerformance(context);
+
   setUpLiveDiagnostics(context, diagnostics);
+}
+
+/** «الأداء» / Performance: the bundled stress-service, run from the sidebar and a webview panel. */
+function setUpPerformance(context: vscode.ExtensionContext): void {
+  const service = new StressService(context);
+  const tree = new PerformanceProvider(service);
+  const openPanel = (): Promise<void> =>
+    PerformancePanel.show(service).catch((err: Error) => {
+      vscode.window.showErrorMessage(`CleanLens Performance: ${err.message}`);
+    });
+
+  context.subscriptions.push(
+    service,
+    tree,
+    vscode.window.registerTreeDataProvider("cleanlens.performance", tree),
+    vscode.commands.registerCommand("cleanlens.openPerformance", openPanel),
+    vscode.commands.registerCommand("cleanlens.openPerformanceInBrowser", async () => {
+      try {
+        const url = await service.ensureStarted();
+        await vscode.env.openExternal(await vscode.env.asExternalUri(vscode.Uri.parse(url)));
+      } catch (err) {
+        vscode.window.showErrorMessage(`CleanLens Performance: ${(err as Error).message}`);
+      }
+    }),
+    vscode.commands.registerCommand("cleanlens.stopPerformance", () => service.stop()),
+    vscode.commands.registerCommand("cleanlens.addStressProject", async () => {
+      try {
+        const name = await addStressProject(service);
+        if (name) PerformancePanel.projectsChanged();
+        return name;
+      } catch (err) {
+        vscode.window.showErrorMessage(`CleanLens Performance: ${(err as Error).message}`);
+        return undefined;
+      }
+    }),
+    vscode.commands.registerCommand("cleanlens.showPerformanceLog", () => service.showOutput()),
+    vscode.commands.registerCommand("cleanlens.refreshPerformance", () => tree.refresh()),
+    vscode.commands.registerCommand("cleanlens.openPerformanceReport", (file: string) =>
+      vscode.env.openExternal(vscode.Uri.file(file))
+    ),
+    vscode.commands.registerCommand("cleanlens.openPerformanceReportsFolder", () =>
+      vscode.env.openExternal(vscode.Uri.file(service.reportsDir))
+    )
+  );
 }
 
 /** Wires editor events to the file-scoped diagnostics feed. */

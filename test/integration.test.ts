@@ -68,10 +68,11 @@ function run(dir: string, extra: Record<string, unknown> = {}): Promise<ProjectR
 const AYA = { name: "Aya", email: "aya@example.com" };
 const BILAL = { name: "Bilal", email: "bilal@example.com" };
 
+// Seven parameters: one over the default maxParameters (6), plus a console.log.
 const BAD_FN =
-  "export function handle(a, b, c, d, e, f) {\n" +
+  "export function handle(a, b, c, d, e, f, g) {\n" +
   "  console.log(a);\n" +
-  "  return a + b + c + d + e + f;\n" +
+  "  return a + b + c + d + e + f + g;\n" +
   "}\n";
 
 test("a pre-existing violation is not charged to a later editor of the file", async () => {

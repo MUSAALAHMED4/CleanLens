@@ -1,0 +1,8 @@
+# سيرفر متوسط
+cpus: 2            # أنوية المعالج للتطبيق
+memory: 4g          # ذاكرة التطبيق
+workers: 4         # عمّال gunicorn
+threads: 4         # خيوط لكل عامل
+db: postgres             # sqlite أو postgres
+db_cpus: 1        # أنوية قاعدة البيانات (postgres)
+db_memory: 2g      # ذاكرة قاعدة البيانات (postgres)

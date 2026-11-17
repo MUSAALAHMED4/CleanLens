@@ -11,7 +11,7 @@ Eklenti, ortak motorun etrafındaki `vscode`'a özgü katmandır. Kod: [src/exte
 Etkinleştirildiğinde:
 
 1. `ReportStore` (son raporu bellekte tutar) ve `DiagnosticsManager` nesnelerini oluşturur;
-2. üç kenar çubuğu görünümünü ve dört komutu kaydeder;
+2. dört kenar çubuğu görünümünü, dört analiz komutunu ve Performance komutlarını kaydeder;
 3. canlı tanıları başlatır: yapılandırmayı yükler, `.clean-code-tracker.json` / `.clean-code-tracker.local.json` değişikliklerini izler ve editör olaylarını dinler.
 
 Raporlar **yalnızca bellekte** tutulur. VS Code'u kapatmak onları siler; diskteki commit başına önbellek bir sonraki çalıştırmayı hızlı yapar.
@@ -38,7 +38,7 @@ Raporlar **yalnızca bellekte** tutulur. VS Code'u kapatmak onları siler; diskt
 
 ## Kenar çubuğu görünümleri
 
-Etkinlik çubuğundaki **CleanLens** simgesi üç görünüm açar ([treeProviders.ts](../../src/views/treeProviders.ts)):
+Etkinlik çubuğundaki **CleanLens** simgesi dört görünüm açar ([treeProviders.ts](../../src/views/treeProviders.ts)):
 
 ### Dashboard
 
@@ -58,6 +58,10 @@ Her geliştirici için bir düğüm:
 
 Rapordaki her ihlal (1.000'e kadar), önem derecesine göre sıralı, `[severity] Rule title — path:line` biçiminde. İpucu mesajı gösterir; tıklamak konumu açar.
 
+### Performance
+
+Paketle gelen yük testi aracını çalıştırır: **Run a stress test** test sayfasını bir panelde açar, bir durum satırı test servisinin çalışıp çalışmadığını gösterir (durdurma simgesiyle) ve **Reports** geçmiş testleri güvenli sınırlarıyla listeler. Tam kılavuz: [Yük testi](18-stress-testing.md).
+
 ## Pano paneli
 
 Bir webview ([dashboardPanel.ts](../../src/views/dashboardPanel.ts), [dashboardHtml.ts](../../src/views/dashboardHtml.ts)).
@@ -70,6 +74,7 @@ Bir webview ([dashboardPanel.ts](../../src/views/dashboardPanel.ts), [dashboardH
 - **İhlal tablosu:** önem, kural, durum/güven, "ekleyen", konum.
   - Bir **arama kutusu** dosya, kural ve geliştirici adına göre filtreler.
   - **Önem onay kutuları** önem derecesine göre filtreler.
+  - **Export to Excel**, arama ve önem filtrelerinin eşleştiği tüm ihlalleri (yalnızca ekrandaki sayfayı değil, tüm sayfaları) bir `.xlsx` dosyasına kaydeder: önem, kural, kategori, durum, güven, ekleyen, dosya, satır, sembol, mesaj, commit ve tarih; sabit başlık satırı ve sütun filtreleriyle.
   - **Sayfalama:** sayfa başına 10 satır.
   - Bir konuma tıklamak dosyayı o satırda açar.
 - **Re-run analysis** düğmesi.
@@ -122,6 +127,7 @@ Ayar: `cleanlens.liveDiagnostics` (varsayılan `true`). Eski `cleanCodeTracker.l
 | Son rapor | Yalnızca bellek |
 | Commit başına önbellek | `context.globalStorageUri` → `commits-<hash>.json` |
 | Yapılandırma | Depoda `.clean-code-tracker.json` (yalnızca onayınızla yazılır) |
+| Yük testleri (Python ortamı, raporlar) | `context.globalStorageUri` → `stress-service/` |
 
 ## Eklentide hata ayıklama
 

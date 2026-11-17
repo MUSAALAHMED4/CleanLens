@@ -104,7 +104,7 @@ Bu, Python analizörünü hızlı ve bağımlılıksız yapar, ancak JS analizö
 ## duplicateCode.ts — yinelenen bloklar
 
 1. Her satırı **normalleştir**: kırp ve boşlukları daralt. Şu satırları at: 12 karakterden kısa olanlar, yalnızca parantez/noktalama olanlar, yorumlar (`//`, `#`, `*`) veya `import` / `from` / `export` satırları.
-2. Her dosya üzerinde, tutulan `minLines` satırlık bir pencere kaydır (seçenek, varsayılan **6**, en az 3). Satırları `3 × minLines` orijinal satırdan fazlasına yayılmış (yeterince bitişik olmayan) pencere atlanır.
+2. Her dosya üzerinde, tutulan `minLines` satırlık bir pencere kaydır (seçenek, varsayılan **10**, en az 3). Satırları `3 × minLines` orijinal satırdan fazlasına yayılmış (yeterince bitişik olmayan) pencere atlanır.
 3. Bir pencerenin metni ilk kez görüldüğünde kaydedilir. **Tekrar** görüldüğünde (aynı dosyada veya başka bir dosyada) sonraki konum bir eşleşmedir.
 4. Çakışan veya bitişik eşleşmeler **yinelenen blok başına tek bir bulguda** birleştirilir. 40 satırlık bir kopya 35 değil, tek bir ihlaldir.
 

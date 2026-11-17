@@ -29,7 +29,7 @@ Bu kılavuz **CleanLens'i ekibinizin ihtiyaçlarına göre nasıl ayarlayacağı
 | Node, TypeScript, düz JS | `javascript` | Temel kurallar ve hariç tutmalar |
 | React / Next.js ön yüzü | `react` | Ayrıca stories, `__tests__`, `*.test.*`, `*.spec.*` atlanır |
 | Python kütüphanesi veya servisi | `python` | Ayrıca önbellekler, `tests/`, `test_*.py`, `conftest.py` atlanır |
-| Django | `django` | Python hariç tutmaları + migration'lar ve `manage.py`; `maxFileLines` 500 |
+| Django | `django` | Python hariç tutmaları + migration'lar ve `manage.py`; `maxFileLines` 900 |
 | Monorepo (örn. Django + React) | `django` veya `python`, ardından React hariç tutmalarını elle ekleyin | Tek bir yapılandırma tüm depoyu kapsar |
 
 Ardından oluşturulan `.clean-code-tracker.json` dosyasını düzenleyin. Ön ayar yalnızca dosyayı oluşturmak için kullanılır; sonraki değişiklikler size aittir.
@@ -54,14 +54,14 @@ Pratik kural: **Bir kural sağlam saydığınız kodda tetikleniyorsa `limit` de
 
 | Kural | Gevşek | Varsayılan | Katı |
 |---|---|---|---|
-| `maxFunctionLines.limit` | 80 | 40 | 25 |
-| `maxFileLines.limit` | 800 | 400 | 250 |
-| `maxParameters.limit` | 7 | 5 | 3 |
-| `maxComplexity.limit` | 15 | 10 | 7 |
-| `maxNestingDepth.limit` | 6 | 4 | 3 |
-| `detectDuplicateCode.options.minLines` | 10 | 6 | 4 |
-| `requireSingleResponsibility.options.maxMethods` | 20 | 10 | 7 |
-| `requireDocumentationForComplexCode.options.complexityThreshold` | 25 | 15 | 10 |
+| `maxFunctionLines.limit` | 100 | 60 | 40 |
+| `maxFileLines.limit` | 1200 | 700 | 400 |
+| `maxParameters.limit` | 8 | 6 | 5 |
+| `maxComplexity.limit` | 20 | 15 | 10 |
+| `maxNestingDepth.limit` | 7 | 5 | 4 |
+| `detectDuplicateCode.options.minLines` | 15 | 10 | 6 |
+| `requireSingleResponsibility.options.maxMethods` | 30 | 20 | 10 |
+| `requireDocumentationForComplexCode.options.complexityThreshold` | 30 | 20 | 15 |
 
 `requireSingleResponsibility` kuralının **1.5 × `maxFunctionLines.limit`** ve **1.5 × `maxComplexity.limit`** değerlerini aşan fonksiyonlarda da tetiklendiğini unutmayın; bu iki sınırı değiştirmek onu da etkiler.
 
@@ -74,9 +74,9 @@ Gürültünün çoğu birkaç sezgisel kuraldan gelir. Bunları sırayla deneyin
    "requireErrorHandling": { "enabled": true, "severity": "low" }
    ```
 2. **`forbidDebugStatements`**: `print` / `console.log`'un asıl çıktı olduğu CLI araçları ve betikler için, kuralı tüm projede kapatmak yerine o klasörleri hariç tutun (3. bölüm).
-3. **`requireDocumentationForComplexCode`**: `complexityThreshold` değerini 20+ yapın veya ekibiniz normal yorumlarla belgeliyorsa kapatın.
+3. **`requireDocumentationForComplexCode`**: `complexityThreshold` değerini 25+ yapın veya ekibiniz normal yorumlarla belgeliyorsa kapatın.
 4. **`requireSingleResponsibility`**: büyük ama tutarlı sınıfları olan çatılar için (Django admin, sınıf bileşenleri, servis nesneleri) `maxMethods` değerini yükseltin.
-5. **Python `maxNestingDepth`**: Python derinliği `class` ve `def` düzeylerini sayar; bu yüzden bir metot gövdesi zaten 2. derinlikten başlar. Python ağırlıklı depolar için `limit: 5` veya `6` kullanın.
+5. **Python `maxNestingDepth`**: Python derinliği `class` ve `def` düzeylerini sayar; bu yüzden bir metot gövdesi zaten 2. derinlikten başlar. Python ağırlıklı depolar için varsayılan `5` çoğunlukla yeterlidir; çok iç içe kod için `6` kullanın.
 
 ### Sizin için önemli olanı vurgulamak
 
@@ -305,7 +305,7 @@ Ekibinizi etkilemeden denemek için `.clean-code-tracker.local.json` oluşturun:
 
 ```json
 {
-  "rules": { "maxFunctionLines": { "limit": 60 } },
+  "rules": { "maxFunctionLines": { "limit": 80 } },
   "exclude": ["sandbox/**"]
 }
 ```
@@ -325,9 +325,9 @@ Daha gevşek yapı sınırları, gerçek hatalara ve gizli bilgilere odak.
 ```json
 {
   "rules": {
-    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 60 },
-    "maxFileLines": { "enabled": true, "severity": "low", "limit": 600 },
-    "maxComplexity": { "enabled": true, "severity": "medium", "limit": 12 },
+    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 90 },
+    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1000 },
+    "maxComplexity": { "enabled": true, "severity": "medium", "limit": 20 },
     "requireDocumentationForComplexCode": { "enabled": false, "severity": "low" },
     "requireErrorHandling": { "enabled": true, "severity": "low" }
   },
@@ -374,9 +374,9 @@ Yalnızca yeni işi yazın, eski borcu görünür ama puansız tutun, zamanla s�
 ```json
 {
   "rules": {
-    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1000 },
-    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 80 },
-    "detectDuplicateCode": { "enabled": true, "severity": "low", "options": { "minLines": 10 } }
+    "maxFileLines": { "enabled": true, "severity": "low", "limit": 1500 },
+    "maxFunctionLines": { "enabled": true, "severity": "low", "limit": 100 },
+    "detectDuplicateCode": { "enabled": true, "severity": "low", "options": { "minLines": 15 } }
   },
   "analysis": { "since": "2026-09-01" }
 }
@@ -389,9 +389,9 @@ Yalnızca yeni işi yazın, eski borcu görünür ama puansız tutun, zamanla s�
 ```json
 {
   "rules": {
-    "maxNestingDepth": { "enabled": true, "severity": "high", "limit": 5 },
-    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 15 } },
-    "maxFileLines": { "enabled": true, "severity": "medium", "limit": 500 }
+    "maxNestingDepth": { "enabled": true, "severity": "high", "limit": 6 },
+    "requireSingleResponsibility": { "enabled": true, "severity": "medium", "options": { "maxMethods": 30 } },
+    "maxFileLines": { "enabled": true, "severity": "medium", "limit": 1000 }
   }
 }
 ```
