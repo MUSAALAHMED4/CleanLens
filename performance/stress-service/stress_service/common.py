@@ -249,6 +249,69 @@ def summarize(n, concurrency, wall, stats, key_order=None, sustained=None):
     }
 
 
+AUTH_STATUSES = {"401", "403"}
+NO_ANSWER = {"timeout", "conn_error"}
+
+
+def status_counts(r):
+    out = Counter()
+    for s in r["detail"].values():
+        for code, n in s["status"].items():
+            out[str(code)] += n
+    return out
+
+
+def rejected_keys(r):
+    """Requests the server refused every time with 401 / 403: the login was not accepted."""
+    return [k for k, s in r["detail"].items()
+            if s["status"] and all(str(code) in AUTH_STATUSES for code in s["status"])]
+
+
+def login_rejected(r):
+    """A level whose failures are the server refusing the login, not the server giving way:
+    the load never reached the real work, so it says nothing about capacity."""
+    codes = status_counts(r)
+    total = sum(codes.values())
+    auth = sum(codes[c] for c in AUTH_STATUSES)
+    return bool(total) and r["success_rate"] < 50 and (auth / total >= 0.5 or bool(rejected_keys(r)))
+
+
+async def unsustained(make, args):
+    """Run ``make()`` as one short burst even when --duration is set (the check visit, the warm-up)."""
+    saved = getattr(args, "duration", None)
+    args.duration = None
+    try:
+        return await make()
+    finally:
+        args.duration = saved
+
+
+def check_visit(r, labels=None):
+    """Before any load: one small visit. Stop right away when the login is refused or the site does not
+    answer, instead of sending thousands of requests that measure nothing."""
+    labels = labels or {}
+    codes = status_counts(r)
+    total = sum(codes.values())
+    if not total:
+        return
+    refused = rejected_keys(r)
+    if r["ok"] == 0 and refused:
+        names = ", ".join(labels.get(k, k) for k in refused[:3])
+        code = next(c for c in ("401", "403") if codes[c])
+        print(f"\nABORT: auth {code} {names}", flush=True)
+        print("  The server refused the login (401 / 403) on the check visit, so no load was sent.\n"
+              "  The token or cookie is expired, incomplete, or not the one this site expects.\n"
+              "  Get a fresh one, or use the username and password login, and test again.", flush=True)
+        sys.exit(3)
+    if r["ok"] == 0 and sum(codes[c] for c in NO_ANSWER) == total:
+        print("\nABORT: unreachable", flush=True)
+        print("  The site did not answer the check visit (connection refused or timed out), so no load was sent.",
+              flush=True)
+        sys.exit(3)
+    print(f"  check visit: {r['ok']} of {r['ok'] + r['failed']} visits ok · status {dict(codes.most_common(4))}",
+          flush=True)
+
+
 def verdict(r):
     if r["success_rate"] >= 99 and r["flow_p95_ms"] < 2000:
         return "WARN" if (r.get("trend") or {}).get("degrading") else "PASS"
@@ -309,6 +372,11 @@ def analyze_capacity(results):
 
 def capacity_text(cap, results):
     lines = []
+    refused = next((r for r in results if login_rejected(r)), None)
+    if refused:
+        lines.append(f"⛔ Login refused: at {refused['users']:,} users the server answered 401 / 403. "
+                     "These failures are a rejected token or cookie, not the server giving way; "
+                     "its capacity was not measured.")
     lowest = results[0]["users"] if results else 0
     if cap["max_stable_users"]:
         lines.append(f"✅ Max stable load: {cap['max_stable_users']:,} concurrent users "
@@ -360,7 +428,12 @@ def readiness(results, target, sustained_s=None):
     best = passed[-1]["users"] if passed else None
     out["max_healthy_users"] = best
     out["headroom"] = round(best / target, 2) if best else 0
-    if failed_below:
+    refused = next((r for r in results if login_rejected(r)), None)
+    if refused:
+        out["status"], out["tested_users"] = "auth", refused["users"]
+        out["reasons"].append(f"at {refused['users']:,} users the server refused the login (401 / 403): "
+                              "the load never reached the site's real work, so its capacity was not measured")
+    elif failed_below:
         out["status"], out["tested_users"] = "not_ready", failed_below["users"]
         out["reasons"].append(f"it already failed at {failed_below['users']:,} users, below the expected {target:,}")
     elif at is None:
@@ -572,6 +645,7 @@ def _capacity_box(cap):
 
 
 READY_TEXT = {
+    "auth": ("Not measured: the login was refused", "bad"),
     "ready": ("Ready to publish", "ok"),
     "ready_tight": ("Ready, with little headroom", "warn"),
     "risky": ("Risky: works, but slows down or fails", "warn"),
@@ -664,7 +738,17 @@ async def run_levels(run, levels, args):
         return results
     if target:
         levels = sorted(set(levels) | {target})
-    return [await run(n) for n in levels]
+    results = []
+    for i, n in enumerate(levels):
+        r = await run(n)
+        results.append(r)
+        rest = levels[i + 1:]
+        if verdict(r) == "FAIL" and rest and not getattr(args, "keep_going", False):
+            why = "the login was refused" if login_rejected(r) else "the site failed"
+            print(f"\nSTOPPED at {n} users: {why}; skipped {', '.join(f'{x:,}' for x in rest)} "
+                  "(--keep-going runs them anyway)", flush=True)
+            break
+    return results
 
 
 async def sustain(n, sem, args, visit, stats):

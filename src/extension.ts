@@ -17,6 +17,7 @@ import { StressService } from "./performance/stressService";
 import { PerformancePanel } from "./performance/performancePanel";
 import { PerformanceProvider } from "./performance/performanceTree";
 import { addStressProject } from "./performance/stressProjects";
+import { StressAlerts } from "./performance/stressAlerts";
 import { uiLang, withUiParams } from "./performance/l10n";
 
 function workspaceRoot(): string | undefined {
@@ -62,6 +63,8 @@ function setUpPerformance(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     service,
     tree,
+    // a notification with the reason whenever a test ends, even with the panel closed
+    new StressAlerts(service, openPanel),
     vscode.window.registerTreeDataProvider("cleanlens.performance", tree),
     vscode.commands.registerCommand("cleanlens.openPerformance", openPanel),
     vscode.commands.registerCommand("cleanlens.openPerformanceInBrowser", async () => {

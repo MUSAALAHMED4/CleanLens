@@ -89,6 +89,20 @@ need the medium one?" by running the same test on both.
 - The first run builds the project's image, which takes a few minutes. The
   report records the specs and the server's peak CPU and memory.
 
+## Before the load: the check visit
+
+Every test starts with one small visit, before any load is sent.
+
+- If the server refuses the login (**401 / 403**: an expired, incomplete or wrong
+  token or cookie), the test **stops right away** and says so. A test that only
+  gets refusals measures nothing: refusing a request is cheap for the server, so
+  the site would look untouched.
+- If the site does not answer at all, the test stops too.
+- When a level fails, the higher levels are **skipped** (the site has already
+  given way). Add `--keep-going` on the command line to run them anyway.
+- If the login starts being refused in the middle of a test (a token that expires),
+  the verdict is **Not measured: the login was refused**, never "Not ready".
+
 ## Deciding whether to publish
 
 Step 05 on the test page (**Ready to publish?**) turns the result into a go /

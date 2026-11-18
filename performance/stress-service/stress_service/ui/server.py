@@ -48,6 +48,8 @@ STEP = re.compile(r"▶ ([١-٥0-9])/([١-٥0-9]) (.+)")
 ERR = re.compile(r"^\s+! (\d+) × (.+)$")
 REPORT = re.compile(r"(?:Arabic|التقرير العربي):\s*(\S+_ar\.html)")
 BROKE = re.compile(r"⛔ broke at (\d+)s .*cause (\S+)")
+ABORT = re.compile(r"ABORT: (auth|unreachable)(?: (\d{3}) (.+))?")
+STOPPED = re.compile(r"STOPPED at (\d+) users: (the login was refused|the site failed)")
 READY = re.compile(r"READINESS: (\w+) target=(\d+) tested=(\d+) healthy=(\d+) confidence=(\w+)")
 TREND = re.compile(r"over time: start p95 ([\d.]+) ms \(([\d.]+)% ok\) → end p95 ([\d.]+) ms \(([\d.]+)% ok\)(\s+\[degrading\])?")
 
@@ -61,6 +63,7 @@ class Job:
         self.status, self.step, self.level, self.phase = "running", None, None, "ramp"
         self.report, self.returncode, self.proc = None, None, None
         self.readiness = None
+        self.abort, self.stopped = None, None
         self.started, self.ended = time.time(), None
 
     def feed(self, line):
@@ -84,6 +87,10 @@ class Job:
             a, ar, b, br, deg = m.groups()
             self.rows[-1]["trend"] = {"start_p95": float(a) / 1000, "start_rate": float(ar),
                                       "end_p95": float(b) / 1000, "end_rate": float(br), "degrading": bool(deg)}
+        if m := ABORT.search(line):
+            self.abort = {"why": m.group(1), "code": m.group(2) or "", "what": (m.group(3) or "").strip()}
+        if m := STOPPED.search(line):
+            self.stopped = {"at": int(m.group(1)), "auth": m.group(2).startswith("the login")}
         if m := READY.search(line):
             status, target, tested, healthy, confidence = m.groups()
             self.readiness = {"status": status, "target": int(target), "tested": int(tested),
@@ -97,7 +104,7 @@ class Job:
     def view(self, since):
         return {"id": self.id, "kind": self.kind, "title": self.title, "status": self.status,
                 "step": self.step, "level": self.level, "phase": self.phase, "rows": self.rows,
-                "report": self.report, "returncode": self.returncode, "readiness": self.readiness, "started": self.started,
+                "report": self.report, "returncode": self.returncode, "readiness": self.readiness, "abort": self.abort, "stopped": self.stopped, "started": self.started,
                 "ended": self.ended, "command": " ".join(_quote(c) for c in self.cmd),
                 "lines": self.lines[since:], "next": len(self.lines)}
 

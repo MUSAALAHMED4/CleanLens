@@ -4,6 +4,30 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-11-18
+
+### Added
+
+- **An alert when a stress test ends, with the reason it stopped**: a refused login
+  (with the status and the request), a site that does not answer, the level where
+  the site failed, a login refused mid-test, or an error; a normal end gives the
+  verdict. In VS Code it is a notification with "Show the test" and "Open the
+  report", and it comes even with the panel hidden or closed. On the page it is a
+  banner at the bottom, on any tab, and the browser tab's title is flagged.
+
+### Fixed
+
+- **A refused login no longer passes for a load test.** Every test starts with one
+  check visit; if the server answers 401 / 403 (an expired or wrong token or
+  cookie), or does not answer at all, the test stops before sending any load and
+  the page says why. Before, it kept sending thousands of refused requests for
+  minutes and reported "Not ready to publish", although the site was never loaded.
+- **The test stops at the first failed level** and skips the higher ones
+  (`--keep-going` runs them anyway); the page says where it stopped.
+- A login that starts being refused mid-test gives the verdict "Not measured: the
+  login was refused", in the page and in both reports.
+- The page test's warm-up visit no longer runs for the whole sustained duration.
+
 ## [0.3.4] - 2026-11-18
 
 ### Added

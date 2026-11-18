@@ -91,6 +91,19 @@ mı gerekir?" sorusunu aynı testi ikisinde çalıştırarak yanıtlarsınız.
 - İlk çalıştırma projenin imajını derler ve birkaç dakika sürer. Rapor,
   özellikleri ve sunucunun en yüksek CPU ve bellek kullanımını kaydeder.
 
+## Yükten önce: kontrol ziyareti
+
+Her test, herhangi bir yük gönderilmeden önce tek bir küçük ziyaretle başlar.
+
+- Sunucu girişi reddederse (**401 / 403**: süresi dolmuş, eksik veya yanlış token ya
+  da çerez), test **hemen durur** ve bunu söyler. Yalnızca ret alan bir test hiçbir
+  şey ölçmez: bir isteği reddetmek sunucu için ucuzdur, site etkilenmemiş görünür.
+- Site hiç yanıt vermezse test yine durur.
+- Bir seviye başarısız olduğunda üst seviyeler **atlanır** (site zaten çökmüştür).
+  Yine de çalıştırmak için komut satırında `--keep-going` ekleyin.
+- Giriş testin ortasında reddedilmeye başlarsa (süresi dolan token), karar
+  **Ölçülmedi: giriş reddedildi** olur, asla "Hazır değil" değil.
+
 ## Yayın kararı
 
 Test sayfasındaki 05. adım (**Yayına hazır mı?**) sonucu yayınla / yayınlama

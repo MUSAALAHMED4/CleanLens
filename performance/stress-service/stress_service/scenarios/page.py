@@ -41,6 +41,8 @@ from ..common import (
     print_level,
     print_summary,
     run_levels,
+    check_visit,
+    unsustained,
     sustain,
     add_readiness,
     summarize,
@@ -295,6 +297,8 @@ def main():
     ap.add_argument("--duration", type=float,
                     help="Keep every level's users busy for N seconds, each one reloading the page "
                          "(sustained load). Default: one page view per user (a burst).")
+    ap.add_argument("--keep-going", action="store_true",
+                    help="Run every level even after one fails (default: stop at the first failed level).")
     ap.add_argument("--target-users", type=int,
                     help="Expected peak of concurrent users: always tested, and the report says whether "
                          "the site is ready to publish for it.")
@@ -395,7 +399,9 @@ def main():
             continue
         print(f"\n■ {sc['page']}  ({len(sc['requests'])} requests per page view)")
         # One unmeasured page view per worker slot, so cold workers don't skew level 1.
-        asyncio.run(run_level(min(10, levels[0]), sc["requests"], api, args, replay_headers))
+        warm = asyncio.run(unsustained(lambda: run_level(min(10, levels[0]), sc["requests"], api, args,
+                                                         replay_headers), args))
+        check_visit(warm)
 
         async def run(n, requests=sc["requests"]):
             print(f"\n▶ {n:,} users (concurrency {min(n, args.concurrency)})")

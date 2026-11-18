@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from .common import BREAK_ERROR_RATE, verdict
+from .common import BREAK_ERROR_RATE, login_rejected, verdict
 from .fa_icons import fa
 from .report_theme import icon_line, page, verdict_icon
 
@@ -73,6 +73,10 @@ def is_burst(name):
 def capacity_lines(cap, results, burst):
     unit = "إرسال متزامن" if burst else "مستخدم نشط"
     lines = []
+    refused = next((r for r in results if login_rejected(r)), None)
+    if refused:
+        lines.append(f"⛔ تسجيل الدخول مرفوض: عند <b>{n(refused['users'])} {unit}</b> ردّ السيرفر بـ 401 / 403. "
+                     "هذه الأخطاء سببها توكن أو كوكي مرفوض، لا انهيار السيرفر؛ لم تُقَس قدرته.")
     if cap["max_stable_users"]:
         lines.append(f"✅ أقصى حمل سليم: <b>{n(cap['max_stable_users'])} {unit}</b> (نجاح ≥ 99% وزمن p95 أقل من 2 ثانية).")
     elif cap["max_degraded_users"]:
@@ -127,6 +131,8 @@ def chart(tl, brk):
 
 
 READY_AR = {
+    "auth": ("لم يُقَس: السيرفر رفض تسجيل الدخول", "bad",
+             "ردّ السيرفر بـ 401 / 403: التوكن أو الكوكي مرفوض، فالضغط لم يصل إلى عمل الموقع الحقيقي ولم تُقَس قدرته."),
     "ready": ("جاهز للنشر", "ok", "تحمّل الموقع العدد المتوقع بهامش أمان مريح (1.5 ضعف أو أكثر)."),
     "ready_tight": ("جاهز، لكن بهامش صغير", "warn",
                     "تحمّل العدد المتوقع، لكن لم يُثبت أنه يتحمّل 1.5 ضعفه: أي زيادة في الزوار قد توقفه."),

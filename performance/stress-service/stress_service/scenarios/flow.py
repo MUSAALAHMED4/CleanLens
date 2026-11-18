@@ -51,6 +51,8 @@ from ..common import (
     print_level,
     print_summary,
     run_levels,
+    check_visit,
+    unsustained,
     sustain,
     add_readiness,
     summarize,
@@ -349,6 +351,8 @@ def add_common_args(ap):
     ap.add_argument("--duration", type=float,
                     help="Keep every level's users busy for N seconds, each one repeating its visit "
                          "(sustained load). Default: one visit per user (a burst).")
+    ap.add_argument("--keep-going", action="store_true",
+                    help="Run every level even after one fails (default: stop at the first failed level).")
     ap.add_argument("--target-users", type=int,
                     help="Expected peak of concurrent users: always tested, and the report says whether "
                          "the site is ready to publish for it.")
@@ -425,6 +429,12 @@ def run_flow(cfg, args, title="Stress test", default_name="flow"):
 
     started = datetime.now()
     stopped = None
+    if not flow.sync_step:
+        try:
+            batch, first = take(1)
+            check_visit(asyncio.run(unsustained(lambda: run_level(1, flow, batch, args, first), args)), flow.labels)
+        except BudgetReached:
+            pass
     try:
         results = asyncio.run(run_levels(run, levels, args))
     except BudgetReached as stop:
