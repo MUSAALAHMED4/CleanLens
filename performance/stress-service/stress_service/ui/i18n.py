@@ -94,6 +94,11 @@ MESSAGES = {
         "ar": "اكتب اسم المستخدم وكلمة المرور لتسجيل الدخول",
         "tr": "Giriş için kullanıcı adını ve parolayı girin",
     },
+    "bad_duration": {
+        "en": "Keep the load for 10 seconds to 60 minutes",
+        "ar": "مدة الضغط المستمر بين 10 ثوانٍ و60 دقيقة",
+        "tr": "Yük süresi 10 saniye ile 60 dakika arasında olmalı",
+    },
     "unknown_kind": {"en": "Unknown test type", "ar": "نوع فحص غير معروف", "tr": "Bilinmeyen test türü"},
     "expired": {
         "en": "This page has expired: reload it",

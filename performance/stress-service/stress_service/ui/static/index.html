@@ -6,6 +6,7 @@
 <meta name="google" content="notranslate">
 <title>CleanLens · Stress test</title>
 <link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/fa/fa.css">
 <style>
 /* ds-allow-hardcode: a standalone single-file page served by ./stress ui inside the CleanLens VS Code panel. It is built from the CleanLens landing page identity: the same colour tokens (light by default, dark on request), the lens accent, Alexandria / IBM Plex / JetBrains Mono (bundled under /fonts, Latin, Latin Extended and Arabic subsets), hairline rules and pill controls. Every colour is a token on :root; the remaining values are this page's own spacing and type scale. */
 
@@ -25,29 +26,35 @@
 :root{
   --ink:#F5F7FB; --panel:#FFFFFF; --panel-2:#EEF2F9; --line:#D6DCE8; --line-strong:#B9C2D6; --fg:#0E1526; --muted:#556081;
   --lens:#087A70; --lens-dim:#087A7014; --lens-soft:#E3F1EF; --lens-ring:#087A7040; --on-lens:#FFFFFF;
-  --ok:#2F7A1F; --ok-dim:#3B8A2514; --warn:#8A5A00; --warn-dim:#A86A0014; --bad:#B42318; --bad-dim:#C8283A12; --on-bad:#FFFFFF;
-  --well:#EEF2F9; --tint:#0E152608; --dock:#F5F7FBEB;
+  --ok:#2F7A1F; --ok-dim:#3B8A2514; --ok-soft:#E6F2E2; --warn:#8A5A00; --warn-dim:#A86A0014; --warn-soft:#F7EEDB; --bad:#B42318; --bad-dim:#C8283A12; --bad-soft:#FBE7E5; --on-bad:#FFFFFF;
+  --violet:#5B3FB8; --violet-soft:#EEE9FB; --amber:#8A5A00; --amber-soft:#FBF0DA;
+  --well:#EEF2F9; --tint:#0E152608; --top:#FFFFFFEB; --tab-on:#FFFFFF;
+  --hero-ink:#0E1526; --on-hero:#FFFFFF; --hero-muted:#B6C0DA; --hero-chip:#1B2640; --hero-lens:#6FE3D6;
+  --shadow:0 1px 2px #0E15260A,0 10px 30px #0E15260F; --shadow-sm:0 1px 2px #0E15260D;
   --f-display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;
   --f-body:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,"Segoe UI",Roboto,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --r-sm:8px; --r:12px; --r-lg:16px; --pill:999px;
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-xl:20px; --r-2xl:28px; --pill:999px;
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-10:40px; --s-12:48px; --s-16:64px; --s-24:96px;
-  --hair:1px; --ring:2px; --x-2:2px; --x-5:5px; --x-6:6px; --x-10:10px; --fs-body:15px; --ta-h:96px; --min-opt:220px; --min-field:200px; --min-note:200px; --dot:8px; --icon:20px; --ctl:36px; --rail:208px; --measure:1040px; --log-h:320px;
+  --hair:1px; --ring:2px; --x-2:2px; --x-5:5px; --x-6:6px; --x-10:10px; --fs-body:15px; --ta-h:96px; --min-opt:220px; --min-field:200px; --min-note:200px; --dot:8px; --icon:20px; --ctl:36px; --ctl-lg:44px; --mark:20px; --measure:1120px; --card:940px; --log-h:320px;
   --t-fast:.15s; --pulse:1.4s;
   color-scheme:light;
 }
 :root[data-theme="dark"]{
   --ink:#090D19; --panel:#111829; --panel-2:#161F36; --line:#26304D; --line-strong:#36436A; --fg:#E9EDF8; --muted:#939DBE;
   --lens:#6FE3D6; --lens-dim:#6FE3D61A; --lens-soft:#12302E; --lens-ring:#6FE3D640; --on-lens:#052523;
-  --ok:#A6E48F; --ok-dim:#A6E48F1A; --warn:#FFD166; --warn-dim:#FFD1661A; --bad:#FF6B7D; --bad-dim:#FF6B7D1A; --on-bad:#2A0A0F;
-  --well:#070B15; --tint:#FFFFFF08; --dock:#090D19EB;
+  --ok:#A6E48F; --ok-dim:#A6E48F1A; --ok-soft:#1A2B1A; --warn:#FFD166; --warn-dim:#FFD1661A; --warn-soft:#2E2614; --bad:#FF6B7D; --bad-dim:#FF6B7D1A; --bad-soft:#33141B; --on-bad:#2A0A0F;
+  --violet:#C3B2FF; --violet-soft:#241D3D; --amber:#FFD166; --amber-soft:#2E2614;
+  --well:#070B15; --tint:#FFFFFF08; --top:#111829EB; --tab-on:#26304D;
+  --hero-ink:#161F36; --on-hero:#E9EDF8; --hero-muted:#A5AFCD; --hero-chip:#222D4C; --hero-lens:#6FE3D6;
+  --shadow:none; --shadow-sm:none;
   color-scheme:dark;
 }
 :root[lang="ar"]{--f-body:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,"Segoe UI",Tahoma,sans-serif}
 
 /* base: the phone layout; wider screens are layered on with min-width */
 *{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--fg);font:400 var(--fs-body)/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--ink);color:var(--fg);font:400 var(--fs-body)/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:var(--ring) solid var(--lens);outline-offset:var(--ring);border-radius:var(--r-sm)}
 .wrap{max-width:var(--measure);margin-inline:auto;padding-inline:var(--s-4)}
@@ -56,59 +63,69 @@ a{color:inherit}
 .hidden{display:none !important}
 .mt{margin-top:var(--s-3)} .mt-s{margin-top:var(--s-2)}
 h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
+.fa-solid,.fa-regular{line-height:1}
+:root[dir="rtl"] .flip{transform:scaleX(-1)}
 
-/* top bar */
-.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;padding-block:var(--s-4)}
-.brand{display:flex;align-items:center;gap:var(--s-2);font:700 1rem var(--f-display);direction:ltr}
-.brand img{width:var(--s-6);height:var(--s-6)}
-.brand .slash{color:var(--line-strong);font-weight:400}
-.eyebrow{font:500 .72rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lens)}
+/* top bar: brand, the three views as one pill, then the tools */
+.top{position:sticky;top:0;z-index:5;background:var(--top);backdrop-filter:blur(var(--s-2));-webkit-backdrop-filter:blur(var(--s-2));border-bottom:var(--hair) solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;padding-block:var(--s-3)}
+.brand{display:flex;align-items:center;gap:var(--s-3)}
+.brand img{width:var(--ctl);height:var(--ctl);border-radius:var(--r)}
+.brand b{display:block;font:800 1.02rem/1.1 var(--f-display);direction:ltr}
+.brand span{display:block;color:var(--muted);font-size:.76rem}
+.tabs{order:3;flex:1 1 100%;display:flex;gap:var(--s-1);padding:var(--s-1);border-radius:var(--pill);background:var(--panel-2);border:var(--hair) solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);white-space:nowrap;border:0;background:none;color:var(--muted);font:600 .8rem var(--f-body);padding:var(--s-2) var(--s-2);border-radius:var(--pill);cursor:pointer;transition:color var(--t-fast),background var(--t-fast)}
+.tabs button:hover{color:var(--fg)}
+.tabs button:active{background:var(--panel)}
+.tabs button.active{background:var(--tab-on);color:var(--lens);box-shadow:var(--shadow-sm)}
 .tools{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
-.status-chip{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-3);border-radius:var(--pill);border:var(--hair) solid var(--line);font-size:.8rem;color:var(--muted);white-space:nowrap}
-.status-chip i{width:var(--dot);height:var(--dot);border-radius:50%;background:var(--line-strong)}
-.status-chip.on{color:var(--lens);border-color:var(--lens-ring)} .status-chip.on i{background:var(--lens);animation:pulse var(--pulse) infinite}
-.status-chip.server{color:var(--fg)} .status-chip.server i{background:var(--warn)}
-.lang-switch{display:inline-flex;padding:var(--x-2);border-radius:var(--pill);border:var(--hair) solid var(--line)}
-.lang-switch button{border:0;background:none;color:var(--muted);font:600 .78rem var(--f-body);padding:var(--s-1) var(--s-3);border-radius:var(--pill);cursor:pointer;transition:color var(--t-fast),background var(--t-fast)}
+.status-chip{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-3);border-radius:var(--pill);background:var(--lens-soft);font-size:.78rem;font-weight:600;color:var(--lens);white-space:nowrap}
+.status-chip i{width:var(--dot);height:var(--dot);border-radius:50%;background:var(--lens)}
+.status-chip.on i{animation:pulse var(--pulse) infinite}
+.status-chip.server{background:var(--warn-soft);color:var(--warn)} .status-chip.server i{background:var(--warn)}
+.lang-switch{display:inline-flex;padding:var(--x-2);border-radius:var(--pill);background:var(--panel-2);border:var(--hair) solid var(--line)}
+.lang-switch button{border:0;background:none;color:var(--muted);font:600 .76rem var(--f-body);padding:var(--s-1) var(--s-3);border-radius:var(--pill);cursor:pointer;transition:color var(--t-fast),background var(--t-fast)}
 .lang-switch button:hover{color:var(--fg)}
-.lang-switch button:active{background:var(--panel-2)}
-.lang-switch button[aria-pressed="true"]{background:var(--fg);color:var(--ink)}
-.icon-btn{display:inline-grid;place-items:center;width:var(--ctl);height:var(--ctl);border-radius:var(--pill);border:var(--hair) solid var(--line);background:none;color:var(--fg);cursor:pointer;transition:border-color var(--t-fast),color var(--t-fast)}
+.lang-switch button:active{background:var(--panel)}
+.lang-switch button[aria-pressed="true"]{background:var(--tab-on);color:var(--fg);box-shadow:var(--shadow-sm)}
+.icon-btn{display:inline-grid;place-items:center;width:var(--ctl);height:var(--ctl);border-radius:var(--pill);border:var(--hair) solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;transition:border-color var(--t-fast),color var(--t-fast)}
 .icon-btn:hover{border-color:var(--lens);color:var(--lens)}
 .icon-btn:active{background:var(--panel-2)}
 :root[data-theme="dark"] .icon-btn .moon,:root:not([data-theme="dark"]) .icon-btn .sun{display:none}
 
-/* intro: one display line leads the page */
-.intro{padding-block:var(--s-6) var(--s-8)}
-.intro h1{font-size:clamp(2.1rem,7vw,2.6rem);font-weight:800;line-height:1.12;letter-spacing:-.02em;max-width:18ch}
-.intro .lead{color:var(--muted);margin:var(--s-3) 0 0;max-width:52ch;font-size:1rem}
-.tabs{display:flex;gap:var(--s-6);border-bottom:var(--hair) solid var(--line);margin-top:var(--s-8)}
-.tabs button{position:relative;border:0;background:none;color:var(--muted);font:500 .92rem var(--f-body);padding:var(--s-3) 0;cursor:pointer;transition:color var(--t-fast)}
-.tabs button:hover{color:var(--fg)}
-.tabs button.active{color:var(--fg);font-weight:600}
-.tabs button.active::after{content:"";position:absolute;inset-inline:0;bottom:calc(-1 * var(--hair));height:var(--ring);background:var(--lens)}
-main{padding-bottom:var(--s-24)}
+/* hero: one display line leads the page, the second half in the lens colour */
+.hero{text-align:center;padding-block:var(--s-10) var(--s-8)}
+.hero h1{font-size:clamp(2rem,6.5vw,3rem);font-weight:800;line-height:1.18;letter-spacing:-.02em;max-width:26ch;margin-inline:auto}
+.hero h1 em{display:block;font-style:normal;color:var(--lens)}
+.hero .lead{color:var(--muted);margin:var(--s-4) auto 0;max-width:58ch;font-size:1rem}
+main{flex:1;width:100%;padding-bottom:var(--s-16)}
 section.view{display:none} section.view.active{display:block}
+.view-title{font-size:1.5rem;font-weight:800;padding-block:var(--s-8) 0}
 
-/* form steps: an index rail, then the content, divided by hairlines (no boxes) */
-.step{display:grid;gap:var(--s-4);padding-block:var(--s-8);border-bottom:var(--hair) solid var(--line)}
-.step-head .num{display:block;font:500 .78rem var(--f-mono);color:var(--lens);letter-spacing:.06em;margin-bottom:var(--s-1)}
-.step-head h2{font-size:1.2rem;font-weight:700;line-height:1.3}
-.step-head p{color:var(--muted);font-size:.88rem;margin:var(--s-1) 0 0;max-width:34ch}
+/* the main card holds the whole form */
+.main-card{max-width:var(--card);margin-inline:auto;background:var(--panel);border:var(--hair) solid var(--line);border-radius:var(--r-2xl);box-shadow:var(--shadow);padding:var(--s-4)}
+.step{padding-block:var(--s-6);border-bottom:var(--hair) solid var(--line)}
+.step:first-child{padding-top:var(--s-2)}
+.step-head{display:flex;gap:var(--s-3);align-items:flex-start;margin-bottom:var(--s-4)}
+.step-n{flex:none;display:inline-grid;place-items:center;width:var(--s-6);height:var(--s-6);border-radius:var(--r-sm);background:var(--lens-soft);color:var(--lens);font:700 .8rem var(--f-display);margin-top:var(--x-2)}
+.step-head h2{font-size:1.08rem;font-weight:700;line-height:1.4}
+.step-head p{color:var(--muted);font-size:.86rem;margin:0;max-width:60ch}
+.step-head .aside{margin-inline-start:auto}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:var(--x-2) var(--s-2);border-radius:var(--pill);background:var(--lens-soft);color:var(--lens);font-size:.72rem;font-weight:700;white-space:nowrap}
+.badge.violet{background:var(--violet-soft);color:var(--violet)} .badge.amber{background:var(--amber-soft);color:var(--amber)}
 
-/* what to test: one bordered list, rows divided by hairlines (not equal cards) */
-.kinds{display:grid;border:var(--hair) solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--panel)}
-.kind{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s-1) var(--s-3);align-items:start;padding:var(--s-4);border:0;border-bottom:var(--hair) solid var(--line);background:none;text-align:start;font:inherit;color:inherit;cursor:pointer;transition:background var(--t-fast)}
-.kind:last-child{border-bottom:0}
-.kind:hover{background:var(--panel-2)}
-.kind:active{background:var(--lens-soft)}
-.kind svg.ic{grid-row:span 2;color:var(--muted);margin-top:var(--x-2)}
-.kind b{font-weight:600}
-.kind span{grid-column:2;color:var(--muted);font-size:.86rem;line-height:1.5}
-.kind .mark{grid-row:1/span 2;grid-column:3;width:var(--s-5);height:var(--s-5);border-radius:50%;border:var(--hair) solid var(--line-strong);align-self:center}
-.kind.active{background:var(--lens-soft)}
-.kind.active svg.ic{color:var(--lens)}
-.kind.active .mark{border:var(--x-6) solid var(--lens)}
+/* what to test: three cards, an icon tile, a radio mark */
+.kinds{display:grid;gap:var(--s-3)}
+.kind{position:relative;display:grid;gap:var(--s-1);align-content:start;padding:var(--s-4);border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel);text-align:start;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--t-fast),background var(--t-fast),box-shadow var(--t-fast)}
+.kind:hover{border-color:var(--line-strong)}
+.kind:active{background:var(--panel-2)}
+.kind .ki{display:inline-grid;place-items:center;width:var(--ctl-lg);height:var(--ctl-lg);border-radius:var(--r);background:var(--panel-2);color:var(--muted);font-size:1.05rem;margin-bottom:var(--s-2)}
+.kind b{font-weight:700;font-family:var(--f-display);font-size:.98rem}
+.kind .kd{color:var(--muted);font-size:.84rem;line-height:1.55}
+.kind .mark{position:absolute;top:var(--s-4);inset-inline-end:var(--s-4);width:var(--mark);height:var(--mark);border-radius:50%;border:var(--ring) solid var(--line-strong);display:grid;place-items:center;font-size:.62rem;color:transparent}
+.kind.active{border-color:var(--lens);background:var(--lens-soft);box-shadow:0 0 0 var(--hair) var(--lens)}
+.kind.active .ki{background:var(--panel);color:var(--lens)}
+.kind.active .mark{background:var(--lens);border-color:var(--lens);color:var(--on-lens)}
 
 /* fields */
 .field{margin-bottom:var(--s-5)}
@@ -116,7 +133,7 @@ section.view{display:none} section.view.active{display:block}
 .field > label,.label{display:block;font-weight:600;font-size:.9rem;margin-bottom:var(--s-2)}
 .field small,.help{display:block;color:var(--muted);font-size:.82rem;margin-top:var(--s-2);max-width:68ch}
 input[type=text],input[type=number],input[type=url],input[type=password],textarea{
-  width:100%;padding:var(--s-3);border:var(--hair) solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--fg);font:inherit;transition:border-color var(--t-fast)}
+  width:100%;padding:var(--s-3) var(--s-4);border:var(--hair) solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--fg);font:inherit;transition:border-color var(--t-fast)}
 input:hover,textarea:hover{border-color:var(--line-strong)}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
 textarea{min-height:var(--ta-h);direction:ltr;text-align:left;font-family:var(--f-mono);font-size:.86rem;resize:vertical}
@@ -124,6 +141,10 @@ input[type=url],input.ltr{direction:ltr;text-align:left}
 input:focus,textarea:focus{outline:var(--ring) solid var(--lens);outline-offset:0;border-color:transparent}
 input:disabled,textarea:disabled{opacity:.5;cursor:not-allowed}
 input[type=radio],input[type=checkbox]{accent-color:var(--lens);margin:0}
+.input-ic{position:relative}
+.input-ic > i{position:absolute;top:var(--s-4);inset-inline-start:var(--s-4);color:var(--lens)}
+.input-ic textarea,.input-ic input{padding-inline-start:var(--s-10)}
+:root[dir="rtl"] .input-ic textarea,:root[dir="rtl"] .input-ic input{padding-left:var(--s-4);padding-right:var(--s-10)}
 .row{display:grid;gap:var(--s-3)}
 
 /* option groups */
@@ -145,17 +166,40 @@ input[type=radio],input[type=checkbox]{accent-color:var(--lens);margin:0}
 details{margin-top:var(--s-5)}
 summary{cursor:pointer;color:var(--lens);font-weight:600;font-size:.9rem;width:fit-content;list-style:none;display:inline-flex;align-items:center;gap:var(--s-2)}
 summary::-webkit-details-marker{display:none}
-summary::before{content:"+";font:500 1rem var(--f-mono);width:var(--s-4);text-align:center}
-details[open] > summary::before{content:"\2212"}
+summary .fa-chevron-down{font-size:.75rem;transition:transform var(--t-fast)}
+details[open] > summary .fa-chevron-down{transform:rotate(180deg)}
 details > :not(summary){margin-top:var(--s-4)}
-.note{max-width:72ch;border:var(--hair) solid var(--line);border-radius:var(--r);padding:var(--s-3) var(--s-4);font-size:.86rem;color:var(--muted);background:var(--panel)}
-.notice{display:flex;gap:var(--s-3);align-items:flex-start;border:var(--hair) solid var(--bad);background:var(--bad-dim);border-radius:var(--r);padding:var(--s-4);margin-bottom:var(--s-4)}
-.notice svg{flex:none;color:var(--bad);margin-top:var(--x-2)}
+.note{max-width:72ch;border:var(--hair) solid var(--line);border-radius:var(--r);padding:var(--s-3) var(--s-4);font-size:.86rem;color:var(--muted);background:var(--panel-2)}
+.notice{display:flex;gap:var(--s-3);align-items:flex-start;border:var(--hair) solid var(--bad);background:var(--bad-soft);border-radius:var(--r);padding:var(--s-4);margin-bottom:var(--s-4)}
+.notice > i{flex:none;color:var(--bad);margin-top:var(--s-1);font-size:1.05rem}
 .notice b{color:var(--bad)}
 .explain{margin-bottom:var(--s-5)}
 .explain b{color:var(--fg)}
 .explain p{margin:var(--s-1) 0 0;max-width:68ch}
 .example{margin:var(--s-3) 0 0;padding:var(--s-3) var(--s-4);background:var(--well);border:var(--hair) solid var(--line);border-radius:var(--r-sm);font:.78rem/1.7 var(--f-mono);color:var(--fg);direction:ltr;text-align:left;white-space:pre;overflow-x:auto}
+
+/* how many users: three ready-made loads, then the exact numbers */
+.presets{display:grid;gap:var(--s-3);margin-bottom:var(--s-4)}
+.preset{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-4);border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel);text-align:start;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--t-fast),background var(--t-fast)}
+.preset:hover{border-color:var(--line-strong)}
+.preset:active{background:var(--panel-2)}
+.preset .pi{flex:none;display:inline-grid;place-items:center;width:var(--ctl-lg);height:var(--ctl-lg);border-radius:var(--r);font-size:1.05rem}
+.pi.amber{background:var(--amber-soft);color:var(--amber)} .pi.lens{background:var(--lens-soft);color:var(--lens)} .pi.violet{background:var(--violet-soft);color:var(--violet)}
+.preset b{font-family:var(--f-display);font-weight:700;font-size:.95rem}
+.preset .pt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.preset.active{border-color:var(--lens);background:var(--lens-soft);box-shadow:0 0 0 var(--hair) var(--lens)}
+.preset.active .pi.lens,.preset.active .pi{background:var(--lens);color:var(--on-lens)}
+.box{border:var(--hair) solid var(--line);border-radius:var(--r-lg);padding:var(--s-4);background:var(--panel)}
+
+/* advanced: Docker server specs, folded by default */
+.adv{margin-top:var(--s-6);border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel);padding:0}
+.adv > summary{width:100%;display:flex;align-items:center;gap:var(--s-3);padding:var(--s-4);color:var(--fg)}
+.adv > summary .ai{flex:none;display:inline-grid;place-items:center;width:var(--ctl);height:var(--ctl);border-radius:var(--r);background:var(--panel-2);color:var(--muted)}
+.adv > summary b{display:block;font:700 .95rem var(--f-display)}
+.adv > summary .sub{font-weight:400}
+.adv > summary .more{margin-inline-start:auto;display:inline-flex;align-items:center;gap:var(--s-2);color:var(--lens);font-size:.84rem;white-space:nowrap}
+.adv[open] > summary{border-bottom:var(--hair) solid var(--line)}
+.adv > .adv-in{margin:0;padding:var(--s-4)}
 
 /* buttons: the landing page's pill buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:var(--ctl);border-radius:var(--pill);padding:var(--s-2) var(--s-5);font:600 .9rem var(--f-body);text-decoration:none;border:var(--hair) solid transparent;cursor:pointer;transition:transform var(--t-fast),background var(--t-fast),border-color var(--t-fast),color var(--t-fast)}
@@ -166,7 +210,7 @@ details > :not(summary){margin-top:var(--s-4)}
 .btn-ghost:hover{border-color:var(--lens);color:var(--lens)}
 .btn-stop{background:var(--bad);color:var(--on-bad)}
 .btn-stop:hover{background:var(--fg);color:var(--ink)}
-.btn-xl{min-height:var(--s-12);padding:var(--s-3) var(--s-8);font-size:1rem}
+.btn-xl{min-height:var(--s-12);padding:var(--s-3) var(--s-8);font-size:1rem;border-radius:var(--r-lg)}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .btn[aria-busy="true"]{cursor:progress}
 .actions{display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap}
@@ -175,37 +219,58 @@ details > :not(summary){margin-top:var(--s-4)}
 .file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .file-btn:focus-within{outline:var(--ring) solid var(--lens);outline-offset:var(--ring)}
 
-/* the dock: what you chose, and the one button that matters */
-.dock{position:sticky;bottom:0;z-index:3;background:var(--dock);backdrop-filter:blur(var(--s-2));-webkit-backdrop-filter:blur(var(--s-2));border-top:var(--hair) solid var(--line);margin-inline:calc(-1 * var(--s-4));padding:var(--s-3) var(--s-4)}
-.dock-in{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;justify-content:space-between}
-.summary{margin:0;max-width:68ch;font:400 .78rem/1.5 var(--f-mono);color:var(--muted);min-width:0;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dock .actions{flex:1 1 100%}
-.dock #go{flex:1}
-.summary b{color:var(--fg);font-weight:500}
+/* the start banner: what you chose, and the one button that matters */
+.cta{display:grid;gap:var(--s-4);margin-top:var(--s-6);padding:var(--s-6);border-radius:var(--r-xl);background:var(--hero-ink);color:var(--on-hero);border:var(--hair) solid var(--line)}
+.cta-badge{display:inline-flex;align-items:center;gap:var(--s-2);width:fit-content;padding:var(--x-2) var(--s-3);border-radius:var(--pill);background:var(--hero-chip);color:var(--hero-lens);font-size:.76rem;font-weight:600}
+.cta h2{font-size:1.3rem;font-weight:800;margin-top:var(--s-3)}
+.summary{margin:var(--s-2) 0 0;max-width:68ch;font-size:.86rem;line-height:1.6;color:var(--hero-muted);overflow-wrap:anywhere}
+.summary b{color:var(--hero-lens);font-weight:600}
+.cta-go{display:grid;gap:var(--s-2);justify-items:stretch}
+.cta-go .btn-lens{background:var(--hero-lens);color:var(--hero-ink)}
+.cta-go .btn-lens:hover{background:var(--on-hero);color:var(--hero-ink)}
+.form-error{margin-top:var(--s-3);text-align:center}
+
+/* what you get, and why it is safe */
+.gets{max-width:var(--card);margin:var(--s-16) auto 0;text-align:center}
+.gets > h2{font-size:1.4rem;font-weight:800}
+.gets > p{color:var(--muted);margin:var(--s-2) auto 0;max-width:60ch}
+.get-grid{display:grid;gap:var(--s-3);margin-top:var(--s-6);text-align:start}
+.get{background:var(--panel);border:var(--hair) solid var(--line);border-radius:var(--r-xl);padding:var(--s-5)}
+.get .gi{display:inline-grid;place-items:center;width:var(--ctl-lg);height:var(--ctl-lg);border-radius:var(--r);font-size:1.05rem;margin-bottom:var(--s-3)}
+.get h3{font-size:1rem;font-weight:700;margin-top:var(--s-2)}
+.get p{color:var(--muted);font-size:.86rem;margin:var(--s-1) 0 0}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s-3) var(--s-6);margin-top:var(--s-5);padding:var(--s-4);border-radius:var(--r-lg);background:var(--panel-2);font-size:.84rem;color:var(--muted)}
+.trust span{display:inline-flex;align-items:center;gap:var(--s-2)}
+.trust i{color:var(--lens)}
+footer.foot{border-top:var(--hair) solid var(--line);background:var(--panel)}
+footer.foot .wrap{display:flex;align-items:center;gap:var(--s-3);padding-block:var(--s-5);color:var(--muted);font-size:.82rem}
+footer.foot img{width:var(--s-6);height:var(--s-6);border-radius:var(--r-sm)}
 
 /* current test: one number leads */
-.run-head{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;padding-top:var(--s-8)}
+.run-card{background:var(--panel);border:var(--hair) solid var(--line);border-radius:var(--r-2xl);box-shadow:var(--shadow);padding:var(--s-5);margin-top:var(--s-6)}
+.run-head{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap}
 .dot{width:var(--x-10);height:var(--x-10);border-radius:50%;background:var(--line-strong)}
 .dot.running{background:var(--lens);animation:pulse var(--pulse) infinite}
 .dot.done{background:var(--ok)} .dot.failed,.dot.stopped{background:var(--bad)}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion: reduce){.dot.running,.status-chip.on i{animation:none}.btn,.kind,.choice label{transition:none}}
+@media (prefers-reduced-motion: reduce){.dot.running,.status-chip.on i{animation:none}.btn,.kind,.preset,.choice label{transition:none}}
 .big{font:700 1.15rem var(--f-display)}
 .target{max-width:68ch;overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;margin:var(--s-1) 0 0;font-family:var(--f-mono);font-size:.82rem}
 .now{margin:var(--s-2) 0 0;color:var(--muted);max-width:68ch}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:var(--s-8) 0 var(--s-4);border-top:var(--hair) solid var(--line)}
-.tile{padding:var(--s-4) 0;border-bottom:var(--hair) solid var(--line)}
-.tile:nth-child(n+2){padding-inline-end:var(--s-3)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3);margin:var(--s-6) 0 var(--s-4)}
+.tile{padding:var(--s-4);border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
 .tile .l{color:var(--muted);font-size:.82rem}
-.tile .v{font:600 1.5rem/1.2 var(--f-mono);margin-top:var(--s-1)}
-.tile:first-child{grid-column:1/-1;padding-block:var(--s-6)}
-.tile:first-child .v{font:800 clamp(3rem,14vw,4.5rem)/1 var(--f-display);color:var(--lens);letter-spacing:-.03em}
+.tile .v{font:700 1.5rem/1.2 var(--f-display);margin-top:var(--s-1);font-variant-numeric:tabular-nums}
+.tile:first-child{grid-column:1/-1;background:var(--lens-soft);border-color:var(--lens-ring)}
+.tile:first-child .v{font:800 clamp(2.6rem,12vw,4rem)/1 var(--f-display);color:var(--lens);letter-spacing:-.03em}
 .tile.ok .v{color:var(--ok)} .tile.bad .v{color:var(--bad)}
 .tile:first-child.ok .v{color:var(--lens)}
+.tile:first-child.none{background:var(--panel-2);border-color:var(--line)}
+.tile:first-child.none .v{color:var(--muted)}
 .verdict{margin:0 0 var(--s-8);font-size:1rem;max-width:60ch}
 .block-title{font-size:1rem;font-weight:700;margin-bottom:var(--s-1)}
 .hint{color:var(--muted);font-size:.86rem;margin:0 0 var(--s-4);max-width:68ch}
-.scroll{overflow-x:auto;border:var(--hair) solid var(--line);border-radius:var(--r);background:var(--panel)}
+.scroll{overflow-x:auto;border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
 table{width:100%;border-collapse:collapse}
 th,td{padding:var(--s-3) var(--s-4);border-bottom:var(--hair) solid var(--line);text-align:start;white-space:nowrap}
 tr:last-child td{border-bottom:0}
@@ -216,22 +281,37 @@ th{color:var(--muted);font:500 .68rem var(--f-mono);letter-spacing:.1em;text-tra
 .pill.PASS{background:var(--ok-dim);color:var(--ok)} .pill.WARN{background:var(--warn-dim);color:var(--warn)} .pill.FAIL{background:var(--bad-dim);color:var(--bad)}
 .wrap-cell{white-space:normal;min-width:var(--min-note)}
 .empty{color:var(--muted);text-align:center;padding:var(--s-12) var(--s-4)}
+.empty > i{display:block;font-size:1.6rem;color:var(--line-strong);margin-bottom:var(--s-3)}
 .log-box{margin-top:var(--s-8)}
 code.cmd{display:block;direction:ltr;text-align:left;background:var(--well);border-radius:var(--r-sm);padding:var(--s-3);font-size:.76rem;white-space:pre-wrap;word-break:break-all}
 pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) solid var(--line);border-radius:var(--r-sm);padding:var(--s-3);max-height:var(--log-h);overflow:auto;font:.74rem/1.6 var(--f-mono);white-space:pre-wrap}
 
-/* reports: rows, not cards */
-#reports{margin-top:var(--s-8);border:var(--hair) solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden}
-.rep{display:grid;gap:var(--s-2);padding:var(--s-4);border-bottom:var(--hair) solid var(--line)}
+/* reports: rows in one card */
+#reports{margin-top:var(--s-6);border:var(--hair) solid var(--line);border-radius:var(--r-2xl);background:var(--panel);box-shadow:var(--shadow);overflow:hidden}
+.rep{display:grid;gap:var(--s-2);padding:var(--s-5);border-bottom:var(--hair) solid var(--line)}
 .rep:last-child{border-bottom:0}
 .rep h3{font:600 .98rem var(--f-body)}
+.rep .rep-acts{margin-inline-start:auto}
 .rep .meta{color:var(--muted);font:400 .78rem var(--f-mono);direction:ltr;unicode-bidi:isolate}
 .rep .when{color:var(--muted);font-size:.8rem}
 
+/* the go / no-go verdict: a full border and an icon, never colour alone */
+.verdict-box{display:flex;gap:var(--s-4);align-items:flex-start;margin-top:var(--s-6);padding:var(--s-5);border:var(--ring) solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+.verdict-box .vi{flex:none;display:none;font-size:1.7rem;margin-top:var(--x-2)}
+.verdict-box.ok{border-color:var(--ok);background:var(--ok-soft)} .verdict-box.ok .ok-i{display:block;color:var(--ok)}
+.verdict-box.warn{border-color:var(--warn);background:var(--warn-soft)} .verdict-box.warn .warn-i{display:block;color:var(--warn)}
+.verdict-box.bad{border-color:var(--bad);background:var(--bad-soft)} .verdict-box.bad .bad-i{display:block;color:var(--bad)}
+.verdict-box p{margin:0}
+.verdict-box .vt{font:800 clamp(1.4rem,5vw,1.9rem)/1.2 var(--f-display)}
+.verdict-box.ok .vt{color:var(--ok)} .verdict-box.warn .vt{color:var(--warn)} .verdict-box.bad .vt{color:var(--bad)}
+.verdict-box .vw{margin-top:var(--s-2);max-width:62ch}
+.verdict-box .vm{margin-top:var(--s-2);color:var(--muted);font-size:.86rem}
+.trend{display:block;color:var(--muted);font-size:.8rem}
+.trend.bad{color:var(--bad);font-weight:600}
+
 /* Arabic letters must stay joined: no letter spacing, uppercase or monospace on Arabic labels */
-:root[lang="ar"] .eyebrow,:root[lang="ar"] .group-label,:root[lang="ar"] th{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:.8rem}
-:root[lang="ar"] .step-head .num{letter-spacing:0}
-:root[lang="ar"] .summary{font-family:var(--f-body);font-size:.84rem}
+:root[lang="ar"] .group-label,:root[lang="ar"] th{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:.8rem}
+:root[lang="ar"] .hero h1{letter-spacing:0}
 :root[lang="ar"] .tile .v,:root[lang="ar"] #job-time{font-family:var(--f-display);letter-spacing:0}
 :root[lang="ar"] td.num{font-family:var(--f-body)}
 :root[dir="rtl"] .target,:root[dir="rtl"] .rep .meta{text-align:right}
@@ -239,26 +319,32 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) 
 /* wider screens */
 @media (min-width:640px){
   .wrap{padding-inline:var(--s-6)}
-  .dock{margin-inline:calc(-1 * var(--s-6));padding-inline:var(--s-6)}
+  .main-card{padding:var(--s-6)}
   .row{grid-template-columns:repeat(auto-fit,minmax(var(--min-field),1fr))}
   .choice{grid-template-columns:repeat(auto-fit,minmax(var(--min-opt),1fr))}
+  .choice.methods{grid-template-columns:1fr 1fr}
+  .presets{grid-template-columns:repeat(3,1fr)}
   .tiles{grid-template-columns:repeat(4,1fr)}
-  .summary{flex:1 1 var(--min-opt);white-space:normal;overflow-wrap:anywhere}
-  .dock .actions{flex:0 0 auto}
-  .dock #go{flex:0 0 auto}
-  .tile:nth-child(n+2){padding-inline-end:var(--s-4)}
+  .get-grid{grid-template-columns:repeat(3,1fr)}
+  .cta{grid-template-columns:1fr auto;align-items:center;padding:var(--s-8)}
 }
 @media (min-width:860px){
-  .step{grid-template-columns:var(--rail) 1fr;gap:var(--s-10)}
-  .step-head{position:sticky;top:var(--s-6);align-self:start}
-  .intro{padding-block:var(--s-10) var(--s-8)}
+  .kinds{grid-template-columns:repeat(3,1fr)}
+  .tabs{order:0;flex:0 1 auto}
+  .tabs button{flex:0 0 auto;padding-inline:var(--s-4);font-size:.84rem}
+  .hero{padding-block:var(--s-16) var(--s-10)}
 }
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="bar">
-    <div class="brand"><img src="/logo.png" alt="" width="24" height="24">CleanLens <span class="slash">/</span> <span class="eyebrow" data-i="eyebrow">Stress test</span></div>
+<header class="top">
+  <div class="wrap bar">
+    <div class="brand"><img src="/logo.png" alt="" width="36" height="36"><div><b>CleanLens</b><span data-i="eyebrow">Stress test</span></div></div>
+    <nav class="tabs" role="tablist">
+      <button type="button" data-view="new" class="active"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span data-i="nav.new">New test</span></button>
+      <button type="button" data-view="job"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span data-i="nav.job">Current test</span></button>
+      <button type="button" data-view="reports"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span data-i="nav.reports">Reports</span></button>
+    </nav>
     <div class="tools">
       <span id="srv" class="status-chip" role="status"><i></i><span data-i="srv.none">Ready</span></span>
       <div class="lang-switch" role="group" data-ia="lang.label" aria-label="Language">
@@ -267,19 +353,9 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) 
         <button type="button" data-lang="tr" lang="tr">TR</button>
       </div>
       <button type="button" id="theme-toggle" class="icon-btn" data-ia="theme.label" aria-label="Light or dark theme">
-        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <i class="fa-solid fa-sun sun" aria-hidden="true"></i><i class="fa-solid fa-moon moon" aria-hidden="true"></i>
       </button>
     </div>
-  </div>
-  <div class="intro">
-    <h1 data-i="title">How many users can your site take?</h1>
-    <p class="lead" data-i="subtitle">Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.</p>
-    <nav class="tabs" role="tablist">
-      <button data-view="new" class="active" data-i="nav.new">New test</button>
-      <button data-view="job" data-i="nav.job">Current test</button>
-      <button data-view="reports" data-i="nav.reports">Reports</button>
-    </nav>
   </div>
 </header>
 
@@ -287,50 +363,56 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) 
 
 <!-- new test -->
 <section id="view-new" class="view active">
-<form id="form" autocomplete="off">
+<div class="hero">
+  <h1><span data-i="title">How many users can your site take?</span> <em data-i="title2">Find out in one test.</em></h1>
+  <p class="lead" data-i="subtitle">Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.</p>
+</div>
+
+<form id="form" class="main-card" autocomplete="off">
 
   <section class="step">
-    <div class="step-head"><span class="num">01</span><h2 data-i="s1.title">What do you want to test?</h2><p data-i="s1.hint">Pick the closest match. You can change it any time.</p></div>
+    <div class="step-head"><span class="step-n">1</span><div><h2 data-i="s1.title">What do you want to test?</h2><p data-i="s1.hint">Pick the closest match. You can change it any time.</p></div></div>
     <div class="kinds" role="group">
       <button type="button" class="kind active" data-kind="url">
-        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-        <b data-i="kind.url.t">A website or link</b><i class="mark" aria-hidden="true"></i><span data-i="kind.url.d">A public page or an API link. The fastest: write the link and start.</span></button>
+        <span class="ki"><i class="fa-solid fa-globe" aria-hidden="true"></i></span><i class="mark fa-solid fa-check" aria-hidden="true"></i>
+        <b data-i="kind.url.t">A website or link</b><span class="kd" data-i="kind.url.d">A public page or an API link. The fastest: write the link and start.</span></button>
       <button type="button" class="kind" data-kind="page">
-        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg>
-        <b data-i="kind.page.t">A page after login</b><i class="mark" aria-hidden="true"></i><span data-i="kind.page.d">Like a dashboard. Opens the page like a browser and repeats everything it requests.</span></button>
+        <span class="ki"><i class="fa-solid fa-user-lock" aria-hidden="true"></i></span><i class="mark fa-solid fa-check" aria-hidden="true"></i>
+        <b data-i="kind.page.t">A page after login</b><span class="kd" data-i="kind.page.d">Like a dashboard. Opens the page like a browser and repeats everything it requests.</span></button>
       <button type="button" class="kind" data-kind="flow">
-        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4M17 14a4 4 0 0 1-4 4H7"/></svg>
-        <b data-i="kind.flow.t">A scenario: several steps in a row</b><i class="mark" aria-hidden="true"></i><span data-i="kind.flow.d">Like a real visitor: open the home page, log in, search, submit a form… written as steps in a small file.</span></button>
+        <span class="ki"><i class="fa-solid fa-route" aria-hidden="true"></i></span><i class="mark fa-solid fa-check" aria-hidden="true"></i>
+        <b data-i="kind.flow.t">A scenario: several steps in a row</b><span class="kd" data-i="kind.flow.d">Like a real visitor: open the home page, log in, search, submit a form… written as steps in a small file.</span></button>
     </div>
   </section>
 
   <section class="step">
-    <div class="step-head"><span class="num">02</span><h2 data-i="s2.title">Details</h2><p data-i="s2.hint">Only what the test needs. Everything else has a sensible default.</p></div>
+    <div class="step-head"><span class="step-n">2</span><div><h2 data-i="s2.title">Details</h2><p data-i="s2.hint">Only what the test needs. Everything else has a sensible default.</p></div></div>
     <div>
       <!-- url -->
       <div data-for="url">
         <div class="field">
           <label for="urls" data-i="url.label">Link</label>
-          <textarea id="urls" name="urls" placeholder="https://example.com/"></textarea>
+          <div class="input-ic"><i class="fa-solid fa-globe" aria-hidden="true"></i><textarea id="urls" name="urls" placeholder="https://example.com/"></textarea></div>
           <small data-i="url.help">One link, or several, one per line. Every virtual user opens all the links.</small>
         </div>
         <details>
-          <summary data-i="more">More options (optional)</summary>
-          <div class="row">
-            <div class="field">
-              <span class="label" data-i="method.label">Request type</span>
-              <div class="choice small">
-                <label><input type="radio" name="method" value="GET" checked> GET</label>
-                <label><input type="radio" name="method" value="POST"> POST</label>
-                <label><input type="radio" name="method" value="PUT"> PUT</label>
-                <label><input type="radio" name="method" value="DELETE"> DELETE</label>
-              </div>
-              <small data-i="method.help">Leave it on GET if you open a page or read data.</small>
+          <summary><span data-i="more">More options (optional)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="field">
+            <span class="label" data-i="method.label">Request type</span>
+            <div class="choice methods">
+              <label><input type="radio" name="method" value="GET" checked> <span><b class="ltr">GET</b><br><span class="sub" data-i="method.get">Opens a page or reads data. Changes nothing: the right choice for most tests.</span></span></label>
+              <label><input type="radio" name="method" value="POST"> <span><b class="ltr">POST</b><br><span class="sub" data-i="method.post">Sends something new: a form, a sign-up, an order, a login. Every visit creates real data.</span></span></label>
+              <label><input type="radio" name="method" value="PUT"> <span><b class="ltr">PUT</b><br><span class="sub" data-i="method.put">Updates something that exists, like saving a profile. Every visit overwrites real data.</span></span></label>
+              <label><input type="radio" name="method" value="DELETE"> <span><b class="ltr">DELETE</b><br><span class="sub" data-i="method.delete">Deletes something. Every visit removes real data: only on test data.</span></span></label>
             </div>
-            <div class="field">
-              <label for="url_token" data-i="token.label">Login token</label>
-              <input type="password" id="url_token" name="token" class="ltr" data-ip="token.ph" placeholder="If the link needs a login">
+            <div class="notice hidden mt" id="method-warn">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <span data-ih="method.warn"><b>This request changes data.</b> Each virtual user sends it, so a test of 100 users makes 100 real changes. Use a staging copy or a test account, never live customer data.</span>
             </div>
+          </div>
+          <div class="field">
+            <label for="url_token" data-i="token.label">Login token</label>
+            <input type="password" id="url_token" name="token" class="ltr" data-ip="token.ph" placeholder="If the link needs a login">
           </div>
           <div class="field">
             <label for="json" data-i="json.label">Data to send (JSON)</label>
@@ -345,7 +427,7 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) 
       <div data-for="page" class="hidden">
         <div class="field">
           <label for="page" data-i="page.label">Page link</label>
-          <input type="url" id="page" name="page" placeholder="https://app.example.com/dashboard">
+          <div class="input-ic"><i class="fa-solid fa-link" aria-hidden="true"></i><input type="url" id="page" name="page" placeholder="https://app.example.com/dashboard"></div>
         </div>
         <div class="field">
           <span class="label" data-i="login.label">Login method</span>
@@ -383,7 +465,7 @@ pre.log{direction:ltr;text-align:left;background:var(--well);border:var(--hair) 
           <p class="note" data-i="loginPassword.help">A hidden browser opens the login page, fills in the form and signs in, then opens the page to test.</p>
         </div>
         <details>
-          <summary data-i="more">More options (optional)</summary>
+          <summary><span data-i="more">More options (optional)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
           <div class="field">
             <label for="api" data-i="api.label">API address</label>
             <input type="url" id="api" name="api" placeholder="https://api.example.com/api/v1">
@@ -412,9 +494,9 @@ steps:
           <div class="choice" id="flow"><span class="sub" data-i="loading">Loading…</span></div>
           <small id="flow-hint"></small>
           <div class="actions mt">
-            <button type="button" class="btn btn-ghost hidden" id="new-flow" data-i="newFlow">Create an example in my project</button>
-            <button type="button" class="btn btn-ghost hidden" id="pick-flow" data-i="pickFlow">Choose a file from the project</button>
-            <label class="btn btn-ghost file-btn"><input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json"><span data-i="uploadFlow">Upload a file from your computer</span></label>
+            <button type="button" class="btn btn-ghost hidden" id="new-flow"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i="newFlow">Create an example in my project</span></button>
+            <button type="button" class="btn btn-ghost hidden" id="pick-flow"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span data-i="pickFlow">Choose a file from the project</span></button>
+            <label class="btn btn-ghost file-btn"><input type="file" id="flow_file" name="flow_file" accept=".yaml,.yml,.json"><i class="fa-solid fa-upload" aria-hidden="true"></i><span data-i="uploadFlow">Upload a file from your computer</span></label>
             <span id="flow-file-name" class="sub"></span>
             <span id="pick-error" class="error"></span>
           </div>
@@ -424,7 +506,7 @@ steps:
           <input type="url" id="base_url" name="base_url" data-ip="baseUrl.ph" placeholder="Empty = the base_url written in the file">
         </div>
         <details>
-          <summary data-i="more">More options (optional)</summary>
+          <summary><span data-i="more">More options (optional)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
           <div class="row">
             <div class="field">
               <span class="label" data-i="sync.label">Everyone sends one step at the same moment</span>
@@ -440,22 +522,87 @@ steps:
     </div>
   </section>
 
-  <section class="step" id="server-card">
-    <div class="step-head"><span class="num">03</span><h2 data-i="s3.title">Server specs</h2><p data-i="s3.hint">Which server takes the load?</p></div>
-    <div>
+  <section class="step" id="load-card">
+    <div class="step-head"><span class="step-n">3</span><div><h2 data-i="s4.title">How many users?</h2><p data-i="s4.hint">Each user is a virtual person doing what a real person does, all at the same time.</p></div></div>
+    <div class="presets" role="group" data-ia="preset.label" aria-label="Ready-made loads">
+      <button type="button" class="preset active" data-levels="10,50,100"><span class="pi amber"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i></span>
+        <span><span class="pt"><b data-i="preset.small.t">Small site</b><span class="badge amber" dir="ltr">10 · 50 · 100</span></span><span class="sub" data-i="preset.small.d">A blog, a company page, a new shop.</span></span></button>
+      <button type="button" class="preset" data-levels="50,100,250"><span class="pi lens"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+        <span><span class="pt"><b data-i="preset.store.t">Active store</b><span class="badge" dir="ltr">50 · 100 · 250</span></span><span class="sub" data-i="preset.store.d">Daily orders and steady visitors.</span></span></button>
+      <button type="button" class="preset" data-levels="100,500,1000"><span class="pi violet"><i class="fa-solid fa-fire" aria-hidden="true"></i></span>
+        <span><span class="pt"><b data-i="preset.peak.t">Big sales day</b><span class="badge violet" dir="ltr">100 · 500 · 1000</span></span><span class="sub" data-i="preset.peak.d">Campaigns, launches and sales.</span></span></button>
+    </div>
+    <div class="box">
+      <div class="field">
+        <div class="choice small">
+          <label><input type="radio" name="mode" value="levels" checked> <span data-i="levels.t">Numbers I choose</span></label>
+          <label><input type="radio" name="mode" value="find"> <span data-i="find.t">Find the limit automatically</span></label>
+        </div>
+        <small class="mode-levels" data-i="levels.d">For example 10, then 50, then 100. Safe for real sites.</small>
+        <small class="mode-find hidden" data-i="find.d">Doubles the number until the site stops, then pins down the exact number.</small>
+      </div>
+      <div class="row">
+        <div class="field mode-levels">
+          <label for="levels" data-i="levels.label">Numbers</label>
+          <input type="text" id="levels" name="levels" value="10,50,100" class="ltr">
+          <small data-i="levels.help">Numbers separated by commas.</small>
+        </div>
+        <div class="field mode-find hidden">
+          <label for="start_users" data-i="startUsers">Start from</label>
+          <input type="number" id="start_users" name="start_users" value="10" min="1">
+        </div>
+        <div class="field mode-find hidden">
+          <label for="max_users" data-i="maxUsers">And never above</label>
+          <input type="number" id="max_users" name="max_users" value="2000" min="1">
+        </div>
+        <div class="field">
+          <label for="ramp" data-i="ramp">Spread their arrival over (seconds)</label>
+          <input type="number" id="ramp" name="ramp" min="0" data-ip="ramp.ph" placeholder="0 = all at the same moment">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" id="ready-card">
+    <div class="step-head"><span class="step-n">4</span><div><h2 data-i="s5.title">Ready to publish?</h2><p data-i="s5.hint">Optional. Turns the result into a go / no-go decision.</p></div></div>
+    <div class="row">
+      <div class="field">
+        <label for="target_users" data-i="target.label">Expected visitors at the same moment (peak)</label>
+        <div class="input-ic"><i class="fa-solid fa-users" aria-hidden="true"></i><input type="number" id="target_users" name="target_users" min="1" step="1" class="ltr" placeholder="500"></div>
+        <small data-i="target.help">This number is always tested. To be called ready, the site must stay healthy at 1.5 times it.</small>
+      </div>
+      <div class="field">
+        <span class="label" data-i="duration.label">Keep the load for</span>
+        <div class="choice small">
+          <label><input type="radio" name="duration" value="" checked> <span data-i="duration.burst">One burst</span></label>
+          <label><input type="radio" name="duration" value="60"> <span data-i="duration.60">1 min</span></label>
+          <label><input type="radio" name="duration" value="120"> <span data-i="duration.120">2 min</span></label>
+          <label><input type="radio" name="duration" value="300"> <span data-i="duration.300">5 min</span></label>
+        </div>
+        <small data-i="duration.help">Each user repeats the visit for this long, on every level.</small>
+      </div>
+    </div>
+    <p class="note hidden" id="burst-warn" data-i="duration.warn">A burst is not enough to decide: choose at least 1 minute.</p>
+  </section>
+
+  <details class="adv" id="server-card">
+    <summary><span class="ai"><i class="fa-solid fa-server" aria-hidden="true"></i></span>
+      <span><b data-i="adv.t">Advanced settings and Docker servers</b><span class="sub" data-i="adv.d">Optional, for developers: test your project on a server with the specs you choose.</span></span>
+      <span class="more"><span data-i="adv.more">Show</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
+    <div class="adv-in">
       <div class="choice">
         <label><input type="radio" name="server_mode" value="asis" checked> <span><b data-i="mode.asis.t">The server as it is</b><br><span class="sub" data-i="mode.asis.d">Tests the link you wrote directly, on the server it runs on now.</span></span></label>
         <label><input type="radio" name="server_mode" value="spec"> <span><b data-i="mode.spec.t">Run my project with specs I choose</b><br><span class="sub" data-i="mode.spec.d">Runs the project in Docker limited to the CPU, memory and workers you choose, tests it, then deletes it with its data.</span></span></label>
       </div>
       <div class="spec-only hidden mt">
-        <div id="docker-warn" class="notice hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span data-i="docker.warn">Docker is not running on your computer.</span></div>
+        <div id="docker-warn" class="notice hidden"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span data-i="docker.warn">Docker is not running on your computer.</span></div>
         <div class="field">
           <span class="label" data-i="project.label">Project</span>
           <div class="choice" id="project"><span class="sub" data-i="loading">Loading…</span></div>
           <small id="project-hint"></small>
           <div class="actions mt-s">
-            <button type="button" class="btn btn-ghost hidden" id="add-project" data-i="addProject">Add a project</button>
-            <button type="button" class="btn btn-ghost" id="reload-options" data-i="reload">Refresh the list</button>
+            <button type="button" class="btn btn-ghost hidden" id="add-project"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i="addProject">Add a project</span></button>
+            <button type="button" class="btn btn-ghost" id="reload-options"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span data-i="reload">Refresh the list</span></button>
           </div>
         </div>
         <div class="field">
@@ -485,39 +632,10 @@ steps:
         <div class="note" data-ih="spec.note">With this option the server started on your computer is tested.</div>
       </div>
     </div>
-  </section>
-
-  <section class="step" id="load-card">
-    <div class="step-head"><span class="num">04</span><h2 data-i="s4.title">How many users?</h2><p data-i="s4.hint">Each user is a virtual person doing what a real person does, all at the same time.</p></div>
-    <div>
-      <div class="choice">
-        <label><input type="radio" name="mode" value="levels" checked> <span><b data-i="levels.t">Numbers I choose</b><br><span class="sub" data-i="levels.d">For example 10, then 50, then 100. Safe for real sites.</span></span></label>
-        <label><input type="radio" name="mode" value="find"> <span><b data-i="find.t">Find the limit automatically</b><br><span class="sub" data-i="find.d">Doubles the number until the site stops, then pins down the exact number.</span></span></label>
-      </div>
-      <div class="row mt">
-        <div class="field mode-levels">
-          <label for="levels" data-i="levels.label">Numbers</label>
-          <input type="text" id="levels" name="levels" value="10,50,100" class="ltr">
-          <small data-i="levels.help">Numbers separated by commas.</small>
-        </div>
-        <div class="field mode-find hidden">
-          <label for="start_users" data-i="startUsers">Start from</label>
-          <input type="number" id="start_users" name="start_users" value="10" min="1">
-        </div>
-        <div class="field mode-find hidden">
-          <label for="max_users" data-i="maxUsers">And never above</label>
-          <input type="number" id="max_users" name="max_users" value="2000" min="1">
-        </div>
-        <div class="field">
-          <label for="ramp" data-i="ramp">Spread their arrival over (seconds)</label>
-          <input type="number" id="ramp" name="ramp" min="0" data-ip="ramp.ph" placeholder="0 = all at the same moment">
-        </div>
-      </div>
-    </div>
-  </section>
+  </details>
 
   <div id="danger" class="notice hidden mt">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
     <div>
       <span data-ih="danger"><b>This server is not on your computer.</b></span>
       <label class="check"><input type="checkbox" name="confirm_owner"> <span data-i="confirmOwner">I own this site and have permission to test it</span></label>
@@ -525,34 +643,65 @@ steps:
     </div>
   </div>
 
-  <div class="dock">
-    <div class="dock-in">
+  <div class="cta">
+    <div>
+      <span class="cta-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span data-i="cta.badge">Runs from your computer</span></span>
+      <h2 data-i="cta.t">Ready? Start the test</h2>
       <p class="summary" id="summary" aria-live="polite"></p>
-      <div class="actions">
-        <span id="form-error" class="error" role="alert"></span>
-        <button type="submit" class="btn btn-lens btn-xl" id="go" data-i="go">Start the test</button>
-      </div>
+    </div>
+    <div class="cta-go">
+      <button type="submit" class="btn btn-lens btn-xl" id="go"><i class="fa-solid fa-play" aria-hidden="true"></i><span data-i="go">Start the test</span></button>
     </div>
   </div>
+  <p id="form-error" class="error form-error" role="alert"></p>
 </form>
+
+<div class="gets">
+  <h2 data-i="get.title">What you get when the test ends</h2>
+  <p data-i="get.sub">A clear answer first, then every number behind it.</p>
+  <div class="get-grid">
+    <article class="get"><span class="gi pi lens"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i></span><span class="badge" data-i="get.1.tag">Decision</span>
+      <h3 data-i="get.1.t">Ready to publish, or not</h3><p data-i="get.1.d">Give the visitors you expect, and the test says whether the site holds them with room to spare.</p></article>
+    <article class="get"><span class="gi pi amber"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i></span><span class="badge amber" data-i="get.2.tag">Breaking point</span>
+      <h3 data-i="get.2.t">Where it stops, and why</h3><p data-i="get.2.d">The number of users where it slows down or fails, and the cause: workers, database, timeouts.</p></article>
+    <article class="get"><span class="gi pi violet"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></span><span class="badge violet" data-i="get.3.tag">Report</span>
+      <h3 data-i="get.3.t">A report you can download</h3><p data-i="get.3.d">In English or Arabic, saved as PDF or HTML, with every level in detail.</p></article>
+  </div>
+  <div class="trust">
+    <span><i class="fa-solid fa-laptop" aria-hidden="true"></i><span data-i="trust.1">Runs on your computer, nothing is sent to us</span></span>
+    <span><i class="fa-solid fa-key" aria-hidden="true"></i><span data-i="trust.2">Passwords are never saved</span></span>
+    <span><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span data-i="trust.3">Docker test servers are deleted after the test</span></span>
+  </div>
+</div>
 </section>
 
 <!-- current test -->
 <section id="view-job" class="view">
-  <div id="no-job" class="empty" data-i="noJob">No test right now. Start one from “New test”.</div>
-  <div id="job" class="hidden">
+  <h1 class="view-title" data-i="nav.job">Current test</h1>
+  <div id="no-job" class="run-card empty"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span data-i="noJob">No test right now. Start one from “New test”.</span></div>
+  <div id="job" class="run-card hidden">
     <div class="run-head">
       <span id="job-dot" class="dot"></span>
       <span id="job-status" class="big"></span>
       <span id="job-time" class="sub mono"></span>
       <span class="actions" style="margin-inline-start:auto">
-        <button class="btn btn-stop" id="stop" data-i="stop">Stop the test</button>
-        <a id="open-report" class="btn btn-lens hidden" target="_blank" rel="noopener" data-i="openReport">Open the report</a>
+        <button class="btn btn-stop" id="stop"><i class="fa-solid fa-stop" aria-hidden="true"></i><span data-i="stop">Stop the test</span></button>
+        <a id="open-report" class="btn btn-lens hidden" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span data-i="openReport">Open the report</span></a>
       </span>
     </div>
     <p id="job-target" class="sub target"></p>
     <p id="job-now" class="now"></p>
 
+    <div id="readiness" class="verdict-box hidden" role="status">
+      <i class="vi ok-i fa-solid fa-circle-check" aria-hidden="true"></i>
+      <i class="vi warn-i fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <i class="vi bad-i fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      <div>
+        <p class="vt" id="ready-title"></p>
+        <p class="vw" id="ready-why"></p>
+        <p class="vm" id="ready-meta"></p>
+      </div>
+    </div>
     <div class="tiles" id="tiles"></div>
     <p id="verdict-text" class="verdict"></p>
 
@@ -564,7 +713,7 @@ steps:
     </table></div>
 
     <details class="log-box">
-      <summary data-i="log">Technical log (for developers)</summary>
+      <summary><span data-i="log">Technical log (for developers)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
       <code class="cmd" id="job-cmd"></code>
       <pre class="log" id="log"></pre>
     </details>
@@ -573,10 +722,13 @@ steps:
 
 <!-- reports -->
 <section id="view-reports" class="view">
+  <h1 class="view-title" data-i="nav.reports">Reports</h1>
   <div id="reports"></div>
 </section>
 
 </main>
+
+<footer class="foot"><div class="wrap"><img src="/logo.png" alt="" width="24" height="24"><span data-i="foot">CleanLens · stress test. Every test runs from your computer.</span></div></footer>
 
 <script>
 const TOKEN = "__TOKEN__";
@@ -584,7 +736,7 @@ const TOKEN = "__TOKEN__";
 // ── language and theme: CleanLens passes VS Code's (?lang=ar&theme=dark); a browser uses its own.
 const I18N = {
   en: {
-    "flow.what.t": "What is a scenario?", "flow.what.d": "A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:", "newFlow": "Create an example in my project", "lang.label": "Language", "theme.label": "Light or dark theme", "srv.running": "Test running · {n} users", "srv.starting": "Test running", "tile.notYet": "Not yet", "sum.users": "{n} users", "sum.find": "find the limit", "sum.noTarget": "no target yet", "sum.docker": "in Docker", "eyebrow": "Stress test", "loading": "Loading…", "title": "How many users can your site take?",
+    "flow.what.t": "What is a scenario?", "flow.what.d": "A small .yaml file that lists what one visitor does, step by step. Every virtual user follows the same steps in order, so you test a whole visit, not just one link. For example:", "newFlow": "Create an example in my project", "lang.label": "Language", "theme.label": "Light or dark theme", "srv.running": "Test running · {n} users", "srv.starting": "Test running", "tile.notYet": "Not yet", "sum.users": "{n} users", "sum.find": "find the limit", "sum.noTarget": "no target yet", "sum.docker": "in Docker", "s5.title": "Ready to publish?", "s5.hint": "Optional. Turns the result into a go / no-go decision.", "target.label": "Expected visitors at the same moment (peak)", "target.help": "This number is always tested. To be called ready, the site must stay healthy at 1.5 times it.", "duration.label": "Keep the load for", "duration.burst": "One burst", "duration.60": "1 min", "duration.120": "2 min", "duration.300": "5 min", "duration.help": "Each user repeats the visit for this long, on every level. A server can survive a burst and still sink after a minute.", "duration.warn": "A burst is not enough to decide whether to publish: keep the load for at least 1 minute.", "ready.ready": "Ready to publish", "ready.ready_tight": "Ready, with little headroom", "ready.risky": "Risky: it slows down or fails", "ready.not_ready": "Not ready to publish", "ready.untested": "Not tested at the expected load", "readyWhy.ready": "It stayed healthy at 1.5 times the expected {target} users or more.", "readyWhy.ready_tight": "It handled the expected {target} users, but was not shown healthy at 1.5 times that: a busier day could stop it.", "readyWhy.risky": "At the expected load it works, but slowly, with errors, or it gets worse while the load lasts.", "readyWhy.not_ready": "It failed at the expected {target} users, or before reaching them.", "readyWhy.untested": "No level reached the expected {target} users, so there is no verdict.", "ready.meta": "Expected peak {target} · healthy up to {healthy} · confidence: {conf}", "conf.high": "high (load kept for a minute or more)", "conf.medium": "medium (load kept less than a minute)", "conf.low": "low (bursts only: keep the load at least 1 minute)", "row.trend": "Over time: {a} → {b} ({ar}% → {br}% ok)", "row.degrading": "Gets worse over time: {a} → {b} ({ar}% → {br}% ok)", "sum.duration": "{m} min sustained", "sum.target": "decide for {n}", "method.get": "Opens a page or reads data. Changes nothing: the right choice for most tests.", "method.post": "Sends something new: a form, a sign-up, an order, a login. Every visit creates real data.", "method.put": "Updates something that exists, like saving a profile. Every visit overwrites real data.", "method.delete": "Deletes something. Every visit removes real data: only on test data.", "method.warn": "<b>This request changes data.</b> Each virtual user sends it, so a test of 100 users makes 100 real changes. Use a staging copy or a test account, never live customer data.", "title2": "Find out in one test.", "preset.label": "Ready-made loads", "preset.small.t": "Small site", "preset.small.d": "A blog, a company page, a new shop.", "preset.store.t": "Active store", "preset.store.d": "Daily orders and steady visitors.", "preset.peak.t": "Big sales day", "preset.peak.d": "Campaigns, launches and sales.", "adv.t": "Advanced settings and Docker servers", "adv.d": "Optional, for developers: test your project on a server with the specs you choose.", "adv.more": "Show", "adv.less": "Hide", "cta.badge": "Runs from your computer", "cta.t": "Ready? Start the test", "get.title": "What you get when the test ends", "get.sub": "A clear answer first, then every number behind it.", "get.1.tag": "Decision", "get.1.t": "Ready to publish, or not", "get.1.d": "Give the visitors you expect, and the test says whether the site holds them with room to spare.", "get.2.tag": "Breaking point", "get.2.t": "Where it stops, and why", "get.2.d": "The number of users where it slows down or fails, and the cause: workers, database, timeouts.", "get.3.tag": "Report", "get.3.t": "A report you can download", "get.3.d": "In English or Arabic, saved as PDF or HTML, with every level in detail.", "trust.1": "Runs on your computer, nothing is sent to us", "trust.2": "Passwords are never saved", "trust.3": "Docker test servers are deleted after the test", "foot": "CleanLens · stress test. Every test runs from your computer.", "rep.download": "Download", "eyebrow": "Stress test", "loading": "Loading…", "opts.failed": "The list could not be loaded.", "opts.retry": "Try again", "title": "How many users can your site take?",
     "subtitle": "Load-test any site, page or API: how many users it handles at the same moment, when it stops, and why.",
     "srv.none": "Ready", "srv.on": "Docker test server: {project} · {cpus} cores · {memory}",
     "nav.new": "New test", "nav.job": "Current test", "nav.reports": "Reports",
@@ -664,7 +816,7 @@ const I18N = {
     "rep.specs": "Specs: {s}", "rep.open": "Open", "rep.none": "No reports yet. Your finished tests appear here."
   },
   ar: {
-    "flow.what.t": "ما هو السيناريو؟", "flow.what.d": "ملف صغير بصيغة YAML يكتب ما يفعله زائر واحد خطوة بخطوة. كل مستخدم وهمي ينفّذ نفس الخطوات بالترتيب، فتفحص زيارة كاملة لا رابطاً واحداً فقط. مثلاً:", "newFlow": "أنشئ مثالاً في مشروعي", "lang.label": "اللغة", "theme.label": "الوضع الفاتح أو الداكن", "srv.running": "فحص يعمل الآن · {n} مستخدم", "srv.starting": "فحص يعمل الآن", "tile.notYet": "ليس بعد", "sum.users": "{n} مستخدم", "sum.find": "البحث عن الحد", "sum.noTarget": "لم تحدد الهدف بعد", "sum.docker": "في Docker", "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "title": "كم مستخدماً يتحمّل موقعك؟",
+    "flow.what.t": "ما هو السيناريو؟", "flow.what.d": "ملف صغير بصيغة YAML يكتب ما يفعله زائر واحد خطوة بخطوة. كل مستخدم وهمي ينفّذ نفس الخطوات بالترتيب، فتفحص زيارة كاملة لا رابطاً واحداً فقط. مثلاً:", "newFlow": "أنشئ مثالاً في مشروعي", "lang.label": "اللغة", "theme.label": "الوضع الفاتح أو الداكن", "srv.running": "فحص يعمل الآن · {n} مستخدم", "srv.starting": "فحص يعمل الآن", "tile.notYet": "ليس بعد", "sum.users": "{n} مستخدم", "sum.find": "البحث عن الحد", "sum.noTarget": "لم تحدد الهدف بعد", "sum.docker": "في Docker", "s5.title": "جاهز للنشر؟", "s5.hint": "اختياري. يحوّل النتيجة إلى قرار: ننشر أو لا.", "target.label": "عدد الزوار المتوقع في نفس اللحظة (الذروة)", "target.help": "يُفحص هذا العدد دائماً. وليُعتبر الموقع جاهزاً يجب أن يبقى سليماً عند 1.5 ضعفه.", "duration.label": "مدة الضغط المستمر", "duration.burst": "دفعة واحدة", "duration.60": "دقيقة", "duration.120": "دقيقتان", "duration.300": "5 دقائق", "duration.help": "كل مستخدم يكرر زيارته طوال هذه المدة، في كل مستوى. السيرفر قد ينجو من دفعة ثم ينهار بعد دقيقة.", "duration.warn": "الدفعة الواحدة لا تكفي لقرار النشر: استمر بالضغط دقيقة على الأقل.", "ready.ready": "جاهز للنشر", "ready.ready_tight": "جاهز، لكن بهامش صغير", "ready.risky": "فيه خطر: يبطؤ أو يفشل", "ready.not_ready": "غير جاهز للنشر", "ready.untested": "لم يُفحص عند العدد المتوقع", "readyWhy.ready": "بقي سليماً عند 1.5 ضعف العدد المتوقع ({target} مستخدم) أو أكثر.", "readyWhy.ready_tight": "تحمّل العدد المتوقع ({target} مستخدم)، لكن لم يُثبت أنه يتحمّل 1.5 ضعفه: يوم أكثر ازدحاماً قد يوقفه.", "readyWhy.risky": "عند العدد المتوقع يعمل، لكن ببطء أو بأخطاء، أو يسوء أداؤه كلما استمر الضغط.", "readyWhy.not_ready": "فشل عند العدد المتوقع ({target} مستخدم) أو قبل الوصول إليه.", "readyWhy.untested": "لم يصل أي مستوى إلى العدد المتوقع ({target} مستخدم)، فلا حكم.", "ready.meta": "الذروة المتوقعة {target} · سليم حتى {healthy} · الثقة: {conf}", "conf.high": "عالية (ضغط مستمر دقيقة أو أكثر)", "conf.medium": "متوسطة (ضغط مستمر أقل من دقيقة)", "conf.low": "منخفضة (دفعات فقط: استمر بالضغط دقيقة على الأقل)", "row.trend": "مع الوقت: {a} ← {b} ({ar}% ← {br}% نجاح)", "row.degrading": "يسوء مع الوقت: {a} ← {b} ({ar}% ← {br}% نجاح)", "sum.duration": "ضغط مستمر {m} د", "sum.target": "القرار لـ {n}", "method.get": "يفتح صفحة أو يقرأ بيانات، ولا يغيّر شيئاً: الاختيار الصحيح لأغلب الفحوص.", "method.post": "يرسل شيئاً جديداً: نموذج، تسجيل، طلب شراء، تسجيل دخول. كل زيارة تُنشئ بيانات حقيقية.", "method.put": "يعدّل شيئاً موجوداً، مثل حفظ الملف الشخصي. كل زيارة تكتب فوق بيانات حقيقية.", "method.delete": "يحذف شيئاً. كل زيارة تحذف بيانات حقيقية: استعمله على بيانات تجريبية فقط.", "method.warn": "<b>هذا الطلب يغيّر البيانات.</b> كل مستخدم وهمي يرسله، ففحص 100 مستخدم يعني 100 تغيير حقيقي. استعمل نسخة staging أو حساباً للاختبار، ولا تفحص على بيانات عملاء حقيقيين.", "title2": "اعرف الجواب بفحص واحد.", "preset.label": "أحمال جاهزة", "preset.small.t": "موقع صغير", "preset.small.d": "مدونة، صفحة شركة، متجر جديد.", "preset.store.t": "متجر نشط", "preset.store.d": "طلبات يومية وزوار باستمرار.", "preset.peak.t": "يوم تخفيضات كبير", "preset.peak.d": "حملات وإطلاقات وعروض.", "adv.t": "إعدادات متقدمة وسيرفرات Docker", "adv.d": "اختياري للمطورين: افحص مشروعك على سيرفر بالمواصفات التي تختارها.", "adv.more": "عرض", "adv.less": "إخفاء", "cta.badge": "يعمل من جهازك", "cta.t": "جاهز؟ ابدأ الفحص", "get.title": "ماذا تحصل عليه عند انتهاء الفحص", "get.sub": "جواب واضح أولاً، ثم كل الأرقام التي وراءه.", "get.1.tag": "القرار", "get.1.t": "جاهز للنشر أو لا", "get.1.d": "اكتب عدد الزوار المتوقع، والفحص يقول هل يتحمّلهم الموقع بهامش أمان.", "get.2.tag": "نقطة الانهيار", "get.2.t": "أين يتوقف ولماذا", "get.2.d": "عدد المستخدمين الذي يبطؤ أو يفشل عنده، والسبب: العمّال، قاعدة البيانات، المهلة.", "get.3.tag": "التقرير", "get.3.t": "تقرير يمكنك تحميله", "get.3.d": "بالعربية أو الإنجليزية، كملف PDF أو HTML، مع تفاصيل كل مستوى.", "trust.1": "يعمل على جهازك، ولا يُرسل لنا شيء", "trust.2": "كلمات المرور لا تُحفظ أبداً", "trust.3": "سيرفرات Docker التجريبية تُحذف بعد الفحص", "foot": "CleanLens · فحص الضغط. كل فحص يعمل من جهازك.", "rep.download": "تحميل", "repTitle.Page stress test": "فحص ضغط الصفحات", "repTitle.Link stress test": "فحص ضغط الروابط", "eyebrow": "فحص الضغط", "loading": "جارٍ التحميل…", "opts.failed": "تعذّر تحميل القائمة.", "opts.retry": "حاول مرة أخرى", "title": "كم مستخدماً يتحمّل موقعك؟",
     "subtitle": "افحص ضغط أي موقع أو صفحة أو API: كم مستخدماً يتحمّل في نفس اللحظة، ومتى يتوقف، ولماذا.",
     "srv.none": "جاهز", "srv.on": "سيرفر Docker للفحص: {project} · {cpus} نواة · {memory}",
     "nav.new": "فحص جديد", "nav.job": "الفحص الحالي", "nav.reports": "التقارير",
@@ -744,7 +896,7 @@ const I18N = {
     "rep.specs": "المواصفات: {s}", "rep.open": "افتح", "rep.none": "لا توجد تقارير بعد. تظهر الفحوص المنتهية هنا."
   },
   tr: {
-    "flow.what.t": "Senaryo nedir?", "flow.what.d": "Bir ziyaretçinin adım adım ne yaptığını listeleyen küçük bir .yaml dosyası. Her sanal kullanıcı aynı adımları sırayla izler; böylece tek bir bağlantıyı değil, bütün bir ziyareti test edersiniz. Örneğin:", "newFlow": "Projemde örnek oluştur", "lang.label": "Dil", "theme.label": "Açık veya koyu tema", "srv.running": "Test çalışıyor · {n} kullanıcı", "srv.starting": "Test çalışıyor", "tile.notYet": "Henüz değil", "sum.users": "{n} kullanıcı", "sum.find": "sınırı bul", "sum.noTarget": "henüz hedef yok", "sum.docker": "Docker'da", "eyebrow": "Yük testi", "loading": "Yükleniyor…", "title": "Siteniz kaç kullanıcıyı kaldırır?",
+    "flow.what.t": "Senaryo nedir?", "flow.what.d": "Bir ziyaretçinin adım adım ne yaptığını listeleyen küçük bir .yaml dosyası. Her sanal kullanıcı aynı adımları sırayla izler; böylece tek bir bağlantıyı değil, bütün bir ziyareti test edersiniz. Örneğin:", "newFlow": "Projemde örnek oluştur", "lang.label": "Dil", "theme.label": "Açık veya koyu tema", "srv.running": "Test çalışıyor · {n} kullanıcı", "srv.starting": "Test çalışıyor", "tile.notYet": "Henüz değil", "sum.users": "{n} kullanıcı", "sum.find": "sınırı bul", "sum.noTarget": "henüz hedef yok", "sum.docker": "Docker'da", "s5.title": "Yayına hazır mı?", "s5.hint": "İsteğe bağlı. Sonucu yayınla / yayınlama kararına çevirir.", "target.label": "Aynı anda beklenen ziyaretçi (zirve)", "target.help": "Bu sayı her zaman test edilir. Hazır sayılmak için site bunun 1,5 katında da sağlıklı kalmalı.", "duration.label": "Yükü şu süre koru", "duration.burst": "Tek seferlik", "duration.60": "1 dk", "duration.120": "2 dk", "duration.300": "5 dk", "duration.help": "Her kullanıcı her seviyede ziyaretini bu süre boyunca tekrarlar. Bir sunucu tek bir dalgayı atlatıp bir dakika sonra çökebilir.", "duration.warn": "Tek seferlik yük, yayın kararı için yetmez: yükü en az 1 dakika koruyun.", "ready.ready": "Yayına hazır", "ready.ready_tight": "Hazır, ama pay az", "ready.risky": "Riskli: yavaşlıyor veya hata veriyor", "ready.not_ready": "Yayına hazır değil", "ready.untested": "Beklenen yükte test edilmedi", "readyWhy.ready": "Beklenen {target} kullanıcının 1,5 katında veya üstünde sağlıklı kaldı.", "readyWhy.ready_tight": "Beklenen {target} kullanıcıyı kaldırdı, ama 1,5 katında sağlıklı olduğu gösterilmedi: daha yoğun bir gün onu durdurabilir.", "readyWhy.risky": "Beklenen yükte çalışıyor ama yavaş, hatalı ya da yük sürdükçe kötüleşiyor.", "readyWhy.not_ready": "Beklenen {target} kullanıcıda veya ona varmadan başarısız oldu.", "readyWhy.untested": "Hiçbir seviye beklenen {target} kullanıcıya ulaşmadı; karar yok.", "ready.meta": "Beklenen zirve {target} · şuna kadar sağlıklı {healthy} · güven: {conf}", "conf.high": "yüksek (yük bir dakika veya daha uzun sürdü)", "conf.medium": "orta (yük bir dakikadan kısa sürdü)", "conf.low": "düşük (yalnızca tek seferlik: yükü en az 1 dakika koruyun)", "row.trend": "Zamanla: {a} → {b} (%{ar} → %{br} başarılı)", "row.degrading": "Zamanla kötüleşiyor: {a} → {b} (%{ar} → %{br} başarılı)", "sum.duration": "{m} dk sürekli", "sum.target": "{n} için karar", "method.get": "Bir sayfa açar veya veri okur. Hiçbir şeyi değiştirmez: çoğu test için doğru seçim.", "method.post": "Yeni bir şey gönderir: form, kayıt, sipariş, giriş. Her ziyaret gerçek veri oluşturur.", "method.put": "Var olan bir şeyi günceller, örneğin profili kaydetmek. Her ziyaret gerçek verinin üzerine yazar.", "method.delete": "Bir şeyi siler. Her ziyaret gerçek veri siler: yalnızca test verisinde kullanın.", "method.warn": "<b>Bu istek veriyi değiştirir.</b> Her sanal kullanıcı onu gönderir; 100 kullanıcılık bir test 100 gerçek değişiklik demektir. Bir staging kopyası veya test hesabı kullanın, asla gerçek müşteri verisi değil.", "title2": "Tek testte öğrenin.", "preset.label": "Hazır yükler", "preset.small.t": "Küçük site", "preset.small.d": "Bir blog, şirket sayfası, yeni bir mağaza.", "preset.store.t": "Aktif mağaza", "preset.store.d": "Günlük siparişler ve sürekli ziyaretçiler.", "preset.peak.t": "Büyük indirim günü", "preset.peak.d": "Kampanyalar, lansmanlar ve indirimler.", "adv.t": "Gelişmiş ayarlar ve Docker sunucuları", "adv.d": "İsteğe bağlı, geliştiriciler için: projenizi seçtiğiniz özelliklerde bir sunucuda test edin.", "adv.more": "Göster", "adv.less": "Gizle", "cta.badge": "Bilgisayarınızdan çalışır", "cta.t": "Hazır mısınız? Testi başlatın", "get.title": "Test bitince ne elde edersiniz", "get.sub": "Önce net bir cevap, sonra arkasındaki tüm sayılar.", "get.1.tag": "Karar", "get.1.t": "Yayına hazır mı, değil mi", "get.1.d": "Beklediğiniz ziyaretçi sayısını yazın; test, sitenin onları pay bırakarak kaldırıp kaldırmadığını söyler.", "get.2.tag": "Kırılma noktası", "get.2.t": "Nerede duruyor ve neden", "get.2.d": "Yavaşladığı veya hata verdiği kullanıcı sayısı ve nedeni: işçiler, veritabanı, zaman aşımları.", "get.3.tag": "Rapor", "get.3.t": "İndirilebilir bir rapor", "get.3.d": "İngilizce veya Arapça, PDF ya da HTML olarak, her seviyenin ayrıntısıyla.", "trust.1": "Bilgisayarınızda çalışır, bize hiçbir şey gönderilmez", "trust.2": "Parolalar asla kaydedilmez", "trust.3": "Docker test sunucuları testten sonra silinir", "foot": "CleanLens · yük testi. Her test bilgisayarınızdan çalışır.", "rep.download": "İndir", "repTitle.Page stress test": "Sayfa yük testi", "repTitle.Link stress test": "Bağlantı yük testi", "eyebrow": "Yük testi", "loading": "Yükleniyor…", "opts.failed": "Liste yüklenemedi.", "opts.retry": "Tekrar dene", "title": "Siteniz kaç kullanıcıyı kaldırır?",
     "subtitle": "Herhangi bir siteye, sayfaya veya API'ye yük testi yapın: aynı anda kaç kullanıcıyı kaldırdığını, ne zaman durduğunu ve nedenini görün.",
     "srv.none": "Hazır", "srv.on": "Docker test sunucusu: {project} · {cpus} çekirdek · {memory}",
     "nav.new": "Yeni test", "nav.job": "Geçerli test", "nav.reports": "Raporlar",
@@ -890,16 +1042,33 @@ function setKind(k) {
   checkDanger();
 }
 $$(".kind").forEach(b => b.onclick = () => setKind(b.dataset.kind));
+// POST / PUT / DELETE change real data on every virtual visit: say so before the test starts
+$$("input[name=method]").forEach(r => r.onchange = () => {
+  $("#method-warn").classList.toggle("hidden", $("input[name=method]:checked").value === "GET");
+});
 $$("input[name=login]").forEach(r => r.onchange = () => {
   const v = $("input[name=login]:checked").value;
   $(".login-token").classList.toggle("hidden", v !== "token");
   $(".login-cookie").classList.toggle("hidden", v !== "cookie");
   $(".login-password").classList.toggle("hidden", v !== "password");
 });
+function markPreset() {
+  const v = $("#levels").value.replace(/\s+/g, "");
+  $$(".preset").forEach(b => b.classList.toggle("active", $("input[name=mode]:checked").value === "levels" && b.dataset.levels === v));
+}
+$$(".preset").forEach(b => b.onclick = () => {
+  $("#levels").value = b.dataset.levels;
+  const lv = $("input[name=mode][value=levels]");
+  if (!lv.checked) { lv.checked = true; lv.dispatchEvent(new Event("change", {bubbles: true})); }
+  markPreset(); updateSummary();
+});
+$("#levels").addEventListener("input", markPreset);
+$("#server-card").addEventListener("toggle", e => { $("#server-card .more span").textContent = t(e.target.open ? "adv.less" : "adv.more"); });
 $$("input[name=mode]").forEach(r => r.onchange = () => {
   const find = $("input[name=mode]:checked").value === "find";
   $$(".mode-levels").forEach(e => e.classList.toggle("hidden", find));
   $$(".mode-find").forEach(e => e.classList.toggle("hidden", !find));
+  markPreset();
 });
 function specMode() { return $("input[name=server_mode]:checked").value === "spec"; }
 $$("input[name=server_mode]").forEach(r => r.onchange = () => {
@@ -971,6 +1140,10 @@ function updateSummary() {
   const users = find ? t("sum.find") : t("sum.users", {n: $("#levels").value.replace(/\s+/g, "") || "-"});
   const parts = [`<b>${esc(t(kinds[kind]))}</b>`, `<span class="ltr">${esc(target || t("sum.noTarget"))}</span>`, esc(users)];
   if (specMode()) parts.push(esc(t("sum.docker")));
+  const dur = ($("input[name=duration]:checked") || {}).value;
+  if (dur) parts.push(esc(t("sum.duration", {m: +dur / 60})));
+  if ($("#target_users").value) parts.push(esc(t("sum.target", {n: $("#target_users").value})));
+  $("#burst-warn").classList.toggle("hidden", !($("#target_users").value && !dur));
   $("#summary").innerHTML = parts.join(" · ");
 }
 $("#form").addEventListener("input", updateSummary);
@@ -1024,26 +1197,44 @@ function render(j) {
     const notes = [...(r.broke ? [t("row.broke", {at: r.broke.at, cause: t("cause." + r.broke.cause) === "cause." + r.broke.cause ? r.broke.cause : t("cause." + r.broke.cause)})] : []),
       ...r.errors.slice(0, 2).map(e => `${e.count} × ${e.reason}`)].join(" · ");
     const time = r.p95 < 1 ? t("unit.ms", {v: Math.round(r.p95 * 1000)}) : t("unit.s", {v: r.p95.toFixed(1)});
+    const fmt = v => v < 1 ? t("unit.ms", {v: Math.round(v * 1000)}) : t("unit.s", {v: v.toFixed(1)});
+    const trend = r.trend ? `<span class="trend${r.trend.degrading ? " bad" : ""}">${esc(t(r.trend.degrading ? "row.degrading" : "row.trend",
+      {a: fmt(r.trend.start_p95), b: fmt(r.trend.end_p95), ar: r.trend.start_rate, br: r.trend.end_rate}))}</span>` : "";
     return `<tr><td>${t(r.phase === "burst" ? "phase.burst" : "phase.ramp")}</td><td class="num">${num(r.users)}</td>
       <td class="num">${r.rate}%</td><td class="num">${time}</td><td class="num">${num(r.rps)}</td>
-      <td><span class="pill ${r.verdict}">${t("verdict." + r.verdict)}</span></td><td class="wrap-cell">${esc(notes)}</td></tr>`;
+      <td><span class="pill ${r.verdict}">${t("verdict." + r.verdict)}</span></td><td class="wrap-cell">${trend}${esc(notes)}</td></tr>`;
   }).join("") || `<tr><td colspan="7" class="empty">${t("rows.empty")}</td></tr>`;
+
+  // the go / no-go verdict, once the test has computed it
+  const box = $("#readiness"), rd = j.readiness;
+  box.classList.toggle("hidden", !rd);
+  if (rd) {
+    const cls = {ready: "ok", ready_tight: "warn", risky: "warn", not_ready: "bad", untested: "warn"}[rd.status] || "warn";
+    box.className = "verdict-box " + cls;
+    $("#ready-title").textContent = t("ready." + rd.status);
+    $("#ready-why").textContent = t("readyWhy." + rd.status, {target: num(rd.target), healthy: num(rd.healthy)});
+    $("#ready-meta").textContent = t("ready.meta", {target: num(rd.target), healthy: rd.healthy ? num(rd.healthy) : "-",
+      conf: t("conf." + rd.confidence)});
+  }
 
   const ramp = j.rows.filter(r => r.phase === "ramp"), burst = j.rows.filter(r => r.phase === "burst");
   const best = (rows, v) => rows.filter(r => v.includes(r.verdict)).reduce((m, r) => Math.max(m, r.users), 0);
   const firstFail = rows => rows.filter(r => r.verdict === "FAIL").reduce((m, r) => (m === null || r.users < m) ? r.users : m, null);
   const tiles = [];
   if (ramp.length) {
-    tiles.push([t("tile.pass"), num(best(ramp, ["PASS"])) || "-", "ok"]);
-    tiles.push([t("tile.works"), num(best(ramp, ["PASS", "WARN"])) || "-", ""]);
+    // zero is not a result to celebrate: show a muted dash instead
+    const healthy = best(ramp, ["PASS"]), works = best(ramp, ["PASS", "WARN"]);
+    tiles.push([t("tile.pass"), healthy ? num(healthy) : "-", healthy ? "ok" : "none"]);
+    tiles.push([t("tile.works"), works ? num(works) : "-", ""]);
     const f = firstFail(ramp), running = j.status === "running";
     tiles.push([t("tile.broke"), f ? num(f) : t(running ? "tile.notYet" : "tile.notBroke"), f ? "bad" : running ? "" : "ok"]);
   }
   if (burst.length) {
     const okAll = burst.filter(r => r.rate >= 99).reduce((m, r) => Math.max(m, r.users), 0);
-    tiles.push([t("tile.burst"), num(okAll) || "-", ""]);
+    tiles.push([t("tile.burst"), okAll ? num(okAll) : "-", ""]);
   }
-  tiles.push([t("tile.peak"), num(Math.max(0, ...j.rows.map(r => r.rps))) || "-", ""]);
+  const peak = Math.max(0, ...j.rows.map(r => r.rps));
+  tiles.push([t("tile.peak"), peak ? num(peak) : "-", ""]);
   $("#tiles").innerHTML = tiles.map(([l, v, c]) => `<div class="tile ${c}"><div class="l">${l}</div><div class="v">${esc(v)}</div></div>`).join("");
   let text = "";
   if (ramp.length) {
@@ -1074,11 +1265,12 @@ async function loadReports() {
         s.broke ? t("rep.broke", {n: num(s.broke)}) : t("rep.notBroke")].filter(Boolean).join(" · ");
       return `<div class="sub"><span class="ltr">${esc(s.name)}</span>: ${parts}</div>`;
     }).join("");
-    return `<article class="rep"><div class="actions"><h3>${esc(r.title || r.file)}</h3><span class="when">${d}</span>
-      <a class="btn btn-ghost" style="margin-inline-start:auto" href="${reportHref(r.file)}" target="_blank" rel="noopener">${t("rep.open")}</a></div>
+    return `<article class="rep"><div class="actions"><h3>${esc(r.title && t("repTitle." + r.title) !== "repTitle." + r.title ? t("repTitle." + r.title) : (r.title || r.file))}</h3><span class="when">${d}</span>
+      <span class="actions rep-acts"><a class="btn btn-ghost" href="${reportHref(r.file)}?download=1" target="_blank" rel="noopener"><i class="fa-solid fa-download" aria-hidden="true"></i>${t("rep.download")}</a>
+      <a class="btn btn-lens" href="${reportHref(r.file)}" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>${t("rep.open")}</a></span></div>
       ${r.target ? `<div class="meta">${esc(r.target)}</div>` : ""}${r.server ? `<div class="sub">${t("rep.specs", {s: esc(r.server)})}</div>` : ""}
       <div>${sum}</div></article>`;
-  }).join("") || `<div class="empty">${t("rep.none")}</div>`;
+  }).join("") || `<div class="empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>${t("rep.none")}</div>`;
 }
 
 // ── server badge and options
@@ -1105,6 +1297,14 @@ function loadOptions() {
     options = o;
     renderFlows();
     renderServerOptions(o);
+  }).catch(() => {
+    // never leave "Loading…" forever: say it failed and offer to try again
+    const box = `<div><span class="sub">${t("opts.failed")}</span> <button type="button" class="btn btn-ghost retry-options">${t("opts.retry")}</button></div>`;
+    ["#flow", "#project", "#spec"].forEach(id => { $(id).innerHTML = box; });
+    $$(".retry-options").forEach(b => b.onclick = () => {
+      ["#flow", "#project", "#spec"].forEach(id => { $(id).innerHTML = `<span class="sub">${t("loading")}</span>`; });
+      loadOptions().then(updateSummary);
+    });
   });
 }
 function specName(s) {

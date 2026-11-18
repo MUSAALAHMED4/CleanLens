@@ -89,6 +89,33 @@ need the medium one?" by running the same test on both.
 - The first run builds the project's image, which takes a few minutes. The
   report records the specs and the server's peak CPU and memory.
 
+## Deciding whether to publish
+
+Step 05 on the test page (**Ready to publish?**) turns the result into a go /
+no-go decision.
+
+- **Expected visitors at the same moment (peak):** this number is always tested,
+  even if your levels skip it.
+- **Keep the load for** 1, 2 or 5 minutes: every virtual user repeats its visit
+  for that long, on every level, instead of visiting once. A server can survive a
+  short burst and still sink after a minute (memory, database connections, a
+  growing queue), and only sustained load shows it. The tool compares the first
+  third of each level with the last third and marks a level that gets worse over
+  time.
+
+| Verdict | Meaning |
+|---|---|
+| **Ready to publish** | Healthy at 1.5 times the expected peak or more |
+| **Ready, with little headroom** | Healthy at the expected peak, but not shown healthy at 1.5 times it |
+| **Risky** | At the expected peak it works, but slowly, with errors, or it gets worse while the load lasts |
+| **Not ready to publish** | It failed at the expected peak, or before reaching it |
+| **Not tested at the expected load** | No level reached the expected peak |
+
+The verdict also has a **confidence**: high when the load was kept for a minute
+or more, medium for shorter sustained load, low for bursts only. Decide on a
+high-confidence verdict, and test a staging copy with the same specs as
+production rather than the live site.
+
 ## Reading the results
 
 Every level gets a verdict:

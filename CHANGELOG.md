@@ -4,6 +4,41 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-18
+
+### Added
+
+- **Ready-to-publish verdict**: give the visitors you expect at peak, and the test
+  says Ready / Ready with little headroom / Risky / Not ready, with a confidence
+  level. "Ready" means healthy at 1.5 times the expected peak.
+- **Sustained load**: keep the load for 1, 2 or 5 minutes instead of one burst. Each
+  level compares its start with its end and flags a server that gets worse over
+  time (memory, database connections, a growing queue).
+- **Request types explained**: one line for GET, POST, PUT and DELETE, and a warning
+  that POST / PUT / DELETE change real data on every virtual visit.
+- **Downloadable reports**: every report has Download PDF and Download HTML
+  buttons, and the Reports list has a Download button. A report is one
+  self-contained file (fonts, logo and icons inside), so it keeps its look offline.
+- **Ready-made loads** on the test page: Small site, Active store, Big sales day.
+
+### Changed
+
+- **Test page redesign**: one main card with numbered steps, test types as cards,
+  Docker server specs folded under "Advanced settings", a start banner with the
+  summary, and a "what you get" section. Icons are Font Awesome Free, bundled
+  locally.
+- **Reports** share the CleanLens identity: logo and tool name in the header, the
+  same colours and fonts, light and dark themes, icons instead of emoji.
+
+### Fixed
+
+- The project and specs lists stayed on "Loading…" in VS Code: the extension starts
+  the tool with a bare PATH, so `docker` was not found and the whole list failed.
+  The tool now adds the usual install folders (Homebrew, /usr/local/bin, Docker
+  Desktop, Postgres.app) to PATH, each part of the list loads on its own, and the
+  page shows an error with "Try again" instead of loading forever.
+- The lists load faster: the project scan and the Docker check run at the same time.
+
 ## [0.3.3] — 2026-11-17
 
 ### Changed

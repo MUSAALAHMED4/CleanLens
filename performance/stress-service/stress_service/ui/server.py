@@ -9,6 +9,7 @@ token that is put in the page it serves.
 import argparse
 import asyncio
 import json
+import logging
 import os
 import re
 import secrets
@@ -23,6 +24,8 @@ from urllib.parse import urlparse
 from aiohttp import web
 
 from .i18n import pick, t
+
+log = logging.getLogger("stress.ui")
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -45,6 +48,8 @@ STEP = re.compile(r"▶ ([١-٥0-9])/([١-٥0-9]) (.+)")
 ERR = re.compile(r"^\s+! (\d+) × (.+)$")
 REPORT = re.compile(r"(?:Arabic|التقرير العربي):\s*(\S+_ar\.html)")
 BROKE = re.compile(r"⛔ broke at (\d+)s .*cause (\S+)")
+READY = re.compile(r"READINESS: (\w+) target=(\d+) tested=(\d+) healthy=(\d+) confidence=(\w+)")
+TREND = re.compile(r"over time: start p95 ([\d.]+) ms \(([\d.]+)% ok\) → end p95 ([\d.]+) ms \(([\d.]+)% ok\)(\s+\[degrading\])?")
 
 
 # ── one test at a time ────────────────────────────────────────────────────────
@@ -55,6 +60,7 @@ class Job:
         self.lines, self.rows, self.errors = [], [], []
         self.status, self.step, self.level, self.phase = "running", None, None, "ramp"
         self.report, self.returncode, self.proc = None, None, None
+        self.readiness = None
         self.started, self.ended = time.time(), None
 
     def feed(self, line):
@@ -66,13 +72,22 @@ class Job:
             self.phase = "burst" if m.group(2) == "submissions" else "ramp"
         if m := ROW.search(line):
             ok, n, rate, secs, rps, peak, p50, p95, verdict = m.groups()
-            self.rows.append({"phase": self.phase, "users": int(n), "ok": int(ok), "rate": float(rate),
+            # the level's user count (a sustained level prints visits, not users, after the slash)
+            self.rows.append({"phase": self.phase, "users": self.level or int(n), "ok": int(ok), "rate": float(rate),
                               "seconds": float(secs), "rps": float(rps), "p50": float(p50) / 1000,
                               "p95": float(p95) / 1000, "verdict": verdict, "errors": []})
         if (m := ERR.search(line)) and self.rows:
             self.rows[-1]["errors"].append({"count": int(m.group(1)), "reason": m.group(2)})
         if (m := BROKE.search(line)) and self.rows:
             self.rows[-1]["broke"] = {"at": int(m.group(1)), "cause": m.group(2)}
+        if (m := TREND.search(line)) and self.rows:
+            a, ar, b, br, deg = m.groups()
+            self.rows[-1]["trend"] = {"start_p95": float(a) / 1000, "start_rate": float(ar),
+                                      "end_p95": float(b) / 1000, "end_rate": float(br), "degrading": bool(deg)}
+        if m := READY.search(line):
+            status, target, tested, healthy, confidence = m.groups()
+            self.readiness = {"status": status, "target": int(target), "tested": int(tested),
+                              "healthy": int(healthy), "confidence": confidence}
         if m := REPORT.search(line):
             path = Path(m.group(1))
             if not path.is_absolute():
@@ -82,7 +97,7 @@ class Job:
     def view(self, since):
         return {"id": self.id, "kind": self.kind, "title": self.title, "status": self.status,
                 "step": self.step, "level": self.level, "phase": self.phase, "rows": self.rows,
-                "report": self.report, "returncode": self.returncode, "started": self.started,
+                "report": self.report, "returncode": self.returncode, "readiness": self.readiness, "started": self.started,
                 "ended": self.ended, "command": " ".join(_quote(c) for c in self.cmd),
                 "lines": self.lines[since:], "next": len(self.lines)}
 
@@ -169,6 +184,18 @@ def load_args(form, targets, cmd):
         cmd += ["--levels", ",".join(map(str, levels))]
     if form.get("ramp"):
         cmd += ["--ramp", str(float(form["ramp"]))]
+    if form.get("duration"):
+        duration = float(form["duration"])
+        if not 10 <= duration <= 3600:
+            raise Refused("bad_duration")
+        cmd += ["--duration", f"{duration:g}"]
+    if form.get("target_users"):
+        target = int(form["target_users"])
+        if target < 1:
+            raise Refused("no_levels")
+        if remote and target > 1000 and not form.get("confirm_break"):
+            raise Refused("confirm_many")
+        cmd += ["--target-users", str(target)]
     cmd += ["--yes"]  # the page itself asked for the confirmation above
     return cmd
 
@@ -418,6 +445,16 @@ async def font(request):
     return web.FileResponse(path, headers={"Cache-Control": "max-age=604800", "Content-Type": "font/woff2"})
 
 
+async def fa_file(request):
+    """Font Awesome Free (the icons of the page), bundled: the page works offline and calls no third party."""
+    name = request.match_info["name"]
+    path = (STATIC / "fa" / name).resolve()
+    if path.parent != (STATIC / "fa").resolve() or path.suffix not in (".woff2", ".css") or not path.is_file():
+        raise web.HTTPNotFound()
+    kind = "font/woff2" if path.suffix == ".woff2" else "text/css"
+    return web.FileResponse(path, headers={"Cache-Control": "max-age=604800", "Content-Type": kind})
+
+
 async def index(_request):
     html = (STATIC / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
     return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
@@ -430,32 +467,53 @@ def _yaml(path):
 
 
 async def options(_request):
-    specs = []
-    for p in sorted((ROOT / "servers" / "specs").glob("*.yaml")):
-        s = _yaml(p)
-        specs.append({"name": p.stem, "label": p.read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip(),
-                      **{k: s.get(k) for k in ("cpus", "memory", "workers", "threads", "db")}})
-    flows = await asyncio.get_running_loop().run_in_executor(None, workspace_flows)
-    for p in sorted((ROOT / "flows").rglob("*.y*ml")):
-        info = flow_info(p)
-        if info:
-            flows.append({"path": str(p.relative_to(ROOT)), "label": str(p.relative_to(ROOT)), "source": "examples",
-                          **info})
-    docker = (await asyncio.create_subprocess_exec("docker", "info", stdout=asyncio.subprocess.DEVNULL,
-                                                   stderr=asyncio.subprocess.DEVNULL)).wait()
+    # each part on its own: one failing (no Docker, an unreadable file) must not empty the whole page
+    specs, flows, docker_ok, projects = [], [], False, []
     try:
-        docker_ok = (await asyncio.wait_for(docker, 10)) == 0
-    except asyncio.TimeoutError:
-        docker_ok = False
-    from ..server import list_projects
+        for p in sorted((ROOT / "servers" / "specs").glob("*.yaml")):
+            s = _yaml(p)
+            specs.append({"name": p.stem, "label": p.read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip(),
+                          **{k: s.get(k) for k in ("cpus", "memory", "workers", "threads", "db")}})
+    except Exception:
+        log.exception("options: specs")
+    # the project scan and the Docker check run at the same time: the list waits for the slower one only
+    async def docker_running():
+        try:
+            proc = await asyncio.create_subprocess_exec("docker", "info", stdout=asyncio.subprocess.DEVNULL,
+                                                        stderr=asyncio.subprocess.DEVNULL)
+        except OSError:  # docker is not installed, or not on PATH
+            return False
+        try:
+            return (await asyncio.wait_for(proc.wait(), 6)) == 0
+        except asyncio.TimeoutError:
+            proc.kill()
+            return False
 
-    projects = []
-    for d in list_projects():
-        prof = _yaml(d / "server.yaml")
-        projects.append({"name": d.name, "mine": d.parent.resolve() != (ROOT / "servers" / "projects").resolve(),
-                         "api_path": prof.get("api_path", ""),
-                         # only whether a local database is configured, never the URL itself
-                         "pg_source": bool((prof.get("postgres") or {}).get("source"))})
+    docker_task = asyncio.ensure_future(docker_running())
+    try:
+        flows = await asyncio.get_running_loop().run_in_executor(None, workspace_flows)
+    except Exception:
+        log.exception("options: workspace flows")
+    try:
+        for p in sorted((ROOT / "flows").rglob("*.y*ml")):
+            info = flow_info(p)
+            if info:
+                flows.append({"path": str(p.relative_to(ROOT)), "label": str(p.relative_to(ROOT)),
+                              "source": "examples", **info})
+    except Exception:
+        log.exception("options: example flows")
+    docker_ok = await docker_task
+    try:
+        from ..server import list_projects
+
+        for d in list_projects():
+            prof = _yaml(d / "server.yaml")
+            projects.append({"name": d.name, "mine": d.parent.resolve() != (ROOT / "servers" / "projects").resolve(),
+                             "api_path": prof.get("api_path", ""),
+                             # only whether a local database is configured, never the URL itself
+                             "pg_source": bool((prof.get("postgres") or {}).get("source"))})
+    except Exception:
+        log.exception("options: projects")
     return web.json_response({"specs": specs, "flows": flows, "docker": docker_ok, "projects": projects,
                               "workspace": [str(w) for w in WORKSPACES],
                               "projects_dir": str(DATA / "servers" / "projects")})
@@ -557,6 +615,8 @@ async def report_file(request):
     path = (REPORTS / name).resolve()
     if path.parent != REPORTS.resolve() or not path.is_file() or path.suffix not in (".html", ".json"):
         raise web.HTTPNotFound()
+    if request.query.get("download"):  # the report is self-contained: save it as a file
+        return web.FileResponse(path, headers={"Content-Disposition": f'attachment; filename="{path.name}"'})
     return web.FileResponse(path)
 
 
@@ -587,7 +647,7 @@ def main():
     args = ap.parse_args()
     app = web.Application(middlewares=[guard], client_max_size=200 * 1024 ** 2)
     app.add_routes([
-        web.get("/", index), web.get("/logo.png", logo), web.get("/fonts/{name}", font), web.get("/api/options", options), web.post("/api/start", start), web.post("/api/flow-file", flow_file),
+        web.get("/", index), web.get("/logo.png", logo), web.get("/fonts/{name}", font), web.get("/fa/{name}", fa_file), web.get("/api/options", options), web.post("/api/start", start), web.post("/api/flow-file", flow_file),
         web.get("/api/job", job_state), web.post("/api/stop", stop), web.get("/api/reports", reports),
         web.get("/reports/{name}", report_file), web.get("/api/server", server_status),
         web.post("/api/server/down", server_down),

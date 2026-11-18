@@ -91,6 +91,32 @@ mı gerekir?" sorusunu aynı testi ikisinde çalıştırarak yanıtlarsınız.
 - İlk çalıştırma projenin imajını derler ve birkaç dakika sürer. Rapor,
   özellikleri ve sunucunun en yüksek CPU ve bellek kullanımını kaydeder.
 
+## Yayın kararı
+
+Test sayfasındaki 05. adım (**Yayına hazır mı?**) sonucu yayınla / yayınlama
+kararına çevirir.
+
+- **Aynı anda beklenen ziyaretçi (zirve):** bu sayı, seçtiğiniz seviyelerde olmasa
+  bile her zaman test edilir.
+- **Yükü şu süre koru** 1, 2 veya 5 dakika: her sanal kullanıcı her seviyede,
+  ziyaretini bir kez yapmak yerine bu süre boyunca tekrarlar. Bir sunucu kısa bir
+  dalgayı atlatıp bir dakika sonra çökebilir (bellek, veritabanı bağlantıları,
+  büyüyen kuyruk) ve bunu yalnızca sürekli yük gösterir. Araç her seviyenin ilk
+  üçte birini son üçte biriyle karşılaştırır ve zamanla kötüleşen seviyeyi işaretler.
+
+| Karar | Anlamı |
+|---|---|
+| **Yayına hazır** | Beklenen zirvenin 1,5 katında veya üstünde sağlıklı |
+| **Hazır, ama pay az** | Beklenen zirvede sağlıklı, ama 1,5 katında sağlıklı olduğu gösterilmedi |
+| **Riskli** | Beklenen zirvede çalışıyor ama yavaş, hatalı ya da yük sürdükçe kötüleşiyor |
+| **Yayına hazır değil** | Beklenen zirvede veya ona varmadan başarısız oldu |
+| **Beklenen yükte test edilmedi** | Hiçbir seviye beklenen zirveye ulaşmadı |
+
+Kararın bir **güven** düzeyi de vardır: yük bir dakika veya daha uzun sürdüyse
+yüksek, daha kısa sürekli yükte orta, yalnızca tek seferlik yükte düşük. Kararı
+yüksek güvenli bir sonuca göre verin ve canlı site yerine canlı ortamla aynı
+özelliklere sahip bir staging kopyasını test edin.
+
 ## Sonuçları okumak
 
 Her seviye bir karar alır:

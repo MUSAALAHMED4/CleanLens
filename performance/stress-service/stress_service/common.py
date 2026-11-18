@@ -36,6 +36,7 @@ class Stats:
         self.retries = 0
         self.flow_ms = []
         self.flow_end = []  # seconds since start, per successful user
+        self.fail_end = []  # seconds since start, per failed user / visit
         # (end_s, latency_ms, server_failure, status, requests_in_flight_at_start)
         self.events = []
         self.in_flight = 0
@@ -43,6 +44,7 @@ class Stats:
     def fail(self, reason):
         self.failed += 1
         self.errors[reason] += 1
+        self.fail_end.append(time.perf_counter() - self.started)
 
     def succeed(self, flow_started):
         now = time.perf_counter()
@@ -175,7 +177,31 @@ def peak_rate(tl, window=3):
     return round(max(sum(oks[i:i + window]) / window for i in range(len(oks) - window + 1)), 1)
 
 
-def summarize(n, concurrency, wall, stats, key_order=None):
+def trend(stats, wall):
+    """Sustained load: the first third of the level against the last third.
+    A server that holds for a few seconds but sinks after a minute (memory, database
+    connections, a growing queue) shows here, and a burst test cannot see it."""
+    if wall < 30:
+        return None
+    third = wall / 3
+
+    def window(lo, hi):
+        ms = [m for m, e in zip(stats.flow_ms, stats.flow_end) if lo <= e < hi]
+        bad = sum(1 for e in stats.fail_end if lo <= e < hi)
+        total = len(ms) + bad
+        return {"visits": total, "success_rate": round(100 * len(ms) / total, 1) if total else 0,
+                "p95_ms": round(pct(ms, 95), 1)}
+
+    first, last = window(0, third), window(2 * third, wall + 1)
+    degrading = bool(first["visits"] >= 10 and last["visits"] >= 10 and (
+        last["success_rate"] < first["success_rate"] - 5
+        or last["p95_ms"] > max(2 * first["p95_ms"], first["p95_ms"] + 1000)))
+    return {"first": first, "last": last, "degrading": degrading}
+
+
+def summarize(n, concurrency, wall, stats, key_order=None, sustained=None):
+    """``sustained``: seconds the level held its users (each user repeated its visit);
+    None for a burst, where every user visits once."""
     keys = key_order or sorted(stats.latency)
     detail = {}
     total = 0
@@ -208,7 +234,11 @@ def summarize(n, concurrency, wall, stats, key_order=None):
         "peak_in_flight": max((e[4] for e in stats.events), default=0),
         "ok": stats.ok,
         "failed": stats.failed,
-        "success_rate": round(100 * stats.ok / n, 2) if n else 0,
+        "success_rate": (round(100 * stats.ok / (stats.ok + stats.failed), 2) if stats.ok + stats.failed else 0)
+        if sustained else (round(100 * stats.ok / n, 2) if n else 0),
+        "sustained_s": sustained,
+        "visits": stats.ok + stats.failed,
+        "trend": trend(stats, wall) if sustained else None,
         "retries": stats.retries,
         "flow_p50_ms": round(pct(stats.flow_ms, 50), 1),
         "flow_p95_ms": round(pct(stats.flow_ms, 95), 1),
@@ -221,7 +251,7 @@ def summarize(n, concurrency, wall, stats, key_order=None):
 
 def verdict(r):
     if r["success_rate"] >= 99 and r["flow_p95_ms"] < 2000:
-        return "PASS"
+        return "WARN" if (r.get("trend") or {}).get("degrading") else "PASS"
     if r["success_rate"] >= 95 and r["flow_p95_ms"] < 5000:
         return "WARN"
     return "FAIL"
@@ -233,12 +263,12 @@ VERDICT_RULE = ("PASS = ≥99% success and p95 of the whole flow < 2 s · "
 
 # ── capacity: how far did it go, where did it stop ────────────────────────────
 CAUSES = {
-    "conn_error": "the server refused new connections — its connection queue was full (not enough workers / listen backlog)",
-    "timeout": "requests timed out — the server was too busy to answer in time",
-    "429": "rate limit (throttle) — too many requests from one IP were rejected",
-    "500": "internal server error (500) — check the backend logs (e.g. 'database is locked')",
+    "conn_error": "the server refused new connections: its connection queue was full (not enough workers / listen backlog)",
+    "timeout": "requests timed out: the server was too busy to answer in time",
+    "429": "rate limit (throttle): too many requests from one IP were rejected",
+    "500": "internal server error (500): check the backend logs (e.g. 'database is locked')",
     "502": "the gateway (nginx) found no application server available (502)",
-    "503": "service unavailable (503) — the server was overloaded",
+    "503": "service unavailable (503): the server was overloaded",
     "504": "the gateway waited too long for the application server (504)",
 }
 
@@ -286,7 +316,7 @@ def capacity_text(cap, results):
     elif cap["max_degraded_users"]:
         lines.append(f"⚠️ No level fully passed; highest acceptable-but-slow load: {cap['max_degraded_users']:,} users.")
     else:
-        lines.append(f"❌ Did not hold even the lowest level tested ({lowest:,} users) — the limit is below that.")
+        lines.append(f"❌ Did not hold even the lowest level tested ({lowest:,} users): the limit is below that.")
     if cap["max_degraded_users"] and cap["max_stable_users"] and cap["max_degraded_users"] > cap["max_stable_users"]:
         lines.append(f"⚠️ Up to {cap['max_degraded_users']:,} users it still works, but slowly or with a few errors.")
 
@@ -298,18 +328,71 @@ def capacity_text(cap, results):
         lines.append(f"⛔ Stopped at {b['level']:,} users: no server failures, but responses became too slow "
                      f"(p95 = {b['p95_ms'] / 1000:.1f} s, {b['success_rate']}% success).")
     elif b:
-        lines.append(f"⛔ Breaking point: at {b['level']:,} users — failures started {b['at_s']} s into the run, "
+        lines.append(f"⛔ Breaking point: at {b['level']:,} users: failures started {b['at_s']} s into the run, "
                      f"with {b['in_flight']:,} requests in flight, after {b['users_done_before']:,} users had finished. "
                      f"{b['error_rate_that_second']}% of answers failed in that second.")
         lines.append(f"🔎 Cause: {explain_cause(b['cause'])}.")
     else:
-        lines.append("✅ Did not break at any tested level — the limit is above the highest level; "
+        lines.append("✅ Did not break at any tested level: the limit is above the highest level; "
                      "try bigger levels or --find-limit.")
     if cap["peak_ok_rps"]:
         lines.append(f"📈 Peak throughput: {cap['peak_ok_rps']:,} successful requests/s "
                      f"≈ {cap['peak_users_per_s']:,} users completing per second "
                      f"(≈ {int(cap['peak_users_per_s'] * 60):,} users/minute if arrivals are spread out).")
     return lines
+
+
+READY_HEADROOM = 1.5  # a level 1.5x the expected peak must still be healthy to call it "ready"
+
+
+def readiness(results, target, sustained_s=None):
+    """Go / no-go for publishing, against the expected peak of concurrent users.
+
+    status: ready | ready_tight | risky | not_ready | untested
+    confidence: high (sustained >= 60 s) | medium (shorter sustained) | low (bursts only)
+    """
+    results = sorted(results, key=lambda r: r["users"])
+    confidence = "high" if (sustained_s or 0) >= 60 else "medium" if sustained_s else "low"
+    out = {"target": target, "confidence": confidence, "sustained_s": sustained_s, "reasons": []}
+    at = next((r for r in results if r["users"] >= target), None)
+    failed_below = next((r for r in results if r["users"] < target and verdict(r) == "FAIL"), None)
+    passed = [r for r in results if verdict(r) == "PASS"]
+    best = passed[-1]["users"] if passed else None
+    out["max_healthy_users"] = best
+    out["headroom"] = round(best / target, 2) if best else 0
+    if failed_below:
+        out["status"], out["tested_users"] = "not_ready", failed_below["users"]
+        out["reasons"].append(f"it already failed at {failed_below['users']:,} users, below the expected {target:,}")
+    elif at is None:
+        out["status"], out["tested_users"] = "untested", results[-1]["users"] if results else 0
+        out["reasons"].append(f"no level reached the expected {target:,} users")
+    else:
+        out["tested_users"] = at["users"]
+        v = verdict(at)
+        if v == "FAIL":
+            out["status"] = "not_ready"
+            out["reasons"].append(f"at {at['users']:,} users only {at['success_rate']}% succeeded, "
+                                  f"p95 {at['flow_p95_ms'] / 1000:.1f} s")
+        elif v == "WARN":
+            out["status"] = "risky"
+            if (at.get("trend") or {}).get("degrading"):
+                t = at["trend"]
+                out["reasons"].append(f"it gets worse while the load lasts: p95 {t['first']['p95_ms'] / 1000:.1f} s at "
+                                      f"the start, {t['last']['p95_ms'] / 1000:.1f} s at the end; success "
+                                      f"{t['first']['success_rate']}% then {t['last']['success_rate']}%")
+            else:
+                out["reasons"].append(f"at {at['users']:,} users it works but slowly or with errors "
+                                      f"({at['success_rate']}% success, p95 {at['flow_p95_ms'] / 1000:.1f} s)")
+        elif best and best >= READY_HEADROOM * target:
+            out["status"] = "ready"
+            out["reasons"].append(f"healthy up to {best:,} users: {out['headroom']}x the expected {target:,}")
+        else:
+            out["status"] = "ready_tight"
+            out["reasons"].append(f"healthy at {at['users']:,} users, but nothing above {best:,} was shown healthy: "
+                                  f"less than {READY_HEADROOM}x headroom over the expected {target:,}")
+    if confidence == "low":
+        out["reasons"].append("only short bursts were run: keep the load for at least a minute before deciding")
+    return out
 
 
 async def find_limit(run, start, max_users, precision=0.1):
@@ -340,11 +423,25 @@ async def find_limit(run, start, max_users, precision=0.1):
 
 
 # ── output ────────────────────────────────────────────────────────────────────
+def print_readiness(rd):
+    print(f"\nREADINESS: {rd['status']} target={rd['target']} tested={rd.get('tested_users', 0)} "
+          f"healthy={rd.get('max_healthy_users') or 0} confidence={rd['confidence']}", flush=True)
+    for reason in rd["reasons"]:
+        print(f"  · {reason}", flush=True)
+
+
 def print_level(r, labels=None):
     labels = labels or {}
-    print(f"  → {r['ok']}/{r['users']} ok ({r['success_rate']}%), {r['duration_s']}s, "
+    # sustained: visits that succeeded out of all visits; burst: users out of users
+    total = r["visits"] if r.get("sustained_s") else r["users"]
+    print(f"  → {r['ok']}/{total} ok ({r['success_rate']}%), {r['duration_s']}s, "
           f"{r['rps']} req/s (peak {r['peak_ok_rps']} ok/s), flow p50 {r['flow_p50_ms']} / "
           f"p95 {r['flow_p95_ms']} ms  [{verdict(r)}]")
+    t = r.get("trend")
+    if t:
+        print(f"     over time: start p95 {t['first']['p95_ms']} ms ({t['first']['success_rate']}% ok) → "
+              f"end p95 {t['last']['p95_ms']} ms ({t['last']['success_rate']}% ok)"
+              + ("  [degrading]" if t["degrading"] else ""))
     if r.get("break"):
         b = r["break"]
         print(f"     ⛔ broke at {b['at_s']}s — {b['in_flight']} requests in flight, "
@@ -452,24 +549,60 @@ def _chart(tl, brk):
 
 
 def _capacity_box(cap):
+    from .fa_icons import fa
+    from .report_theme import icon_line, page as report_page, verdict_icon
+
     esc = html.escape
 
-    def tile(label, value, cls=""):
-        return f"<div class='tile {cls}'><div class=tl>{label}</div><div class=tv>{value}</div></div>"
+    def tile(icon, label, value, cls=""):
+        return (f"<div class='tile {cls}'><span class=ti>{fa(icon)}</span><div><div class=tl>{label}</div>"
+                f"<div class=tv>{value}</div></div></div>")
 
     b = cap["break"]
-    stable = f"{cap['max_stable_users']:,}" if cap["max_stable_users"] else "—"
+    stable = f"{cap['max_stable_users']:,}" if cap["max_stable_users"] else "-"
     broke = f"{b['level']:,}" if b else "did not break"
-    when = f"{b['at_s']} s · {b['in_flight']:,} in flight" if b and "at_s" in b else "—"
-    tiles = (tile("Max stable load (users)", stable, "ok")
-             + tile("Broke at (users)", broke, "bad" if b else "ok")
-             + tile("Moment it broke", when)
-             + tile("Peak throughput", f"{cap['peak_ok_rps']:,} req/s"))
-    lines = "".join(f"<li>{esc(l)}</li>" for l in cap["text"])
-    return f"<div class=cap><h3>Capacity — how far it went and where it stopped</h3><div class=tiles>{tiles}</div><ul>{lines}</ul></div>"
+    when = f"{b['at_s']} s · {b['in_flight']:,} in flight" if b and "at_s" in b else "-"
+    tiles = (tile("users", "Max stable load (users)", stable, "ok" if cap["max_stable_users"] else "")
+             + tile("ban" if b else "shield-halved", "Broke at (users)", broke, "bad" if b else "ok")
+             + tile("clock", "Moment it broke", when)
+             + tile("bolt", "Peak throughput", f"{cap['peak_ok_rps']:,} req/s", "lens"))
+    lines = "".join(icon_line(esc(l)) for l in cap["text"])
+    return (f"<div class=cap><h3>Capacity: how far it went and where it stopped</h3><div class=tiles>{tiles}</div>"
+            f"<ul class=lines>{lines}</ul></div>")
+
+
+READY_TEXT = {
+    "ready": ("Ready to publish", "ok"),
+    "ready_tight": ("Ready, with little headroom", "warn"),
+    "risky": ("Risky: works, but slows down or fails", "warn"),
+    "not_ready": ("Not ready to publish", "bad"),
+    "untested": ("Not tested at the expected load", "warn"),
+}
+CONFIDENCE_TEXT = {"high": "high (sustained load)", "medium": "medium (short sustained load)",
+                   "low": "low (short bursts only)"}
+
+
+def _readiness_box(rd):
+    """The go / no-go verdict, first thing in a section."""
+    from .fa_icons import fa
+    from .report_theme import icon_line, page as report_page, verdict_icon
+
+    if not rd:
+        return ""
+    esc = html.escape
+    title, cls = READY_TEXT.get(rd["status"], (rd["status"], ""))
+    reasons = "".join(f"<li>{esc(r)}</li>" for r in rd["reasons"])
+    healthy = f"{rd['max_healthy_users']:,}" if rd.get("max_healthy_users") else "-"
+    return (f"<div class='ready {cls}'>{verdict_icon(cls)}<div><div class=rt>{esc(title)}</div>"
+            f"<div class=rm>Expected peak: <b>{rd['target']:,}</b> users · healthy up to <b>{healthy}</b> · "
+            f"confidence: <b>{esc(CONFIDENCE_TEXT.get(rd['confidence'], rd['confidence']))}</b></div>"
+            f"<ul>{reasons}</ul></div></div>")
 
 
 def _html(title, meta, groups, labels):
+    from .fa_icons import fa
+    from .report_theme import icon_line, page as report_page, verdict_icon
+
     esc = html.escape
     sections = []
     for name, results in groups:
@@ -481,7 +614,7 @@ def _html(title, meta, groups, labels):
             f"<td class=num>{r['success_rate']}%</td><td class=num>{r['failed']}</td>"
             f"<td class=num>{r['flow_p50_ms']}</td><td class=num>{r['flow_p95_ms']}</td>"
             f"<td><span class=bar style='width:{max(2, 100 * r['flow_p95_ms'] / worst):.0f}%'></span></td>"
-            f"<td>{(str(r['break']['at_s']) + ' s') if r.get('break') else '—'}</td>"
+            f"<td>{(str(r['break']['at_s']) + ' s') if r.get('break') else '-'}</td>"
             f"<td><span class='tag {verdict(r).lower()}'>{verdict(r)}</span></td></tr>"
             for r in results
         )
@@ -496,52 +629,81 @@ def _html(title, meta, groups, labels):
             )
             errs = "".join(f"<li><b>{c}</b> × {esc(m)}</li>" for m, c in r["errors"].items()) or "<li>None</li>"
             brk = r.get("break")
-            brk_line = (f"<p class=brk>⛔ Broke after {brk['at_s']} s — {brk['in_flight']:,} requests in flight, "
-                        f"{brk['users_done_before']:,} users finished before. Cause: {esc(explain_cause(brk['cause']))}</p>"
-                        if brk else "<p class=okline>✅ No server failures at this level</p>")
+            brk_line = (f"<p class=brk>{fa('ban')}<span>Broke after {brk['at_s']} s: {brk['in_flight']:,} requests in flight, "
+                        f"{brk['users_done_before']:,} users finished before. Cause: {esc(explain_cause(brk['cause']))}</span></p>"
+                        if brk else f"<p class=okline>{fa('circle-check')}<span>No server failures at this level</span></p>")
             details.append(
-                f"<details><summary>{r['users']:,} users — {verdict(r)}</summary>"
+                f"<details><summary>{r['users']:,} users · {verdict(r)}</summary>"
                 f"{brk_line}{_chart(r.get('timeline'), brk)}<div class=scroll><table>"
                 f"<thead><tr><th>Request</th><th class=num>n</th><th class=num>avg</th><th class=num>p50</th>"
                 f"<th class=num>p95</th><th class=num>p99</th><th class=num>max</th><th>HTTP status</th></tr></thead>"
                 f"<tbody>{drows}</tbody></table></div><h4>Errors</h4><ul>{errs}</ul></details>"
             )
         sections.append(
-            f"<section><h2>{esc(name)}</h2>{_capacity_box(cap)}<div class=scroll><table><thead><tr>"
+            f"<section><h2>{esc(name)}</h2>{_readiness_box((meta.get('readiness') or {}).get(name))}{_capacity_box(cap)}<div class=scroll><table><thead><tr>"
             f"<th class=num>Users</th><th class=num>Concurrency</th><th class=num>Duration s</th><th class=num>req/s</th>"
             f"<th class=num>Peak ok/s</th><th class=num>Success</th><th class=num>Failed</th><th class=num>p50 ms</th>"
             f"<th class=num>p95 ms</th><th style='width:18%'>p95</th><th>Broke at</th><th>Verdict</th></tr></thead>"
-            f"<tbody>{rows}</tbody></table></div>{''.join(details)}</section>"
+            f"<tbody>{rows}</tbody></table></div><h3>Each level in detail</h3>{''.join(details)}</section>"
         )
-    meta_line = " · ".join(f"{esc(str(k))}: <code>{esc(str(v))}</code>" for k, v in meta.items())
-    return f"""<!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>
-:root{{--bg:#f7f7f5;--fg:#1d1d1b;--muted:#6b6b66;--card:#fff;--line:#e3e3de;--accent:#2f6fdb;--ok:#1f8a4c;--warn:#b7791f;--bad:#c53030;--soft:#f1f1ec}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#161615;--fg:#ecece8;--muted:#9a9a94;--card:#1f1f1d;--line:#33332f;--accent:#6d9cf0;--ok:#4cc38a;--warn:#e0a84a;--bad:#f06a6a;--soft:#262623}}}}
-body{{background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px}}
-main{{max-width:1150px;margin:auto}}h1{{margin:0 0 6px}}h2{{margin:0 0 12px;font-size:17px;word-break:break-all}}
-.meta{{color:var(--muted);margin-bottom:20px}}.scroll{{overflow-x:auto}}
-section{{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:18px}}
-table{{border-collapse:collapse;width:100%}}th,td{{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}}
-th{{color:var(--muted);font-weight:600;font-size:12px}}.num{{text-align:right;font-variant-numeric:tabular-nums}}
-td.ep{{white-space:normal;word-break:break-all;min-width:240px}}
-.bar{{display:inline-block;height:8px;border-radius:4px;background:var(--accent)}}
-.tag{{font-weight:600;font-size:12px}}.pass{{color:var(--ok)}}.warn{{color:var(--warn)}}.fail{{color:var(--bad)}}
-.cap{{background:var(--soft);border-radius:10px;padding:12px 16px;margin-bottom:14px}}.cap h3{{margin:0 0 10px;font-size:16px}}
-.cap ul{{margin:10px 0 0;padding-inline-start:18px}}.cap li{{margin:4px 0}}
-.tiles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}}
-.tile{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}}
-.tl{{color:var(--muted);font-size:12px}}.tv{{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}}
-.tile.ok .tv{{color:var(--ok)}}.tile.bad .tv{{color:var(--bad)}}
-.brk{{color:var(--bad);margin:8px 0}}.okline{{color:var(--ok);margin:8px 0}}
-.legend{{color:var(--muted);font-size:12px;margin:2px 0 8px}}.sw{{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle}}
-details{{margin-top:10px}}summary{{cursor:pointer;color:var(--accent)}}code{{font-size:12px}}</style></head>
-<body><main><h1>{esc(title)}</h1><div class=meta>{meta_line}</div>{''.join(sections)}
-<p class=meta>{esc(VERDICT_RULE)} A level "breaks" at the first second where ≥{int(BREAK_ERROR_RATE * 100)}% of answers are server failures.</p></main></body></html>"""
+    chips = [(str(k), v) for k, v in meta.items() if k != "readiness"]
+    rule = (f"{esc(VERDICT_RULE)} A level \"breaks\" at the first second where ≥{int(BREAK_ERROR_RATE * 100)}% "
+            "of answers are server failures.")
+    return report_page("en", title, chips, "".join(sections), rule)
 
 
 async def run_levels(run, levels, args):
-    """Fixed --levels, or --find-limit's search for the breaking point."""
+    """Fixed --levels, or --find-limit's search for the breaking point.
+    With --target-users, the expected peak is always among the levels tested."""
+    target = getattr(args, "target_users", None)
     if getattr(args, "find_limit", False):
-        return await find_limit(run, args.start_users, args.max_users)
+        top = max(args.max_users, int(target * READY_HEADROOM)) if target else args.max_users
+        results = await find_limit(run, args.start_users, top)
+        if target and not any(r["users"] >= target for r in results) and results and verdict(results[-1]) != "FAIL":
+            results.append(await run(target))
+        return results
+    if target:
+        levels = sorted(set(levels) | {target})
     return [await run(n) for n in levels]
+
+
+async def sustain(n, sem, args, visit, stats):
+    """Hold ``n`` users for ``args.duration`` seconds: each one repeats ``visit(i)`` until the time is up
+    (a burst level runs every visit once instead). Prints the progress every fifth of the duration."""
+    end = time.perf_counter() + args.duration
+
+    async def user(i):
+        if args.ramp:
+            await asyncio.sleep(args.ramp * i / n)
+        while time.perf_counter() < end:
+            async with sem:
+                await visit(i)
+
+    async def progress():
+        step, elapsed = max(5.0, args.duration / 5), 0.0
+        while True:
+            await asyncio.sleep(step)
+            elapsed += step
+            if elapsed >= args.duration:
+                return
+            print(f"    {int(elapsed)}s / {int(args.duration)}s · {stats.ok + stats.failed:,} visits "
+                  f"({stats.failed:,} failed)", flush=True)
+
+    ticker = asyncio.create_task(progress())
+    try:
+        await asyncio.gather(*(user(i) for i in range(n)))
+    finally:
+        ticker.cancel()
+
+
+def add_readiness(meta, groups, args):
+    """After the levels: the go / no-go verdict per tested page or flow, printed and kept in the meta."""
+    target = getattr(args, "target_users", None)
+    if not target:
+        return
+    meta["target_users"] = target
+    meta["readiness"] = {}
+    for name, results in groups:
+        rd = readiness(results, target, getattr(args, "duration", None))
+        meta["readiness"][name] = rd
+        print_readiness(rd)

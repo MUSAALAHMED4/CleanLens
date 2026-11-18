@@ -51,6 +51,8 @@ from ..common import (
     print_level,
     print_summary,
     run_levels,
+    sustain,
+    add_readiness,
     summarize,
     timed,
     write_reports,
@@ -316,11 +318,17 @@ async def run_level(n, flow, rows, args, first_idx):
         if done % max(1, n // 5) == 0:
             print(f"    {done}/{n} users done", flush=True)
 
+    sustained = getattr(args, "duration", None) if barrier is None else None
     t0 = time.perf_counter()
     width = (n if barrier is not None else concurrency) * (4 if flow.cfg.get("parallel") else 1)
     async with new_session(width, args) as session:
-        await asyncio.gather(*(worker(i) for i in range(n)))
-    return summarize(n, concurrency, time.perf_counter() - t0, stats, key_order=[s["name"] for s in flow.steps])
+        if sustained:
+            await sustain(n, sem, args, lambda i: flow.user(session, stats, rows[i] if rows else None, first_idx + i),
+                          stats)
+        else:
+            await asyncio.gather(*(worker(i) for i in range(n)))
+    return summarize(n, concurrency, time.perf_counter() - t0, stats, key_order=[s["name"] for s in flow.steps],
+                     sustained=sustained)
 
 
 class BudgetReached(Exception):
@@ -338,6 +346,12 @@ def add_common_args(ap):
     ap.add_argument("--concurrency", type=int, default=500, help="Max users in flight at once.")
     ap.add_argument("--ramp", type=float, default=0, help="Spread user arrivals over N seconds.")
     ap.add_argument("--think-time", type=float, default=0, help="Seconds between steps (random 0.5x-1.5x).")
+    ap.add_argument("--duration", type=float,
+                    help="Keep every level's users busy for N seconds, each one repeating its visit "
+                         "(sustained load). Default: one visit per user (a burst).")
+    ap.add_argument("--target-users", type=int,
+                    help="Expected peak of concurrent users: always tested, and the report says whether "
+                         "the site is ready to publish for it.")
     ap.add_argument("--timeout", type=float, default=60, help="Per-request timeout in seconds.")
     ap.add_argument("--pause", type=float, default=5, help="Seconds between levels.")
     ap.add_argument("--insecure", action="store_true", help="Skip TLS verification.")
@@ -430,6 +444,9 @@ def run_flow(cfg, args, title="Stress test", default_name="flow"):
         meta["uploaded_gb"] = round(sent[0] / 1024 ** 3, 1)
     if stopped:
         meta["stopped"] = stopped
+    if getattr(args, "duration", None) and not flow.sync_step:
+        meta["sustained_s"] = args.duration
+    add_readiness(meta, groups, args)
     out = args.out or f"{re.sub(r'[^A-Za-z0-9_-]+', '_', name).strip('_') or default_name}_{started:%Y%m%d_%H%M%S}"
     return write_reports(out, title, meta, groups, flow.labels, out_dir=args.out_dir)
 

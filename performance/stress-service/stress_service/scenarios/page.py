@@ -41,6 +41,8 @@ from ..common import (
     print_level,
     print_summary,
     run_levels,
+    sustain,
+    add_readiness,
     summarize,
     timed,
     write_reports,
@@ -247,12 +249,16 @@ async def run_level(n, requests, api, args, headers):
         if done % max(1, n // 5) == 0:
             print(f"    {done}/{n} users done", flush=True)
 
+    sustained = getattr(args, "duration", None)
     t0 = time.perf_counter()
     # Each user fires several requests at once, so allow a few sockets per user.
     async with new_session(concurrency * 4, args, headers) as session:
-        await asyncio.gather(*(user(i) for i in range(n)))
+        if sustained:
+            await sustain(n, sem, args, lambda i: page_view(session, stats, requests, api), stats)
+        else:
+            await asyncio.gather(*(user(i) for i in range(n)))
     return summarize(n, concurrency, time.perf_counter() - t0, stats,
-                     key_order=[request_key(r, api) for r in requests])
+                     key_order=[request_key(r, api) for r in requests], sustained=sustained)
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -286,6 +292,12 @@ def main():
     ap.add_argument("--max-users", type=int, default=20000, help="--find-limit: never go above this.")
     ap.add_argument("--concurrency", type=int, default=500, help="Max users loading the page at once.")
     ap.add_argument("--ramp", type=float, default=0, help="Spread user arrivals over N seconds.")
+    ap.add_argument("--duration", type=float,
+                    help="Keep every level's users busy for N seconds, each one reloading the page "
+                         "(sustained load). Default: one page view per user (a burst).")
+    ap.add_argument("--target-users", type=int,
+                    help="Expected peak of concurrent users: always tested, and the report says whether "
+                         "the site is ready to publish for it.")
     ap.add_argument("--include-writes", action="store_true", help="Also replay POST/PUT/PATCH/DELETE (changes data!).")
     ap.add_argument("--settle", type=float, default=2, help="Seconds to keep recording after the page goes idle.")
     ap.add_argument("--screenshot", action="store_true", help="Save a screenshot of the recorded page.")
@@ -399,6 +411,9 @@ def main():
         return
     print_summary(groups)
     meta = {"started": started.isoformat(timespec="seconds"), "target": target, "writes": args.include_writes}
+    if args.duration:
+        meta["sustained_s"] = args.duration
+    add_readiness(meta, groups, args)
     write_reports(args.out or f"page_stress_{started:%Y%m%d_%H%M%S}", "Page stress test", meta, groups,
                   out_dir=args.out_dir)
 
