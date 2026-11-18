@@ -69,6 +69,10 @@ MESSAGES = {
     "with_specs": {"en": "{project} with specs {label}", "ar": "{project} بمواصفات {label}", "tr": "{project}, özellikler: {label}"},
     "no_link": {"en": "Enter at least one link", "ar": "اكتب رابطاً واحداً على الأقل", "tr": "En az bir bağlantı girin"},
     "bad_json": {"en": "The data (JSON) is not valid", "ar": "البيانات (JSON) غير صحيحة", "tr": "Veri (JSON) geçerli değil"},
+    "bad_scheme": {"en": "Choose a token format from the list", "ar": "اختر صيغة التوكن من القائمة", "tr": "Listeden bir token biçimi seçin"},
+    "bad_storage_key": {"en": "The Local Storage key may only use letters, digits, dots, dashes and underscores",
+                        "ar": "اسم مفتاح Local Storage يقبل الحروف والأرقام والنقطة والشرطة فقط",
+                        "tr": "Local Storage anahtarı yalnızca harf, rakam, nokta, tire ve alt çizgi içerebilir"},
     "page_needs_api": {
         "en": "With server specs: enter the “API address” the page calls (under More options)",
         "ar": "مع مواصفات السيرفر: اكتب «عنوان الواجهة البرمجية» الذي تطلبه الصفحة (في خيارات إضافية)",

@@ -52,3 +52,16 @@ test("an error and a normal finish", () => {
   assert.equal(alertFor({ ...base, readiness: { status: "risky", target: 100, tested: 100, healthy: 50 } }, "en")!.level,
     "warning");
 });
+
+test("a refused login quotes what the server said", () => {
+  const a = alertFor({ ...base, status: "failed",
+    abort: { why: "auth", code: "401", what: "GET /me", reason: "Given token not valid for any token type" } }, "en")!;
+  assert.match(a.text, /The server said: .Given token not valid for any token type./);
+});
+
+test("a page that went to its login screen, and a page with nothing to replay", () => {
+  assert.match(alertFor({ ...base, status: "failed", abort: { why: "loginpage", code: "", what: "" } }, "en")!.text,
+    /went to its login screen/);
+  assert.match(alertFor({ ...base, status: "failed", abort: { why: "norequests", code: "", what: "" } }, "ar")!.text,
+    /لم تطلب أي بيانات/);
+});

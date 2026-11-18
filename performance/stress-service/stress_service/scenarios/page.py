@@ -73,6 +73,12 @@ async def _launch(pw):
     sys.exit("No Chromium found: run `python -m playwright install chromium` or install Google Chrome.")
 
 
+def auth_value(scheme, token):
+    """The Authorization header: 'Bearer abc', 'JWT abc', 'Token abc', or the token alone (raw)."""
+    token = token.strip()
+    return token if (scheme or "").lower() in ("", "raw", "none") else f"{scheme} {token}"
+
+
 def local_storage_script(items):
     return "try{%s}catch(e){}" % "".join(
         f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});" for k, v in items.items()
@@ -190,7 +196,8 @@ async def record(page_url, api, settle_s, show, headers, cookies, storage_script
             print(f"  screenshot: {shot}")
         await browser.close()
 
-    if "login" in urlparse(final_url).path and "login" not in urlparse(page_url).path:
+    login_redirect = "login" in urlparse(final_url).path and "login" not in urlparse(page_url).path
+    if login_redirect:
         print("  ! the page redirected to a login page — pass the login (-H, --cookie, --local-storage or --login)")
 
     # React StrictMode / re-renders fire the same call twice; keep one of each.
@@ -200,7 +207,8 @@ async def record(page_url, api, settle_s, show, headers, cookies, storage_script
         if key not in seen:
             seen.add(key)
             unique.append(r)
-    out = {"page": page_url, "recorded_at": datetime.now().isoformat(timespec="seconds"), "requests": unique}
+    out = {"page": page_url, "recorded_at": datetime.now().isoformat(timespec="seconds"), "requests": unique,
+           "login_redirect": login_redirect}
     if session:
         out["_session"] = session  # kept in memory only, never written to a scenario file or report
     return out
@@ -276,6 +284,11 @@ def main():
     ap.add_argument("-H", "--header", action="append", default=[], help="'Name: value' sent while recording and replaying.")
     ap.add_argument("--cookie", action="append", default=[], help="name=value cookie (repeatable).")
     ap.add_argument("--local-storage", action="append", default=[], help="key=value put in localStorage before the page opens.")
+    ap.add_argument("--token-scheme", default="Bearer",
+                    help="What goes before the token in the Authorization header: Bearer (default), JWT, Token, "
+                         "or raw for the token alone.")
+    ap.add_argument("--local-storage-token", metavar="KEY",
+                    help="Also put --token in the browser's localStorage under KEY (e.g. accessToken).")
     ap.add_argument("--token", default=os.environ.get("STRESS_TOKEN"),
                     help="Bearer token: sent as 'Authorization: Bearer ...' (default: $STRESS_TOKEN).")
     ap.add_argument("--login-url", help="Log in first on this login page, with --login-user and $STRESS_LOGIN_PASSWORD.")
@@ -329,7 +342,9 @@ def main():
     cookies = dict(c.split("=", 1) for c in args.cookie)
     storage = dict(i.split("=", 1) for i in args.local_storage)
     if args.token:
-        headers.setdefault("Authorization", f"Bearer {args.token}")
+        headers.setdefault("Authorization", auth_value(args.token_scheme, args.token))
+        if args.local_storage_token:  # sites whose own JavaScript reads the token from localStorage
+            storage[args.local_storage_token] = args.token
     storage_script = local_storage_script(storage) if storage else None
     login = None
     if args.login_url:
@@ -365,7 +380,7 @@ def main():
 
     replay_headers = dict(headers)
     if args.replay_token:
-        replay_headers["Authorization"] = f"Bearer {args.replay_token}"
+        replay_headers["Authorization"] = auth_value(args.token_scheme, args.replay_token)
     if cookies:
         replay_headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
     for sc in scenarios:  # the session a --login-url login created
@@ -393,6 +408,18 @@ def main():
 
     started = datetime.now()
     groups = []
+    # nothing to replay at all: say why and stop, instead of ending with an empty result
+    if scenarios and not any(sc["requests"] for sc in scenarios):
+        if any(sc.get("login_redirect") for sc in scenarios):
+            print("\nABORT: loginpage", flush=True)
+            print("  The page sent the hidden browser to its login page, so it made no data requests to test.\n"
+                  "  The login was not accepted: if the site keeps the token in localStorage, use\n"
+                  "  --local-storage-token, or use the username and password login.", flush=True)
+        else:
+            print("\nABORT: norequests", flush=True)
+            print("  The page made no data requests to replay (or only write requests, which are skipped).\n"
+                  "  Set --api to the address its data comes from, or add --include-assets.", flush=True)
+        sys.exit(3)
     for sc in scenarios:
         if not sc["requests"]:
             print(f"\n✗ {sc['page']}: no API requests to replay, skipped")

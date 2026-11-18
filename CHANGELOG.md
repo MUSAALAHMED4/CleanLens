@@ -4,6 +4,25 @@ All notable changes are documented here. This project follows [Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-11-18
+
+### Added
+
+- **Token format** for the stress test (Bearer, JWT, Token, or the token alone), for
+  links and for pages after login.
+- **Put the token in the browser's Local Storage** for pages whose own JavaScript
+  reads it from there (key, usually `accessToken`).
+- **The server's own refusal message** ("Given token not valid…", "Authentication
+  credentials were not provided.") on the page, in the VS Code alert and in the
+  reports.
+- A page that sends the hidden browser to its login screen, or makes no data
+  requests, now stops with that reason instead of ending with an empty result.
+
+### Security
+
+- Tokens are passed to the test through the environment and no longer appear in
+  the command shown in the technical log.
+
 ## [0.3.5] - 2026-11-18
 
 ### Added

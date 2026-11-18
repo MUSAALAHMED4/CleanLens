@@ -76,7 +76,9 @@ def capacity_lines(cap, results, burst):
     refused = next((r for r in results if login_rejected(r)), None)
     if refused:
         lines.append(f"⛔ تسجيل الدخول مرفوض: عند <b>{n(refused['users'])} {unit}</b> ردّ السيرفر بـ 401 / 403. "
-                     "هذه الأخطاء سببها توكن أو كوكي مرفوض، لا انهيار السيرفر؛ لم تُقَس قدرته.")
+                     "هذه الأخطاء سببها توكن أو كوكي مرفوض، لا انهيار السيرفر؛ لم تُقَس قدرته."
+                     + (f" ردّ السيرفر: «<span dir=auto>{html.escape(refused['refusal']['message'])}</span>»."
+                        if (refused.get("refusal") or {}).get("message") else ""))
     if cap["max_stable_users"]:
         lines.append(f"✅ أقصى حمل سليم: <b>{n(cap['max_stable_users'])} {unit}</b> (نجاح ≥ 99% وزمن p95 أقل من 2 ثانية).")
     elif cap["max_degraded_users"]:

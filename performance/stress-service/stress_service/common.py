@@ -40,6 +40,7 @@ class Stats:
         # (end_s, latency_ms, server_failure, status, requests_in_flight_at_start)
         self.events = []
         self.in_flight = 0
+        self.refusal = None  # the first 401 / 403: which request, and what the server said
 
     def fail(self, reason):
         self.failed += 1
@@ -60,10 +61,13 @@ async def timed(session, stats, key, method, url, **kw):
     in_flight = stats.in_flight
     t0 = time.perf_counter()
     status, data = None, None
+    snippet = ""
     try:
-        status, data = await _send(session, method, url, **kw)
+        status, data, snippet = await _send(session, method, url, **kw)
     finally:
         stats.in_flight -= 1
+    if status in (401, 403) and stats.refusal is None:
+        stats.refusal = {"key": key, "status": status, "message": refusal_message(data, snippet)}
     end = time.perf_counter()
     ms = (end - t0) * 1000
     stats.latency[key].append(ms)
@@ -73,7 +77,8 @@ async def timed(session, stats, key, method, url, **kw):
 
 
 async def _send(session, method, url, **kw):
-    status, data = None, None
+    """(status, json-or-None, the start of the body for an error answer)."""
+    status, data, snippet = None, None, ""
     try:
         async with session.request(method, url, **kw) as resp:
             body = await resp.read()
@@ -83,11 +88,41 @@ async def _send(session, method, url, **kw):
                     data = json.loads(body)
                 except ValueError:
                     pass
+            if status >= 400:
+                snippet = body[:2000].decode("utf-8", "replace")
     except asyncio.TimeoutError:
         status = "timeout"
     except aiohttp.ClientError:
         status = "conn_error"
-    return status, data
+    return status, data, snippet
+
+
+def refusal_message(data, snippet):
+    """What the server said when it refused a request, in one short line
+    (DRF's "detail", "message", "error"…, else the text of the page)."""
+    import re
+
+    def pick(d):
+        for k in ("detail", "message", "error_description", "error", "msg", "title", "reason"):
+            v = d.get(k)
+            if isinstance(v, str) and v.strip():
+                return v
+            if isinstance(v, dict):
+                inner = pick(v)
+                if inner:
+                    return inner
+            if isinstance(v, list) and v and isinstance(v[0], str):
+                return v[0]
+        return None
+
+    text = pick(data) if isinstance(data, dict) else None
+    if text is None and data is not None:
+        text = json.dumps(data, ensure_ascii=False)
+    if text is None:
+        text = re.sub(r"<(script|style)\b.*?</\1>", " ", snippet or "", flags=re.S | re.I)
+        text = re.sub(r"<[^>]+>", " ", text)
+    text = " ".join(str(text).split())
+    return text[:200] + ("…" if len(text) > 200 else "")
 
 
 def new_session(concurrency, args, headers=None):
@@ -246,6 +281,7 @@ def summarize(n, concurrency, wall, stats, key_order=None, sustained=None):
         "timeline": tl,
         "detail": detail,
         "errors": dict(stats.errors.most_common(15)),
+        "refusal": stats.refusal,
     }
 
 
@@ -299,6 +335,9 @@ def check_visit(r, labels=None):
         names = ", ".join(labels.get(k, k) for k in refused[:3])
         code = next(c for c in ("401", "403") if codes[c])
         print(f"\nABORT: auth {code} {names}", flush=True)
+        said = (r.get("refusal") or {}).get("message")
+        if said:
+            print(f"REASON: {said}", flush=True)
         print("  The server refused the login (401 / 403) on the check visit, so no load was sent.\n"
               "  The token or cookie is expired, incomplete, or not the one this site expects.\n"
               "  Get a fresh one, or use the username and password login, and test again.", flush=True)
@@ -376,7 +415,9 @@ def capacity_text(cap, results):
     if refused:
         lines.append(f"⛔ Login refused: at {refused['users']:,} users the server answered 401 / 403. "
                      "These failures are a rejected token or cookie, not the server giving way; "
-                     "its capacity was not measured.")
+                     "its capacity was not measured."
+                     + (f" The server said: \"{refused['refusal']['message']}\"."
+                        if (refused.get("refusal") or {}).get("message") else ""))
     lowest = results[0]["users"] if results else 0
     if cap["max_stable_users"]:
         lines.append(f"✅ Max stable load: {cap['max_stable_users']:,} concurrent users "

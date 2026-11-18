@@ -12,7 +12,7 @@ export interface JobState {
   title?: string;
   report?: string | null;
   ended?: number | null;
-  abort?: { why: "auth" | "unreachable"; code: string; what: string } | null;
+  abort?: { why: "auth" | "unreachable" | "loginpage" | "norequests"; code: string; what: string; reason?: string } | null;
   stopped?: { at: number; auth: boolean } | null;
   readiness?: { status: string; target: number; tested: number; healthy: number } | null;
 }
@@ -34,6 +34,16 @@ const T = {
     ar: "توقف فحص الضغط: الموقع لم يردّ (رُفض الاتصال أو انتهت المهلة). لم يُرسل أي ضغط. تأكد من الرابط وأن السيرفر يعمل.",
     tr: "Yük testi durdu: site yanıt vermedi (bağlantı reddedildi veya zaman aşımı). Hiç yük gönderilmedi. Bağlantıyı ve sunucunun çalıştığını kontrol edin.",
   },
+  loginPage: {
+    en: "Stress test stopped: the page went to its login screen, so nothing was tested. If the site reads the token from Local Storage, tick that option, or use the username and password login.",
+    ar: "توقف فحص الضغط: الصفحة حوّلت إلى شاشة الدخول، فلم يُفحص شيء. إذا كان الموقع يقرأ التوكن من Local Storage فعّل هذا الخيار، أو استعمل اسم المستخدم وكلمة المرور.",
+    tr: "Yük testi durdu: sayfa giriş ekranına gitti, hiçbir şey test edilmedi. Site tokeni Local Storage'dan okuyorsa o seçeneği işaretleyin veya kullanıcı adı ve parola ile girişi kullanın.",
+  },
+  noRequests: {
+    en: "Stress test stopped: the page made no data requests to test. Set the API address under More options.",
+    ar: "توقف فحص الضغط: الصفحة لم تطلب أي بيانات لتُفحص. اكتب عنوان الـ API في الخيارات الإضافية.",
+    tr: "Yük testi durdu: sayfa test edilecek hiç veri isteği yapmadı. Diğer seçeneklerde API adresini girin.",
+  },
   levelFailed: {
     en: "Stress test stopped at {n} users: the site failed there (errors or too slow), so the higher levels were skipped.",
     ar: "توقف فحص الضغط عند {n} مستخدم: فشل الموقع هناك (أخطاء أو بطء شديد)، فتُخطّيت المستويات الأعلى.",
@@ -53,6 +63,11 @@ const T = {
     en: "Stress test finished.",
     ar: "انتهى فحص الضغط.",
     tr: "Yük testi bitti.",
+  },
+  said: {
+    en: " The server said: “{msg}”.",
+    ar: " ردّ السيرفر: «{msg}».",
+    tr: " Sunucunun yanıtı: “{msg}”.",
   },
   verdict: {
     en: "Verdict for {target} users: {verdict}.",
@@ -90,9 +105,12 @@ export function alertFor(job: JobState, lang: AlertLang): StressAlert | undefine
     ? " " + fill(T.verdict[lang], { target: num(rd.target, lang), verdict: VERDICT[rd.status][lang] })
     : "";
   if (job.abort?.why === "auth") {
-    return { level: "warning", text: fill(T.authAbort[lang], { code: job.abort.code || "401 / 403", what: job.abort.what }) };
+    const said = job.abort.reason ? fill(T.said[lang], { msg: job.abort.reason }) : "";
+    return { level: "warning", text: fill(T.authAbort[lang], { code: job.abort.code || "401 / 403", what: job.abort.what }) + said };
   }
   if (job.abort?.why === "unreachable") return { level: "warning", text: T.unreachable[lang] };
+  if (job.abort?.why === "loginpage") return { level: "warning", text: T.loginPage[lang] };
+  if (job.abort?.why === "norequests") return { level: "warning", text: T.noRequests[lang] };
   if (job.stopped) {
     const text = fill(job.stopped.auth ? T.loginMidTest[lang] : T.levelFailed[lang], { n: num(job.stopped.at, lang) });
     return { level: "warning", text: job.stopped.auth ? text : text + verdict, report };

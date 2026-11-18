@@ -89,6 +89,24 @@ need the medium one?" by running the same test on both.
 - The first run builds the project's image, which takes a few minutes. The
   report records the specs and the server's peak CPU and memory.
 
+## When the site refuses the token
+
+- **Token format**: choose what the site writes before the token: Bearer (the
+  default), JWT, Token, or the token alone. To check, open the site, press F12,
+  Network, click a data request and look at `Authorization` under Request Headers.
+- **Also put the token in the browser's Local Storage** (page after login): for
+  sites whose page reads the token from Local Storage itself. Give the key you
+  copied it from (usually `accessToken`). Without it such a page goes straight to
+  its login screen, and the test now stops and says so.
+- **The server's own message** is shown when it refuses the login, for example
+  "Given token not valid for any token type" (expired or wrong token) or
+  "Authentication credentials were not provided." (wrong format, or the site
+  expects a cookie).
+- The token is passed to the test through the environment: it no longer appears
+  in the technical log.
+- When a token keeps expiring, use **Username and password**: a hidden browser
+  signs in for every test and takes the session the site gives it.
+
 ## Before the load: the check visit
 
 Every test starts with one small visit, before any load is sent.

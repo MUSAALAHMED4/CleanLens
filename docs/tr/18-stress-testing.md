@@ -91,6 +91,22 @@ mı gerekir?" sorusunu aynı testi ikisinde çalıştırarak yanıtlarsınız.
 - İlk çalıştırma projenin imajını derler ve birkaç dakika sürer. Rapor,
   özellikleri ve sunucunun en yüksek CPU ve bellek kullanımını kaydeder.
 
+## Site tokeni reddettiğinde
+
+- **Token biçimi**: sitenin tokenin önüne yazdığını seçin: Bearer (varsayılan), JWT,
+  Token veya yalnızca token. Kontrol için siteyi açın, F12, Network, bir veri
+  isteğine tıklayın ve Request Headers altındaki `Authorization`'a bakın.
+- **Tokeni tarayıcının Local Storage'ına da koy** (girişten sonraki sayfa): sayfası
+  tokeni Local Storage'dan kendisi okuyan siteler için. Kopyaladığınız anahtarı
+  yazın (genellikle `accessToken`). Bu olmadan böyle bir sayfa doğrudan giriş
+  ekranına gider; test artık durur ve bunu söyler.
+- Sunucu girişi reddettiğinde **sunucunun kendi mesajı** gösterilir, örneğin
+  "Given token not valid for any token type" (süresi dolmuş veya yanlış token) ya da
+  "Authentication credentials were not provided." (yanlış biçim veya site çerez bekliyor).
+- Token teste ortam değişkeniyle aktarılır: artık teknik günlükte görünmez.
+- Token sürekli süresi doluyorsa **Kullanıcı adı ve parola** kullanın: gizli bir
+  tarayıcı her testte giriş yapar ve sitenin verdiği oturumu alır.
+
 ## Yükten önce: kontrol ziyareti
 
 Her test, herhangi bir yük gönderilmeden önce tek bir küçük ziyaretle başlar.

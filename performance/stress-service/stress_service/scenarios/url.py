@@ -12,6 +12,7 @@ Every virtual user requests all the links (one after another, or together with
 
 import argparse
 import json
+import os
 import sys
 
 from .flow import add_common_args, run_flow
@@ -70,7 +71,8 @@ def main():
         steps.append({**step_base, "name": label if len(label) < 90 else f"{i}. {label[:85]}…", "url": url})
     cfg = {
         "name": args.urls[0] if len(args.urls) == 1 else f"{len(args.urls)} links",
-        "headers": dict(parse_header(h) for h in args.header),
+        "headers": {**dict(parse_header(h) for h in args.header),
+                    **({"Authorization": os.environ["STRESS_AUTH_HEADER"]} if os.environ.get("STRESS_AUTH_HEADER") else {})},
         "parallel": args.parallel,
         "visitor_ip": args.visitor_ip,
         "steps": steps,

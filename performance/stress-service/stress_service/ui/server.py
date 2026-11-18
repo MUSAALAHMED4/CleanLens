@@ -48,7 +48,8 @@ STEP = re.compile(r"▶ ([١-٥0-9])/([١-٥0-9]) (.+)")
 ERR = re.compile(r"^\s+! (\d+) × (.+)$")
 REPORT = re.compile(r"(?:Arabic|التقرير العربي):\s*(\S+_ar\.html)")
 BROKE = re.compile(r"⛔ broke at (\d+)s .*cause (\S+)")
-ABORT = re.compile(r"ABORT: (auth|unreachable)(?: (\d{3}) (.+))?")
+ABORT = re.compile(r"ABORT: (auth|unreachable|loginpage|norequests)(?: (\d{3}) (.+))?")
+REASON = re.compile(r"^REASON: (.+)$")
 STOPPED = re.compile(r"STOPPED at (\d+) users: (the login was refused|the site failed)")
 READY = re.compile(r"READINESS: (\w+) target=(\d+) tested=(\d+) healthy=(\d+) confidence=(\w+)")
 TREND = re.compile(r"over time: start p95 ([\d.]+) ms \(([\d.]+)% ok\) → end p95 ([\d.]+) ms \(([\d.]+)% ok\)(\s+\[degrading\])?")
@@ -89,6 +90,8 @@ class Job:
                                       "end_p95": float(b) / 1000, "end_rate": float(br), "degrading": bool(deg)}
         if m := ABORT.search(line):
             self.abort = {"why": m.group(1), "code": m.group(2) or "", "what": (m.group(3) or "").strip()}
+        if (m := REASON.search(line)) and self.abort:
+            self.abort["reason"] = m.group(1).strip()[:220]
         if m := STOPPED.search(line):
             self.stopped = {"at": int(m.group(1)), "auth": m.group(2).startswith("the login")}
         if m := READY.search(line):
@@ -338,6 +341,16 @@ def build(kind, form, files, lang="en"):
     return [str(ROOT / "servers" / "with-server.sh"), project, *up, "--", *cmd], env, label
 
 
+TOKEN_SCHEMES = {"Bearer", "JWT", "Token", "raw"}
+
+
+def token_scheme(form):
+    scheme = form.get("token_scheme") or "Bearer"
+    if scheme not in TOKEN_SCHEMES:
+        raise Refused("bad_scheme")
+    return scheme
+
+
 def build_test(kind, form, files, server):
     """``server``: True when the test runs against a server started with chosen specs."""
     stress = str(ROOT / "stress")
@@ -353,7 +366,9 @@ def build_test(kind, form, files, server):
             raise Refused("no_link")
         cmd = [stress, "url", *urls, "-X", form.get("method", "GET")]
         if form.get("token"):
-            cmd += ["-H", f"Authorization: Bearer {form['token'].strip()}"]
+            # in the environment, never on the command line or in the page's log
+            token, scheme = form["token"].strip(), token_scheme(form)
+            env["STRESS_AUTH_HEADER"] = token if scheme == "raw" else f"{scheme} {token}"
         if form.get("json"):
             try:
                 json.loads(form["json"])
@@ -373,7 +388,13 @@ def build_test(kind, form, files, server):
         cmd = [stress, "page", "--page", page]
         login = form.get("login", "none")
         if login == "token" and form.get("token"):
-            cmd += ["--token", form["token"].strip()]
+            env["STRESS_TOKEN"] = form["token"].strip()  # read by --token's default, kept out of the log
+            cmd += ["--token-scheme", token_scheme(form)]
+            if form.get("token_storage"):
+                key = (form.get("token_storage_key") or "accessToken").strip()
+                if not re.fullmatch(r"[\w.:-]{1,100}", key):
+                    raise Refused("bad_storage_key")
+                cmd += ["--local-storage-token", key]
         elif login == "cookie" and form.get("cookie"):
             cmd += ["--cookie", form["cookie"].strip()]
         elif login == "password":
